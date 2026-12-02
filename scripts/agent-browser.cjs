@@ -109,10 +109,47 @@ async function readDocumentResults(popup, target, url, state) {
   })()`);
 }
 
+function resolveProfileDir(profileDir) {
+  if (profileDir === undefined || profileDir === null) return null;
+  if (typeof profileDir !== 'string' || !profileDir.trim())
+    throw new Error('Specify a non-empty directory path for --profile-dir.');
+  const resolved = path.resolve(profileDir);
+  if (resolved === path.parse(resolved).root || resolved === os.homedir())
+    throw new Error('Use a dedicated subdirectory for --profile-dir, not root or home.');
+  fs.mkdirSync(resolved, { recursive: true, mode: 0o700 });
+  return resolved;
+}
+
+// Apply a Playwright storageState object (cookies + per-origin localStorage) to an
+// existing CDP browser context and page before navigating.
+async function applyStorageState(context, page, storageState) {
+  if (!storageState) return;
+  if (typeof storageState !== 'object' || Array.isArray(storageState))
+    throw new Error('Invalid storage state: expected a Playwright storageState JSON object.');
+  if (storageState.cookies !== undefined && !Array.isArray(storageState.cookies))
+    throw new Error('Invalid storage state: cookies must be an array.');
+  if (storageState.origins !== undefined && !Array.isArray(storageState.origins))
+    throw new Error('Invalid storage state: origins must be an array.');
+  if (storageState.cookies?.length) await context.addCookies(storageState.cookies);
+  if (storageState.origins?.length) {
+    await page.addInitScript(origins => {
+      for (const entry of origins) {
+        if (!entry || location.origin !== entry.origin) continue;
+        for (const item of entry.localStorage || []) {
+          try {
+            if (localStorage.getItem(item.name) === null)
+              localStorage.setItem(item.name, String(item.value));
+          } catch {}
+        }
+      }
+    }, storageState.origins);
+  }
+}
+
 async function withBrowser(
   exercise,
   source = path.resolve(__dirname, '../extension'),
-  { headed = false } = {}
+  { headed = false, profileDir = null } = {}
 ) {
   const extension = fs.realpathSync(source);
   const executable = process.env.CHROME_BIN || chromium.executablePath();
@@ -120,13 +157,15 @@ async function withBrowser(
     throw new Error(
       'Chrome for Testing is missing. Run npx playwright-core install chromium from the checker checkout or set CHROME_BIN.'
     );
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'accessibility-toolbar-'));
+  const persistent = resolveProfileDir(profileDir);
+  const profile = persistent || fs.mkdtempSync(path.join(os.tmpdir(), 'accessibility-toolbar-'));
   const chrome = spawn(executable, [
     ...(headed ? [] : ['--headless']),
     '--remote-debugging-port=0',
     '--user-data-dir=' + profile,
     '--no-first-run',
     '--no-default-browser-check',
+    '--hide-crash-restore-bubble',
     '--enable-unsafe-extension-debugging',
     '--disable-extensions-except=' + extension,
     '--load-extension=' + extension,
@@ -151,13 +190,23 @@ async function withBrowser(
     browser = await chromium.connectOverCDP(endpoint);
     return await exercise(browser, extension);
   } finally {
-    await browser?.close();
+    // Flush cookies/storage cleanly on persistent profiles before stopping Chrome.
+    if (persistent && browser && chrome.exitCode === null && chrome.signalCode === null) {
+      const exited = new Promise(resolve => chrome.once('exit', resolve));
+      try {
+        const closeSession = await browser.newBrowserCDPSession();
+        await closeSession.send('Browser.close').catch(() => {});
+      } catch {}
+      await Promise.race([exited, delay(3000)]);
+    }
+    await browser?.close().catch(() => {});
     if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) {
       const stopped = new Promise(resolve => chrome.once('exit', resolve));
       chrome.kill();
       await stopped;
     }
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    if (!persistent)
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 
@@ -274,6 +323,8 @@ module.exports = {
   until,
   toolbar,
   withBrowser,
+  resolveProfileDir,
+  applyStorageState,
   readDocumentReport,
   readDocumentResults,
   openPageToolbar,

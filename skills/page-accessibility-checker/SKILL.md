@@ -19,7 +19,13 @@ module.exports = async function (page) {
 };
 ```
 
-Each invocation creates a fresh Chrome for Testing profile. Use the project's authorised test login in the hook if needed. Read the report header to confirm the final URL and page state. Read the individual checks, every grouped location, and the manual coverage at the end. Report confirmed failures, unresolved reviews and untested checks with their original meanings. Exit 0 means the report was produced, including when it contains failures.
+Each invocation creates a fresh Chrome for Testing profile unless `--profile-dir DIR` is passed. For sites requiring login:
+
+- **Token/cookie headers:** pass `--header "Authorization: Bearer ..."` or `--header "Cookie: ..."`.
+- **Interactive SSO, 2FA or passkey login:** ask the user to sign in once with `page-a11y login https://app.example.com/login --save-auth .a11y-auth.json` (or `--profile-dir ~/.cache/page-a11y-profile` for IndexedDB/complex SSO sessions), then reuse it on `scan`, `batch`, `interact` (`--storage-state .a11y-auth.json` / `--profile-dir ...`) or MCP `scan_page` / `batch_scan` (`storageState` / `profileDir`). Keep saved auth files and profile directories private and out of Git.
+- **Test account form login:** use the project's authorised test login in a `--prepare` hook (in `batch`, logging in on target 1 stays logged in for subsequent targets).
+
+Read the report header to confirm the final URL and page state. Read the individual checks, every grouped location, and the manual coverage at the end. Report confirmed failures, unresolved reviews and untested checks with their original meanings. Exit 0 means the report was produced, including when it contains failures.
 
 Findings carry **Fix**, **Verify** and **Reference** lines where the checker can suggest them (`fix`, `verify` and `references` in JSON). Pass them on with the finding. A fix that starts with “If” belongs to a finding that needs review (`fixConfidence: "conditional"` in JSON), so confirm the condition before applying it. A contrast fix names the ratio the element must reach and an example color with the same hue that meets it; when that example swaps which color is lighter, it also gives a background to keep the foreground. Check an example against the project’s design colors before using it, and rerun the same checks in the same named state to confirm a fix.
 

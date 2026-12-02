@@ -3,6 +3,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const readline = require('node:readline');
 const { parseArgs } = require('node:util');
 const { randomUUID } = require('node:crypto');
 const {
@@ -28,14 +29,18 @@ const defaultViewport = { width: 1280, height: 720 };
 
 const usage = `Usage:
   page-a11y checks
-  page-a11y interact URL --workflow FILE.cjs [--headed] [--report FILE]
+  page-a11y login URL [--save-auth FILE.json] [--profile-dir DIR] [--wait-for SELECTOR] [--timeout SECONDS]
+  page-a11y interact URL --workflow FILE.cjs [--storage-state FILE.json] [--profile-dir DIR]
+                         [--headed] [--report FILE]
   page-a11y scan URL [--state NAME] [--checks ID,ID] [--prepare FILE.cjs] [--report FILE]
                      [--viewport WIDTHxHEIGHT] [--standard aa|aaa] [--no-reuse]
                      [--wait-for SELECTOR] [--header "Name: Value"]
+                     [--storage-state FILE.json] [--profile-dir DIR]
                      [--format text|json|summary] [--status fail,review,untested]
                      [--fail-on fail|review] [--headed]
   page-a11y practice [same options as scan]
-  page-a11y batch CONFIG.json [--format summary|json|text] [--status fail,review,untested]
+  page-a11y batch CONFIG.json [--storage-state FILE.json] [--profile-dir DIR]
+                              [--format summary|json|text] [--status fail,review,untested]
                               [--fail-on fail|review] [--report FILE] [--headed]
   page-a11y summary FILE.json [--status fail,review,untested] [--checks ID,ID]
                               [--format summary|json|text] [--fail-on fail|review] [--report FILE]
@@ -43,8 +48,11 @@ const usage = `Usage:
                                         [--fail-on regression|fail|review] [--report FILE]
   page-a11y mcp
 
-Scans the prepared page in an isolated Chrome for Testing profile. All checks
-listed by page-a11y checks run by default. ${themeWorkflow}
+Scans the prepared page in an isolated Chrome for Testing profile (or a dedicated
+--profile-dir). All checks listed by page-a11y checks run by default. ${themeWorkflow}
+login opens a visible browser so you can sign in (including SSO/2FA) and save cookies
+and localStorage (--save-auth) or persist a dedicated test profile (--profile-dir).
+--storage-state loads a saved Playwright storageState JSON file before navigation.
 --prepare loads a trusted local CommonJS module exporting an async function(page).
 --viewport sets the browser viewport (e.g. 375x812). --standard selects AA or AAA
 contrast thresholds. --no-reuse measures every contrast occurrence separately.
@@ -141,11 +149,35 @@ function normalizeBatchTargets(raw, baseDir = process.cwd()) {
   });
 }
 
+function loadStorageState(filePath, baseDir = process.cwd()) {
+  if (filePath === undefined || filePath === null) return null;
+  const resolved = path.resolve(baseDir, filePath);
+  const data = readJsonFile(resolved, 'storage state');
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    throw new Error('Invalid storage state: expected a Playwright storageState JSON object.');
+  if (data.cookies !== undefined && !Array.isArray(data.cookies))
+    throw new Error('Invalid storage state: cookies must be an array.');
+  if (data.origins !== undefined && !Array.isArray(data.origins))
+    throw new Error('Invalid storage state: origins must be an array.');
+  return data;
+}
+
 function parseBatchConfig(configPath) {
   const resolved = path.resolve(configPath);
   const configDir = path.dirname(resolved);
   const raw = readJsonFile(resolved, 'batch config');
-  return normalizeBatchTargets(raw, configDir);
+  const defaults = Array.isArray(raw) ? {} : raw?.defaults || {};
+  const storageStatePath = Array.isArray(raw)
+    ? null
+    : (raw?.storageState ?? defaults.storageState ?? null);
+  const profileDirPath = Array.isArray(raw)
+    ? null
+    : (raw?.profileDir ?? defaults.profileDir ?? null);
+  return {
+    targets: normalizeBatchTargets(raw, configDir),
+    storageState: storageStatePath ? loadStorageState(storageStatePath, configDir) : null,
+    profileDir: profileDirPath ? path.resolve(configDir, profileDirPath) : null
+  };
 }
 
 async function runTarget(browser, extension, page, spec, { reset = false } = {}) {
@@ -197,6 +229,11 @@ async function main() {
       'no-reuse': { type: 'boolean' },
       'wait-for': { type: 'string' },
       header: { type: 'string', multiple: true },
+      'storage-state': { type: 'string' },
+      'profile-dir': { type: 'string' },
+      'save-auth': { type: 'string' },
+      timeout: { type: 'string' },
+      headless: { type: 'boolean' },
       'fail-on': { type: 'string' }
     }
   });
@@ -213,6 +250,109 @@ async function main() {
       throw new Error('Use page-a11y mcp (communicates over stdio).');
     return require('./mcp-server.cjs').startServer();
   }
+  const hasLoginOnlyFlags =
+    values['save-auth'] !== undefined || values.timeout !== undefined || Boolean(values.headless);
+  const hasAuthFlags = values['storage-state'] !== undefined || values['profile-dir'] !== undefined;
+
+  if (command === 'login') {
+    if (positionals.length !== 2) throw new Error(usage);
+    if (
+      values.checks !== undefined ||
+      values.state !== undefined ||
+      values.prepare !== undefined ||
+      values.workflow !== undefined ||
+      values.report !== undefined ||
+      values.format !== undefined ||
+      values.status !== undefined ||
+      values['fail-on'] !== undefined ||
+      values.viewport !== undefined ||
+      values.standard !== undefined ||
+      values['no-reuse'] ||
+      Boolean(values.header?.length) ||
+      values['storage-state'] !== undefined
+    )
+      throw new Error(
+        'Use login URL [--save-auth FILE.json] [--profile-dir DIR] [--wait-for SELECTOR] [--timeout SECONDS].'
+      );
+    const url = new URL(input);
+    if (!['http:', 'https:'].includes(url.protocol))
+      throw new Error('Use an HTTP or HTTPS page URL.');
+    const saveAuthPath =
+      values['save-auth'] === undefined ? null : path.resolve(values['save-auth']);
+    const profileDir =
+      values['profile-dir'] === undefined ? null : path.resolve(values['profile-dir']);
+    if (!saveAuthPath && !profileDir)
+      throw new Error('Specify --save-auth FILE.json, --profile-dir DIR, or both.');
+    if (saveAuthPath) fs.accessSync(path.dirname(saveAuthPath), fs.constants.W_OK);
+    const waitFor = values['wait-for'] ?? null;
+    if (waitFor !== null && !waitFor.trim())
+      throw new Error('Specify a non-empty CSS selector for --wait-for.');
+    const timeoutSeconds = values.timeout === undefined ? 300 : Number(values.timeout);
+    if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0)
+      throw new Error('Specify a positive number of seconds for --timeout.');
+    const timeoutMs = Math.round(timeoutSeconds * 1000);
+    const { withBrowser } = require('../../scripts/agent-browser.cjs');
+    let saved = false;
+    await withBrowser(
+      async browser => {
+        const context = browser.contexts()[0];
+        const page = context.pages()[0] || (await context.newPage());
+        await page.goto(url.href, { waitUntil: 'load' });
+        if (waitFor) {
+          await page.waitForSelector(waitFor, { state: 'visible', timeout: timeoutMs });
+        } else {
+          console.error(
+            `Browser opened at ${url.href}. Sign in, then press Enter here to save your session.`
+          );
+          const outcome = await new Promise((resolve, reject) => {
+            const rl = readline.createInterface({ input: process.stdin });
+            const timer = setTimeout(() => {
+              cleanup();
+              reject(new Error(`Timed out after ${timeoutSeconds}s waiting for login.`));
+            }, timeoutMs);
+            const onDisconnect = () => {
+              cleanup();
+              resolve('disconnected');
+            };
+            const onLine = () => {
+              cleanup();
+              resolve('confirmed');
+            };
+            function cleanup() {
+              clearTimeout(timer);
+              browser.off('disconnected', onDisconnect);
+              rl.off('line', onLine);
+              rl.close();
+            }
+            browser.once('disconnected', onDisconnect);
+            rl.once('line', onLine);
+          });
+          if (outcome === 'disconnected') {
+            if (saveAuthPath) {
+              throw new Error(
+                'Browser closed before auth state could be saved. Press Enter in the terminal while the browser is still open.'
+              );
+            }
+            return;
+          }
+        }
+        if (saveAuthPath) {
+          const storage = await context.storageState();
+          save(saveAuthPath, JSON.stringify(storage, null, 2) + '\n');
+          console.error('Keep auth files private and out of Git.');
+          saved = true;
+        }
+      },
+      undefined,
+      { headed: !values.headless, profileDir }
+    );
+    if (profileDir) console.log('Saved profile ' + profileDir);
+    if (!saved && !profileDir) throw new Error('Login session was not saved.');
+    return;
+  }
+
+  if (hasLoginOnlyFlags)
+    throw new Error('--save-auth, --timeout and --headless apply only to login.');
   const destination = values.report === undefined ? null : path.resolve(values.report);
   if (destination) fs.accessSync(path.dirname(destination), fs.constants.W_OK);
   const hasScanOnlyFlags =
@@ -230,6 +370,7 @@ async function main() {
       values.prepare !== undefined ||
       values.workflow !== undefined ||
       values.headed ||
+      hasAuthFlags ||
       hasScanOnlyFlags
     )
       throw new Error(
@@ -271,6 +412,7 @@ async function main() {
       values.prepare !== undefined ||
       values.workflow !== undefined ||
       values.headed ||
+      hasAuthFlags ||
       hasScanOnlyFlags
     )
       throw new Error(
@@ -328,13 +470,22 @@ async function main() {
     if (failOn !== undefined && !['fail', 'review'].includes(failOn))
       throw new Error('Use --fail-on fail or --fail-on review.');
     const statuses = parseList(values.status, validStatuses, '--status');
-    const targets = parseBatchConfig(input);
-    const { withBrowser } = require('../../scripts/agent-browser.cjs');
+    const config = parseBatchConfig(input);
+    const targets = config.targets;
+    const storageState =
+      values['storage-state'] !== undefined
+        ? loadStorageState(values['storage-state'])
+        : config.storageState;
+    const profileDir =
+      values['profile-dir'] !== undefined ? path.resolve(values['profile-dir']) : config.profileDir;
+    const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
     const rawTexts = [];
     const unfilteredSummaries = [];
     const results = await withBrowser(
       async (browser, extension) => {
-        const page = browser.contexts()[0].pages()[0];
+        const context = browser.contexts()[0];
+        const page = context.pages()[0] || (await context.newPage());
+        if (storageState) await applyStorageState(context, page, storageState);
         const items = [];
         for (let i = 0; i < targets.length; i++) {
           const spec = targets[i];
@@ -383,7 +534,7 @@ async function main() {
         return items;
       },
       undefined,
-      { headed: values.headed }
+      { headed: values.headed, profileDir }
     );
     const summary = {
       targets: results.length,
@@ -465,10 +616,19 @@ async function main() {
   if (!state || state.length > 100) throw new Error('Specify a page state of 1 to 100 characters.');
   const ids = parseCheckIds(values.checks);
   const prepare = loadPrepare(values.prepare);
-  const { withBrowser, openPageToolbar } = require('../../scripts/agent-browser.cjs');
+  const storageState = loadStorageState(values['storage-state']);
+  const profileDir =
+    values['profile-dir'] === undefined ? null : path.resolve(values['profile-dir']);
+  const {
+    withBrowser,
+    openPageToolbar,
+    applyStorageState
+  } = require('../../scripts/agent-browser.cjs');
   const outcome = await withBrowser(
     async (browser, extension) => {
-      const page = browser.contexts()[0].pages()[0];
+      const context = browser.contexts()[0];
+      const page = context.pages()[0] || (await context.newPage());
+      if (storageState) await applyStorageState(context, page, storageState);
       if (interactive) {
         const response = await page.goto(url.href, { waitUntil: 'load' });
         if (response && !response.ok())
@@ -498,7 +658,7 @@ async function main() {
       });
     },
     undefined,
-    { headed: values.headed }
+    { headed: values.headed, profileDir }
   );
   const filteredResults = outcome.results
     ? filterReport(outcome.results, { statuses })
@@ -547,6 +707,7 @@ module.exports = {
   readJsonFile,
   parseCheckIds,
   loadPrepare,
+  loadStorageState,
   normalizeBatchTargets,
   runTarget,
   save

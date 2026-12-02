@@ -27,6 +27,7 @@ const {
   readJsonFile,
   parseCheckIds,
   loadPrepare,
+  loadStorageState,
   normalizeBatchTargets,
   runTarget,
   save
@@ -97,6 +98,16 @@ const tools = [
           description:
             'Path to a trusted local CommonJS module exporting async function(page) to reach a dialog or state.'
         },
+        storageState: {
+          type: 'string',
+          description:
+            'Path to a saved Playwright storageState JSON file (cookies + localStorage, e.g. from page-a11y login --save-auth).'
+        },
+        profileDir: {
+          type: 'string',
+          description:
+            'Path to a dedicated persistent Chrome for Testing profile directory (e.g. from page-a11y login --profile-dir).'
+        },
         status: {
           type: 'array',
           items: { type: 'string', enum: ['fail', 'review', 'untested'] },
@@ -152,6 +163,16 @@ const tools = [
         status: {
           type: 'array',
           items: { type: 'string', enum: ['fail', 'review', 'untested'] }
+        },
+        storageState: {
+          type: 'string',
+          description:
+            'Path to a saved Playwright storageState JSON file applied to the batch browser session.'
+        },
+        profileDir: {
+          type: 'string',
+          description:
+            'Path to a dedicated persistent Chrome for Testing profile directory for the batch browser session.'
         },
         format: {
           type: 'string',
@@ -296,27 +317,38 @@ async function callTool(name, args = {}) {
       throw new Error('waitFor must be a non-empty selector string.');
     const headers = parseHeaders(args.headers);
     const prepare = loadPrepare(args.prepare);
+    const storageState = loadStorageState(args.storageState);
+    const profileDir =
+      args.profileDir === undefined || args.profileDir === null
+        ? null
+        : path.resolve(args.profileDir);
     const statuses = parseStatusArray(args.status);
     const format = parseFormat(args.format, 'json');
     const reportPath = args.reportPath ? path.resolve(args.reportPath) : null;
     if (reportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
 
-    const { withBrowser } = require('../../scripts/agent-browser.cjs');
-    const outcome = await withBrowser(async (browser, extension) => {
-      const page = browser.contexts()[0].pages()[0];
-      return await runTarget(browser, extension, page, {
-        url,
-        practice,
-        state,
-        ids,
-        standard,
-        reuse,
-        viewport,
-        waitFor,
-        headers,
-        prepare
-      });
-    });
+    const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
+    const outcome = await withBrowser(
+      async (browser, extension) => {
+        const context = browser.contexts()[0];
+        const page = context.pages()[0] || (await context.newPage());
+        if (storageState) await applyStorageState(context, page, storageState);
+        return await runTarget(browser, extension, page, {
+          url,
+          practice,
+          state,
+          ids,
+          standard,
+          reuse,
+          viewport,
+          waitFor,
+          headers,
+          prepare
+        });
+      },
+      undefined,
+      { profileDir }
+    );
 
     if (reportPath) {
       const toSave = reportPath.endsWith('.json')
@@ -339,54 +371,63 @@ async function callTool(name, args = {}) {
       { defaults: args.defaults || {}, targets: args.targets },
       process.cwd()
     );
-    const { withBrowser } = require('../../scripts/agent-browser.cjs');
+    const storageState = loadStorageState(args.storageState ?? args.defaults?.storageState);
+    const rawProfile = args.profileDir ?? args.defaults?.profileDir;
+    const profileDir = rawProfile ? path.resolve(rawProfile) : null;
+    const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
     const rawTexts = [];
     const unfilteredSummaries = [];
-    const results = await withBrowser(async (browser, extension) => {
-      const page = browser.contexts()[0].pages()[0];
-      const items = [];
-      for (let i = 0; i < targets.length; i++) {
-        const spec = targets[i];
-        if (i > 0) await page.goto('about:blank');
-        const viewportLabel =
-          (spec.viewport || defaultViewport).label ||
-          `${defaultViewport.width}x${defaultViewport.height}`;
-        try {
-          const outcome = await runTarget(browser, extension, page, spec, { reset: i > 0 });
-          const filtered = filterReport(outcome.results, { statuses });
-          rawTexts.push(statuses.length ? formatFilteredText(filtered) : outcome.text);
-          unfilteredSummaries.push(outcome.results.summary);
-          if (spec.reportPath) {
-            const targetContent = spec.reportPath.endsWith('.json')
-              ? JSON.stringify(outcome.results, null, 2) + '\n'
-              : outcome.text;
-            save(spec.reportPath, targetContent, 'silent');
+    const results = await withBrowser(
+      async (browser, extension) => {
+        const context = browser.contexts()[0];
+        const page = context.pages()[0] || (await context.newPage());
+        if (storageState) await applyStorageState(context, page, storageState);
+        const items = [];
+        for (let i = 0; i < targets.length; i++) {
+          const spec = targets[i];
+          if (i > 0) await page.goto('about:blank');
+          const viewportLabel =
+            (spec.viewport || defaultViewport).label ||
+            `${defaultViewport.width}x${defaultViewport.height}`;
+          try {
+            const outcome = await runTarget(browser, extension, page, spec, { reset: i > 0 });
+            const filtered = filterReport(outcome.results, { statuses });
+            rawTexts.push(statuses.length ? formatFilteredText(filtered) : outcome.text);
+            unfilteredSummaries.push(outcome.results.summary);
+            if (spec.reportPath) {
+              const targetContent = spec.reportPath.endsWith('.json')
+                ? JSON.stringify(outcome.results, null, 2) + '\n'
+                : outcome.text;
+              save(spec.reportPath, targetContent, 'silent');
+            }
+            items.push({
+              index: i,
+              url: outcome.results.url,
+              pageState: spec.state,
+              viewport: viewportLabel,
+              standard: spec.standard,
+              reuse: spec.reuse,
+              report: filtered
+            });
+          } catch (error) {
+            rawTexts.push('');
+            unfilteredSummaries.push(null);
+            items.push({
+              index: i,
+              url: spec.url.href,
+              pageState: spec.state,
+              viewport: viewportLabel,
+              standard: spec.standard,
+              reuse: spec.reuse,
+              error: error.message
+            });
           }
-          items.push({
-            index: i,
-            url: outcome.results.url,
-            pageState: spec.state,
-            viewport: viewportLabel,
-            standard: spec.standard,
-            reuse: spec.reuse,
-            report: filtered
-          });
-        } catch (error) {
-          rawTexts.push('');
-          unfilteredSummaries.push(null);
-          items.push({
-            index: i,
-            url: spec.url.href,
-            pageState: spec.state,
-            viewport: viewportLabel,
-            standard: spec.standard,
-            reuse: spec.reuse,
-            error: error.message
-          });
         }
-      }
-      return items;
-    });
+        return items;
+      },
+      undefined,
+      { profileDir }
+    );
     const summary = {
       targets: results.length,
       failedTargets: unfilteredSummaries.filter(s => s?.fail > 0).length,

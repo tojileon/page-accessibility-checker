@@ -58,7 +58,9 @@ Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibi
 ## 5. Available Tools
 
 - `list_checks` — list all 23 automatic WCAG 2.2 check IDs and criteria.
-- `scan_page` — audit a URL or bundled `practice` page (`viewport`, `standard`, `reuse`, `waitFor`, `headers`, `prepare`, `status`, `format`, `reportPath`).
-- `batch_scan` — audit multiple URLs/viewports/states in one Chrome session (`page-accessibility-checker/batch@1`).
+- `scan_page` — audit a URL or bundled `practice` page (`viewport`, `standard`, `reuse`, `waitFor`, `headers`, `prepare`, `storageState`, `profileDir`, `status`, `format`, `reportPath`).
+- `batch_scan` — audit multiple URLs/viewports/states in one Chrome session (`page-accessibility-checker/batch@1`; supports `storageState` and `profileDir`).
 - `diff_reports` — compare two `results@1` JSON reports (by path or inline object) to verify fixes and detect regressions (`page-accessibility-checker/diff@1`).
 - `summarize_report` — filter and summarize a saved `results@1` JSON report without launching Chrome.
+
+For pages requiring interactive SSO/2FA login, ask the user to run `page-a11y login <URL> --save-auth .a11y-auth.json` (or `--profile-dir <DIR>`) once, then pass `storageState` or `profileDir` to `scan_page` / `batch_scan`.

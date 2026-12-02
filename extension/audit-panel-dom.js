@@ -228,6 +228,101 @@
     };
   }
 
+  function selectorInRoot(element, root = element?.getRootNode?.()) {
+    if (!element || !root || typeof root.querySelectorAll !== 'function') return '';
+    const parts = [];
+    for (let e = element; e; e = e.parentElement) {
+      const id = e.id && '#' + CSS.escape(e.id);
+      if (id && root.querySelectorAll(id).length === 1) {
+        parts.unshift(id);
+        break;
+      }
+      const parent = e.parentElement || (e.parentNode === root ? root : null);
+      const siblings = parent ? Array.from(parent.children) : [e];
+      parts.unshift(CSS.escape(e.localName) + ':nth-child(' + (siblings.indexOf(e) + 1) + ')');
+    }
+    const path = parts.join(' > ');
+    try {
+      const matches = root.querySelectorAll(path);
+      return matches.length === 1 && matches[0] === element ? path : '';
+    } catch {
+      return '';
+    }
+  }
+
+  // Unique locator paths across top document, open shadow roots and same-origin frames.
+  function locatorPaths(element) {
+    if (!element?.isConnected) return {};
+    const chain = frameChain(element);
+    if (!chain) return {};
+    const segments = [];
+    let current = element;
+    while (current) {
+      const root = current.getRootNode();
+      const sel = selectorInRoot(current, root);
+      if (!sel) return {};
+      segments.unshift(sel);
+      if (root === current.ownerDocument) break;
+      if (root?.host) current = root.host;
+      else return {};
+    }
+    if (!chain.length) {
+      return segments.length === 1 ? { selector: segments[0] } : { shadowPath: segments };
+    }
+    const framePath = [];
+    for (const frame of [...chain].reverse()) {
+      const root = frame.getRootNode();
+      if (root !== frame.ownerDocument) return {};
+      const sel = selectorInRoot(frame, root);
+      if (!sel) return {};
+      framePath.push(sel);
+    }
+    return segments.length === 1
+      ? { framePath, frameSelector: segments[0] }
+      : { framePath, shadowPath: segments };
+  }
+
+  // Privacy-safe opening tag snippet for source lookup. Omits editable field
+  // values and truncates long attribute values such as data URLs or inline styles.
+  function openingTag(element, maxLength = 240) {
+    if (!element || element.nodeType !== 1) return '';
+    const tag = element.localName;
+    const isButtonInput =
+      tag === 'input' &&
+      ['button', 'submit', 'reset'].includes((element.getAttribute('type') || '').toLowerCase());
+    const omitValue =
+      !isButtonInput && (element.matches(valueControls) || Boolean(element.isContentEditable));
+    let out = '<' + tag;
+    for (const attr of element.attributes) {
+      const name = attr.name;
+      if (omitValue && name.toLowerCase() === 'value') continue;
+      let val = String(attr.value).replace(/\s+/g, ' ').trim();
+      if (/^data:/i.test(val) && val.length > 32) val = val.slice(0, 24) + '…';
+      else if (val.length > 80) val = val.slice(0, 77) + '…';
+      const piece = ' ' + name + '="' + val.replace(/"/g, '&quot;') + '"';
+      if (out.length + piece.length + 1 > maxLength) {
+        out += ' …';
+        break;
+      }
+      out += piece;
+    }
+    return out + '>';
+  }
+
+  function viewportRect(element) {
+    if (!element?.isConnected || !element.getClientRects?.().length) return null;
+    const chain = frameChain(element);
+    if (!chain) return null;
+    const rect = inTopViewport(element, chain);
+    if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) return null;
+    return {
+      x: Math.round(rect.x),
+      y: Math.round(rect.y),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height)
+    };
+  }
+
   function target(finding) {
     const original = finding.element;
     if (original) return original.isConnected && frameChain(original) ? original : null;
@@ -264,6 +359,10 @@
     authoredText,
     frameChain,
     inTopViewport,
+    selectorInRoot,
+    locatorPaths,
+    openingTag,
+    viewportRect,
     watchFrameFocus,
     target,
     markerTarget,

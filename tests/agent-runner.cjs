@@ -91,10 +91,15 @@ async function run() {
         const unnamed = results.findings.find(f => f.rule === 'button-name');
         assert.equal(unnamed.status, 'fail');
         assert.equal(unnamed.check, 'button');
+        assert.match(unnamed.id, /^button-[0-9a-f]{12}$/);
+        assert.equal(unnamed.fixConfidence, 'direct');
         assert.deepEqual(
           unnamed.locations.map(l => l.selector),
           ['#unnamed']
         );
+        assert.match(unnamed.locations[0].id, /^loc-[0-9a-f]{12}$/);
+        assert.equal(unnamed.locations[0].tag, 'button');
+        assert.equal(unnamed.locations[0].html, '<button id="unnamed">');
         assert.deepEqual(
           results.checks.map(c => [c.id, c.run]),
           [['button', 'complete']]
@@ -125,6 +130,12 @@ async function run() {
     for (const id of ['hidden', 'symbols']) assert.equal(verdict(id), 'review', id);
     // A single character that does a job, such as X for Close, still needs 4.5:1.
     assert.equal(verdict('close'), 'fail');
+    const lowContrast = text.findings.find(f => f.locations.some(l => l.selector === '#low'));
+    assert.equal(lowContrast.contrast.level, 'AA');
+    assert.equal(lowContrast.contrast.required, 4.5);
+    assert.equal(lowContrast.contrast.foreground, '#999999');
+    assert.equal(lowContrast.contrast.background, '#ffffff');
+    assert.equal(lowContrast.contrast.suggestedForeground.color, '#767676');
     assert.match(
       text.findings.find(f => f.locations.some(l => l.selector?.endsWith('#hidden'))).evidence,
       /no one can perceive it/

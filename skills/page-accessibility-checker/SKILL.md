@@ -20,7 +20,17 @@ module.exports = async function (page) {
 
 Each invocation creates a fresh Chrome for Testing profile. Use the project's authorised test login in the hook if needed. Read the report header to confirm the final URL and page state. Read the individual checks, every grouped location, and the manual coverage at the end. Report confirmed failures, unresolved reviews and untested checks with their original meanings. Exit 0 means the report was produced, including when it contains failures.
 
-Findings carry **Fix**, **Verify** and **Reference** lines where the checker can suggest them (`fix`, `verify` and `references` in JSON). Pass them on with the finding. A fix that starts with “If” belongs to a finding that needs review, so confirm the condition before applying it. A contrast fix names the ratio the element must reach and an example color with the same hue that meets it; when that example swaps which color is lighter, it also gives a background to keep the foreground. Check an example against the project’s design colors before using it, and rerun the same checks in the same named state to confirm a fix.
+Findings carry **Fix**, **Verify** and **Reference** lines where the checker can suggest them (`fix`, `verify` and `references` in JSON). Pass them on with the finding. A fix that starts with “If” belongs to a finding that needs review (`fixConfidence: "conditional"` in JSON), so confirm the condition before applying it. A contrast fix names the ratio the element must reach and an example color with the same hue that meets it; when that example swaps which color is lighter, it also gives a background to keep the foreground. Check an example against the project’s design colors before using it, and rerun the same checks in the same named state to confirm a fix.
+
+## Fix-and-verify loop with JSON reports
+
+When inspecting and fixing a codebase, prefer `--format json` (`page-accessibility-checker/results@1`):
+
+1. Scan the target URL or prepared state: `page-a11y scan http://localhost:3000 --state "Home" --format json --report home-audit.json`.
+2. Triage `findings` with `status: "fail"` first, then inspect `status: "review"`. Check `fixConfidence` (`"direct"` vs `"conditional"`) before applying an automatic change.
+3. Locate the source component using each entry in `locations[]`: `html` (sanitized opening tag with classes, `id`, `data-*` and ARIA attributes, never user-entered field values), `selector` (top document), `shadowPath` (open shadow DOM chain), `framePath` + `frameSelector` (same-origin iframes), `tag`, `role`, `rect` and `label`.
+4. For contrast failures, read `contrast` (`level`, `ratio`, `required`, `foreground`, `background`, `suggestedForeground`, `suggestedBackground`, `needsBothChanges`) rather than parsing prose, and match any color change to the project's design tokens.
+5. Re-scan only the affected check IDs in the same named state (for example `--checks text,button --fail-on fail`) and verify the finding's deterministic `id` and each affected location's `id` no longer appear. Report remaining `review` and `notTested` items alongside confirmed fixes.
 
 For page structure, use `--checks heading,tree,region`. Read the heading outline alongside the suggested visual headings. Expand trees and load chart data before scanning. Use the screen reader to check whether the announced branch and series names distinguish the items.
 

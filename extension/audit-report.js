@@ -1,6 +1,7 @@
 // Plain-text developer report for one page state. No DOM state beyond locator checks.
 (() => {
-  const { uniqueMatch } = globalThis.wcagUi.dom;
+  const { uniqueMatch, target, markerTarget, locatorPaths, openingTag, viewportRect } =
+    globalThis.wcagUi.dom;
   const statusNames = {
     fail: 'Confirmed failures',
     review: 'Needs review',
@@ -279,6 +280,63 @@
     return lines;
   }
 
+  // Deterministic 64-bit FNV-1a hex digest (12 chars) for stable finding/location IDs.
+  function hashHex(input) {
+    let hash = 0xcbf29ce484222325n;
+    const prime = 0x100000001b3n;
+    const mask = 0xffffffffffffffffn;
+    for (let i = 0; i < input.length; i++) {
+      hash ^= BigInt(input.charCodeAt(i));
+      hash = (hash * prime) & mask;
+    }
+    return hash.toString(16).padStart(16, '0').slice(0, 12);
+  }
+
+  function uniqueId(seen, prefix, parts) {
+    const base = `${prefix}-${hashHex(JSON.stringify(parts))}`;
+    const count = (seen.get(base) || 0) + 1;
+    seen.set(base, count);
+    return count === 1 ? base : `${base}-${count}`;
+  }
+
+  function fixConfidence(finding) {
+    if (!finding.fix) return undefined;
+    return finding.status === 'review' || /^If\b/.test(finding.fix) ? 'conditional' : 'direct';
+  }
+
+  function locationEntry(f, index, check, sameDocument, seen) {
+    const label = locationName(f, index);
+    const selector = sameDocument ? verifiedSelector(f) : '';
+    const el = sameDocument ? target(f) : null;
+    const paths = el ? locatorPaths(el) : {};
+    const shadowPath = paths.shadowPath;
+    const framePath = paths.framePath;
+    const frameSelector = paths.frameSelector;
+    const targetKey =
+      selector ||
+      (framePath && frameSelector && `${framePath.join(' >> ')} >> ${frameSelector}`) ||
+      (framePath && shadowPath && `${framePath.join(' >> ')} >> ${shadowPath.join(' >>> ')}`) ||
+      (shadowPath && shadowPath.join(' >>> ')) ||
+      label;
+    const id = uniqueId(seen, 'loc', [check.id, f.rule || '', targetKey]);
+    const tag = el?.localName || f.expect?.tag || undefined;
+    const role = el?.getAttribute?.('role')?.trim() || undefined;
+    const html = el ? openingTag(el) || undefined : undefined;
+    const rect = el ? viewportRect(markerTarget(f) || el) || undefined : undefined;
+    return {
+      id,
+      label,
+      ...(selector ? { selector } : {}),
+      ...(tag ? { tag } : {}),
+      ...(role ? { role } : {}),
+      ...(html ? { html } : {}),
+      ...(framePath ? { framePath } : {}),
+      ...(frameSelector ? { frameSelector } : {}),
+      ...(shadowPath ? { shadowPath } : {}),
+      ...(rect ? { rect } : {})
+    };
+  }
+
   // The same findings as format, as plain data for scripts and CI. Locations
   // carry a selector only when it resolves to the same element in this document.
   function data(state) {
@@ -287,6 +345,9 @@
     const manualFailures = manual.filter(r => manualStatus(r) === 'fail').length;
     const count = status => groups.filter(g => g.finding.status === status).length;
     const text = value => value || undefined;
+    const sameDocument = state.url === location.href;
+    const seenFindings = new Map();
+    const seenLocations = new Map();
     return {
       schema: 'page-accessibility-checker/results@1',
       title: state.title || '',
@@ -297,22 +358,34 @@
         review: count('review'),
         untested: count('untested')
       },
-      findings: groups.map(({ check, finding, locations }) => ({
-        status: finding.status,
-        check: check.id,
-        checkLabel: check.label,
-        criterion: finding.criterion,
-        rule: text(finding.rule),
-        title: finding.title,
-        evidence: text(finding.evidence),
-        fix: text(finding.fix),
-        verify: finding.fix ? verification(check, finding) : text(finding.verify),
-        references: references(finding),
-        locations: locations.map((f, i) => {
-          const selector = state.url === location.href ? verifiedSelector(f) : '';
-          return { label: locationName(f, i), ...(selector ? { selector } : {}) };
-        })
-      })),
+      findings: groups.map(({ check, finding, locations }) => {
+        const id = uniqueId(seenFindings, check.id, [
+          check.id,
+          finding.rule || '',
+          finding.criterion || '',
+          finding.iconKey ? ['icon', finding.iconKey] : finding.title,
+          finding.evidence || ''
+        ]);
+        const confidence = fixConfidence(finding);
+        return {
+          id,
+          status: finding.status,
+          check: check.id,
+          checkLabel: check.label,
+          criterion: finding.criterion,
+          rule: text(finding.rule),
+          title: finding.title,
+          evidence: text(finding.evidence),
+          ...(finding.contrast ? { contrast: finding.contrast } : {}),
+          fix: text(finding.fix),
+          ...(confidence ? { fixConfidence: confidence } : {}),
+          verify: finding.fix ? verification(check, finding) : text(finding.verify),
+          references: references(finding),
+          locations: locations.map((f, i) =>
+            locationEntry(f, i, check, sameDocument, seenLocations)
+          )
+        };
+      }),
       checks: (state.checks || []).map(check => ({
         id: check.id,
         label: check.label,

@@ -25,7 +25,7 @@
     return route.states.get(name);
   }
   const language = globalThis.wcagLanguage;
-  const { authoredText } = globalThis.wcagUi.dom;
+  const { authoredText, selectorInRoot } = globalThis.wcagUi.dom;
   function pageTitle() {
     return {
       title: document.title,
@@ -51,18 +51,7 @@
   }
   function selectorFor(element) {
     if (!element || element.getRootNode() !== document) return '';
-    const parts = [];
-    for (let e = element; e; e = e.parentElement) {
-      const id = e.id && '#' + CSS.escape(e.id);
-      if (id && document.querySelectorAll(id).length === 1) {
-        parts.unshift(id);
-        break;
-      }
-      const siblings = e.parentElement ? Array.from(e.parentElement.children) : [e];
-      parts.unshift(CSS.escape(e.localName) + ':nth-child(' + (siblings.indexOf(e) + 1) + ')');
-    }
-    const path = parts.join(' > ');
-    return document.querySelector(path) === element ? path : '';
+    return selectorInRoot(element, document);
   }
   function where(element, fallback, fallbackParts = [fallback], fieldEvidence = false) {
     if (!element) return { label: fallback, labelParts: fallbackParts };
@@ -121,24 +110,37 @@
         findings: []
       }));
   }
-  // Example colors that meet the threshold, found by making one measured color
-  // darker or lighter in OKLCH while the other stays fixed. Keeping its hue and
-  // as much chroma as sRGB allows preserves a brand color's character, where a
-  // blend toward white would wash it out. The closest foreground comes first. A background is offered too when no foreground passes, or when
-  // the passing one swaps which color is lighter. Gradients and unresolved
+  // Structured contrast metrics and example colors that meet the threshold, found
+  // by making one measured color darker or lighter in OKLCH while the other stays
+  // fixed. Keeping its hue and as much chroma as sRGB allows preserves a brand
+  // color's character, where a blend toward white would wash it out. The closest
+  // foreground comes first. A background is offered too when no foreground passes,
+  // or when the passing one swaps which color is lighter. Gradients and unresolved
   // paint have no single pair, so they get no example.
-  function colorExample(line, min) {
+  function contrastDetails(line, min, level, suggest) {
     const { ratio, luminance, oklch, fromOklch } = globalThis.pageContrast?.color || {};
+    const ratioMatch = /Current: (?:at most )?([\d.]+):1/i.exec(line);
     const [, fgHex, bgHex] =
       /Current: [\d.]+:1 \((#[0-9a-f]{6}) on (#[0-9a-f]{6})\)/i.exec(line) || [];
-    if (!fromOklch || !fgHex || !min) return '';
+    const data = { level };
+    if (ratioMatch) data.ratio = Number(ratioMatch[1]);
+    if (min) data.required = min;
+    if (fgHex) {
+      data.foreground = fgHex.toLowerCase();
+      data.background = bgHex.toLowerCase();
+    }
+    const hasMetrics =
+      data.ratio !== undefined || data.required !== undefined || data.foreground !== undefined;
+    if (!suggest || !fromOklch || !fgHex || !min)
+      return { text: '', data: hasMetrics ? data : undefined };
     const rgb = value =>
       value
         .slice(1)
         .match(/../g)
         .map(c => parseInt(c, 16));
     const hex = color => '#' + color.map(c => c.toString(16).padStart(2, '0')).join('');
-    const shown = (a, b) => (Math.floor(ratio(a, b) * 100) / 100).toFixed(2) + ':1';
+    const rounded = (a, b) => Math.floor(ratio(a, b) * 100) / 100;
+    const shown = (a, b) => rounded(a, b).toFixed(2) + ':1';
     // The closest variant of `moving` that reaches the threshold against `fixed`.
     function nearest(moving, fixed) {
       const [start, chroma, hue] = oklch(moving);
@@ -174,7 +176,12 @@
     const reversed =
       foreground && luminance(fg) > luminance(bg) !== luminance(foreground) > luminance(bg);
     const parts = [];
-    if (foreground)
+    if (foreground) {
+      data.suggestedForeground = {
+        color: hex(foreground),
+        ratio: rounded(foreground, bg),
+        swapsLightness: Boolean(reversed)
+      };
       parts.push(
         'For example, ' +
           hex(foreground) +
@@ -184,9 +191,17 @@
           shown(foreground, bg) +
           (reversed ? ', but it swaps which color is lighter.' : '.')
       );
-    else parts.push('No foreground color reaches ' + min + ':1 on ' + bgHex + '.');
+    } else parts.push('No foreground color reaches ' + min + ':1 on ' + bgHex + '.');
     if (!foreground || reversed) {
       const background = nearest(bg, fg);
+      if (background) {
+        data.suggestedBackground = {
+          color: hex(background),
+          ratio: rounded(fg, background)
+        };
+      } else if (!foreground) {
+        data.needsBothChanges = true;
+      }
       parts.push(
         background
           ? 'Keeping the foreground ' +
@@ -199,7 +214,7 @@
           : 'No background color reaches ' + min + ':1 with ' + fgHex + ', so change both colors.'
       );
     }
-    return ' ' + parts.join(' ');
+    return { text: ' ' + parts.join(' '), data };
   }
   function contrast(id, owner, label, check, ownerParts = [label]) {
     const entry = pending?.find(item => item.id === id);
@@ -258,6 +273,9 @@
       : ' — verify ' + entry.label.toLowerCase();
     // The measured threshold, such as 4.5:1 for body text or 3:1 for large text.
     const expected = /· Expected: (\d+(?:\.\d+)?):1/.exec(check.line)?.[1];
+    const min = id === 'text' ? Number(expected) : Number(expected || (failed ? 3 : 0));
+    const level = id === 'graphic' ? 'AA' : entry.level || 'AA';
+    const details = contrastDetails(check.line, min, level, failed);
     entry.findings.push({
       ...location,
       ...icon,
@@ -266,17 +284,18 @@
       title: label + suffix,
       titleParts: [...ownerParts, suffix],
       evidence: check.line,
+      ...(details.data ? { contrast: details.data } : {}),
       ...(failed
         ? {
             fix:
               id === 'text'
                 ? 'Change the text or its background color to reach at least ' +
                   (expected ? expected + ':1.' : 'the ratio shown in the evidence.') +
-                  colorExample(check.line, Number(expected))
+                  details.text
                 : 'Change the necessary icon, boundary, or state indicator color, or its adjacent color, to reach at least ' +
                   (expected || '3') +
                   ':1.' +
-                  colorExample(check.line, Number(expected || 3)),
+                  details.text,
             verify:
               'Remeasure the rendered colors in the same page state and check the contrast in other applicable states.'
           }

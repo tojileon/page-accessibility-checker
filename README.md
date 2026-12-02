@@ -111,7 +111,7 @@ The runner opens the extension in a fresh Chrome for Testing profile. Read the s
 
 The `checks` command lists the IDs accepted by `--checks`. On Windows, use **Compare Night sky** in the toolbar for the separate theme comparison.
 
-To use a scan in CI, add `--format json` for the same results as data (schema `page-accessibility-checker/results@1`, with findings and their fix, verification step and WCAG references, locations, checks run and WCAG coverage) and `--fail-on fail` or `--fail-on review`. The runner writes the report, then exits with code 2 when it contains confirmed failures, or with `review` also findings that need review. Exit code 1 means the scan did not complete.
+To use a scan in CI or an AI coding loop, add `--format json` for the same results as data (schema `page-accessibility-checker/results@1`, with deterministic finding and location IDs, `fixConfidence`, structured `contrast` metrics and suggestions, sanitized element opening-tag `html` snippets, `shadowPath` / `framePath` locators, `rect`, verification steps, WCAG references, checks run and WCAG coverage) and `--fail-on fail` or `--fail-on review`. The runner writes the report, then exits with code 2 when it contains confirmed failures, or with `review` also findings that need review. Exit code 1 means the scan did not complete.
 
 ```sh
 page-a11y scan http://localhost:3000 --format json --fail-on fail --report home-audit.json

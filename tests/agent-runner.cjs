@@ -22,6 +22,15 @@ async function run() {
       <p id="low" style="color:#999;background:#fff">Low contrast words</p>
       <script>document.getElementById('shadow').attachShadow({mode:'open'}).textContent='Shadow words'</script>
       </main></html>`);
+    if (request.url === '/text-fixed')
+      return response.end(`<!doctype html><html lang="en"><title>Text</title><main>
+      <p id="hidden" style="color:#fff;background:#fff" aria-hidden="true">Hidden words</p>
+      <p id="symbols" style="color:#000;background:#666">----=====++++***%%%</p>
+      <button id="close" style="color:#fff;background:#000;border:0" aria-label="Close">X</button>
+      <p id="shadow" style="color:#555;background:#fff"></p>
+      <p id="low" style="color:#767676;background:#fff">Low contrast words</p>
+      <script>document.getElementById('shadow').attachShadow({mode:'open'}).textContent='Shadow words'</script>
+      </main></html>`);
     response.end(`<!doctype html><html lang="en"><title>Billing</title>
       <button onclick="document.querySelector('dialog').showModal()">Edit billing</button>
       <dialog aria-label="Billing settings"><button id="unnamed"></button></dialog></html>`);
@@ -140,6 +149,66 @@ async function run() {
       text.findings.find(f => f.locations.some(l => l.selector?.endsWith('#hidden'))).evidence,
       /no one can perceive it/
     );
+    // Compact filtered summary and live before/after diff on fixed contrast.
+    fs.writeFileSync(path.join(cwd, 'text-before.json'), JSON.stringify(text, null, 2));
+    const fixedSummary = await execute(
+      process.execPath,
+      [
+        cli,
+        'scan',
+        url.replace('/billing', '/text-fixed'),
+        '--checks',
+        'text',
+        '--format',
+        'json',
+        '--report',
+        'text-after.json'
+      ],
+      { cwd }
+    );
+    assert.match(fixedSummary.stdout, /Saved .*text-after\.json/);
+    const liveDiff = JSON.parse(
+      (
+        await execute(
+          process.execPath,
+          [
+            cli,
+            'diff',
+            'text-before.json',
+            'text-after.json',
+            '--format',
+            'json',
+            '--fail-on',
+            'fail'
+          ],
+          { cwd }
+        )
+      ).stdout
+    );
+    assert.equal(liveDiff.summary.fixedFail, 3);
+    assert.equal(liveDiff.summary.newFail, 0);
+    assert.equal(liveDiff.summary.remainingFail, 0);
+    const scanSummary = await execute(
+      process.execPath,
+      [
+        cli,
+        'scan',
+        url,
+        '--state',
+        'Billing dialog open',
+        '--checks',
+        'button',
+        '--prepare',
+        'open.cjs',
+        '--format',
+        'summary',
+        '--status',
+        'fail'
+      ],
+      { cwd }
+    );
+    assert.match(scanSummary.stdout, /FAIL \(1\)/);
+    assert.match(scanSummary.stdout, /#unnamed.*<button id="unnamed">/);
     // A passing scan exits 0 with --fail-on, and the report file is written.
     const passing = await execute(
       process.execPath,

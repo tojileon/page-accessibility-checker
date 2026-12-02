@@ -115,7 +115,11 @@ To use a scan in CI or an AI coding loop, add `--format json` for the same resul
 
 ```sh
 page-a11y scan http://localhost:3000 --format json --fail-on fail --report home-audit.json
+page-a11y summary home-audit.json --status fail
+page-a11y diff before.json after.json --fail-on regression
 ```
+
+Use `--format summary` or `--status fail,review` on `scan`, `practice`, `summary` and `diff` for compact, filtered output. `page-a11y diff` compares only checks present in both reports (so partial reruns never report unrun checks as fixed) and exits with code 2 under `--fail-on regression` if new confirmed failures appear (`--format json` writes `page-accessibility-checker/diff@1`).
 
 For a menu or dialog, prepare the page in the runner's browser with `--prepare ./open-dialog.cjs`. A fresh browser has its own login state. For direct access to the toolbar, use `page-a11y interact URL --workflow ./inspect.cjs`. The [skill guide](skills/page-accessibility-checker/SKILL.md) includes a preparation example, selected checks, a runnable colour measurement and the manual workflows.
 

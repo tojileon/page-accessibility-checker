@@ -1,0 +1,354 @@
+// Report diffing, partial-rerun scope handling, compact summaries and status filters.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const execute = promisify(execFile);
+
+const cli = path.resolve(__dirname, '../skills/page-accessibility-checker/page-a11y.cjs');
+
+function makeReport({ url = 'http://localhost:3000/', pageState = 'Home', checks, findings }) {
+  const count = status => findings.filter(f => f.status === status).length;
+  return {
+    schema: 'page-accessibility-checker/results@1',
+    title: 'Demo',
+    url,
+    pageState,
+    summary: { fail: count('fail'), review: count('review'), untested: count('untested') },
+    findings,
+    checks: checks.map(id => ({
+      id,
+      label: id,
+      criterion: '1.4.3 AA',
+      time: '2026-12-02T00:00:00Z',
+      run: 'complete',
+      passed: 1
+    })),
+    notTested: [],
+    manual: [],
+    coverage: { automatic: [], partial: [], manual: [], noEvidence: [], note: 'test' }
+  };
+}
+
+async function run() {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'checker-diff-'));
+  try {
+    const before = makeReport({
+      checks: ['text', 'button'],
+      findings: [
+        {
+          id: 'text-111111111111',
+          status: 'fail',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Muted note — text contrast is too low',
+          evidence: 'Text · Current: 2.84:1 (#999999 on #ffffff) · Expected: 4.5:1',
+          contrast: {
+            level: 'AA',
+            ratio: 2.84,
+            required: 4.5,
+            foreground: '#999999',
+            background: '#ffffff',
+            suggestedForeground: { color: '#767676', ratio: 4.54, swapsLightness: false }
+          },
+          fix: 'Change the text color.',
+          fixConfidence: 'direct',
+          verify: 'Remeasure.',
+          references: [],
+          locations: [
+            { id: 'loc-a1', label: 'Note 1', selector: '#n1', tag: 'p', html: '<p id="n1">' },
+            { id: 'loc-a2', label: 'Note 2', selector: '#n2', tag: 'p', html: '<p id="n2">' }
+          ]
+        },
+        {
+          id: 'text-222222222222',
+          status: 'fail',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Subtitle — text contrast is too low',
+          evidence: 'Text · Current: 2.50:1 (#aaaaaa on #ffffff) · Expected: 4.5:1',
+          fix: 'Change the text color.',
+          fixConfidence: 'direct',
+          locations: [
+            { id: 'loc-sub', label: 'Subtitle', selector: '#sub', tag: 'p', html: '<p id="sub">' }
+          ]
+        },
+        {
+          id: 'text-333333333333',
+          status: 'review',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Badge — verify text contrast',
+          evidence: 'Text over gradient',
+          locations: [
+            {
+              id: 'loc-badge',
+              label: 'Badge',
+              selector: '#badge',
+              tag: 'span',
+              html: '<span id="badge">'
+            }
+          ]
+        },
+        {
+          id: 'button-444444444444',
+          status: 'fail',
+          check: 'button',
+          checkLabel: 'Button names',
+          criterion: '4.1.2 A',
+          rule: 'button-name',
+          title: 'Buttons must have discernible text',
+          fix: 'Give the button text.',
+          fixConfidence: 'direct',
+          locations: [
+            {
+              id: 'loc-btn',
+              label: 'Close',
+              selector: '#closeBtn',
+              tag: 'button',
+              html: '<button id="closeBtn">'
+            }
+          ]
+        }
+      ]
+    });
+
+    // Partial rerun: only 'text' and newly added 'image' ran ('button' was NOT rerun).
+    // loc-a1 fixed, loc-a2 unchanged, loc-sub updated ratio (still fail),
+    // loc-badge worsened review -> fail, loc-new added fail.
+    const afterRegressed = makeReport({
+      checks: ['text', 'image'],
+      findings: [
+        {
+          id: 'text-111111111111',
+          status: 'fail',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Muted note — text contrast is too low',
+          evidence: 'Text · Current: 2.84:1 (#999999 on #ffffff) · Expected: 4.5:1',
+          locations: [
+            { id: 'loc-a2', label: 'Note 2', selector: '#n2', tag: 'p', html: '<p id="n2">' }
+          ]
+        },
+        {
+          id: 'text-222222222223',
+          status: 'fail',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Subtitle — text contrast is too low',
+          evidence: 'Text · Current: 3.90:1 (#808080 on #ffffff) · Expected: 4.5:1',
+          locations: [
+            { id: 'loc-sub', label: 'Subtitle', selector: '#sub', tag: 'p', html: '<p id="sub">' }
+          ]
+        },
+        {
+          id: 'text-333333333334',
+          status: 'fail',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Badge — text contrast is too low',
+          evidence: 'Text · Current: 2.10:1 (#bbbbbb on #ffffff) · Expected: 4.5:1',
+          locations: [
+            {
+              id: 'loc-badge',
+              label: 'Badge',
+              selector: '#badge',
+              tag: 'span',
+              html: '<span id="badge">'
+            }
+          ]
+        },
+        {
+          id: 'text-555555555555',
+          status: 'fail',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Footer — text contrast is too low',
+          evidence: 'Text · Current: 2.00:1 (#cccccc on #ffffff) · Expected: 4.5:1',
+          locations: [
+            {
+              id: 'loc-new',
+              label: 'Footer',
+              selector: '#footer',
+              tag: 'footer',
+              html: '<footer id="footer">'
+            }
+          ]
+        },
+        {
+          id: 'image-666666666666',
+          status: 'fail',
+          check: 'image',
+          checkLabel: 'Image alternatives',
+          criterion: '1.1.1 A',
+          rule: 'image-alt',
+          title: 'Images must have alternate text',
+          locations: [
+            { id: 'loc-img', label: 'Hero', selector: '#hero', tag: 'img', html: '<img id="hero">' }
+          ]
+        }
+      ]
+    });
+
+    // Clean fix run: only 'text' ran, all text failures fixed, one review remains.
+    const afterFixed = makeReport({
+      pageState: 'Home fixed',
+      checks: ['text'],
+      findings: [
+        {
+          id: 'text-333333333333',
+          status: 'review',
+          check: 'text',
+          checkLabel: 'Text contrast',
+          criterion: '1.4.3 AA',
+          title: 'Badge — verify text contrast',
+          evidence: 'Text over gradient',
+          locations: [
+            {
+              id: 'loc-badge',
+              label: 'Badge',
+              selector: '#badge',
+              tag: 'span',
+              html: '<span id="badge">'
+            }
+          ]
+        }
+      ]
+    });
+
+    const beforePath = path.join(cwd, 'before.json');
+    const regressedPath = path.join(cwd, 'after-regressed.json');
+    const fixedPath = path.join(cwd, 'after-fixed.json');
+    fs.writeFileSync(beforePath, JSON.stringify(before, null, 2));
+    fs.writeFileSync(regressedPath, JSON.stringify(afterRegressed, null, 2));
+    fs.writeFileSync(fixedPath, JSON.stringify(afterFixed, null, 2));
+
+    // 1. Diff with regression exits 2 under --fail-on regression, excludes unrun/newly-run checks.
+    await assert.rejects(
+      execute(
+        process.execPath,
+        [cli, 'diff', beforePath, regressedPath, '--format', 'json', '--fail-on', 'regression'],
+        { cwd }
+      ),
+      error => {
+        assert.equal(error.code, 2);
+        const diff = JSON.parse(error.stdout);
+        assert.equal(diff.schema, 'page-accessibility-checker/diff@1');
+        assert.deepEqual(diff.scope.comparedChecks, ['text']);
+        assert.deepEqual(diff.scope.notRerun, ['button']);
+        assert.deepEqual(diff.scope.newlyRun, ['image']);
+        assert.deepEqual(
+          diff.fixed.map(item => item.locationId),
+          ['loc-a1']
+        );
+        assert.deepEqual(
+          diff.new.map(item => item.locationId),
+          ['loc-new']
+        );
+        assert.deepEqual(
+          diff.unchanged.map(item => item.locationId),
+          ['loc-a2']
+        );
+        const subChange = diff.changed.find(item => item.locationId === 'loc-sub');
+        assert.equal(subChange.direction, 'updated');
+        const badgeChange = diff.changed.find(item => item.locationId === 'loc-badge');
+        assert.equal(badgeChange.direction, 'worsened');
+        assert.equal(badgeChange.beforeStatus, 'review');
+        assert.equal(badgeChange.afterStatus, 'fail');
+        // newFail includes both newly added fail (loc-new) and review->fail (loc-badge).
+        assert.equal(diff.summary.newFail, 2);
+        assert.equal(diff.summary.fixedFail, 1);
+        assert.equal(diff.summary.remainingFail, 4);
+        return true;
+      }
+    );
+
+    // 2. Clean fix diff exits 0 under --fail-on regression and --fail-on fail, but exits 2 under --fail-on review.
+    const cleanDiff = await execute(
+      process.execPath,
+      [cli, 'diff', beforePath, fixedPath, '--format', 'summary', '--fail-on', 'fail'],
+      { cwd }
+    );
+    assert.match(cleanDiff.stdout, /Warning: Page state changed \(Home -> Home fixed\)/);
+    assert.match(cleanDiff.stdout, /Not rerun in after \(excluded from fixed\): button/);
+    assert.match(cleanDiff.stdout, /Fixed 3 fail, 0 review \| New 0 fail, 0 review/);
+    assert.doesNotMatch(cleanDiff.stdout, /UNCHANGED/, 'compact summary omits UNCHANGED');
+
+    await assert.rejects(
+      execute(process.execPath, [cli, 'diff', beforePath, fixedPath, '--fail-on', 'review'], {
+        cwd
+      }),
+      error => error.code === 2
+    );
+
+    // 3. page-a11y summary FILE.json filters by --status and --checks without a browser.
+    const compact = await execute(
+      process.execPath,
+      [cli, 'summary', beforePath, '--status', 'fail', '--checks', 'text'],
+      { cwd }
+    );
+    assert.match(compact.stdout, /Filter: status=fail checks=text \(showing 2 findings\)/);
+    assert.match(compact.stdout, /\[text-111111111111\].*\[direct\]/);
+    assert.match(
+      compact.stdout,
+      /contrast: 2\.84:1 \(#999999 on #ffffff\) req 4\.5:1 AA -> try fg #767676 \(4\.54:1\)/
+    );
+    assert.doesNotMatch(compact.stdout, /REVIEW/);
+    assert.doesNotMatch(compact.stdout, /button-444444444444/);
+
+    const filteredJson = JSON.parse(
+      (
+        await execute(
+          process.execPath,
+          [cli, 'summary', beforePath, '--status', 'review', '--format', 'json'],
+          { cwd }
+        )
+      ).stdout
+    );
+    assert.deepEqual(filteredJson.filter, { status: ['review'] });
+    assert.equal(filteredJson.findings.length, 1);
+    assert.equal(filteredJson.summary.fail, 3, 'unfiltered summary counts preserved');
+
+    // --fail-on fail still triggers even when displaying only --status review.
+    await assert.rejects(
+      execute(
+        process.execPath,
+        [cli, 'summary', beforePath, '--status', 'review', '--fail-on', 'fail'],
+        { cwd }
+      ),
+      error => error.code === 2
+    );
+
+    // 4. Error validation (exit code 1).
+    const badFile = path.join(cwd, 'bad.json');
+    fs.writeFileSync(badFile, '{"schema":"other@1"}');
+    await assert.rejects(
+      execute(process.execPath, [cli, 'diff', badFile, beforePath], { cwd }),
+      error => error.code === 1 && /Invalid baseline report/.test(error.stderr)
+    );
+    await assert.rejects(
+      execute(process.execPath, [cli, 'summary', beforePath, '--status', 'bogus'], { cwd }),
+      error => error.code === 1 && /Use --status/.test(error.stderr)
+    );
+
+    console.log(
+      'Report diff, partial-rerun scoping, regression exit codes, compact summaries and status/check filtering passed.'
+    );
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

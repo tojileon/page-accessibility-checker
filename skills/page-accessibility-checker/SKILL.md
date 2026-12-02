@@ -26,11 +26,11 @@ Findings carry **Fix**, **Verify** and **Reference** lines where the checker can
 
 When inspecting and fixing a codebase, prefer `--format json` (`page-accessibility-checker/results@1`):
 
-1. Scan the target URL or prepared state: `page-a11y scan http://localhost:3000 --state "Home" --format json --report home-audit.json`.
-2. Triage `findings` with `status: "fail"` first, then inspect `status: "review"`. Check `fixConfidence` (`"direct"` vs `"conditional"`) before applying an automatic change.
+1. Save a baseline scan: `page-a11y scan http://localhost:3000 --state "Home" --format json --report before.json`.
+2. Read a compact failure list without rescanning: `page-a11y summary before.json --status fail` (or pass `--format summary --status fail` directly to `scan`). Check `fixConfidence` (`"direct"` vs `"conditional"`) before applying an automatic change.
 3. Locate the source component using each entry in `locations[]`: `html` (sanitized opening tag with classes, `id`, `data-*` and ARIA attributes, never user-entered field values), `selector` (top document), `shadowPath` (open shadow DOM chain), `framePath` + `frameSelector` (same-origin iframes), `tag`, `role`, `rect` and `label`.
 4. For contrast failures, read `contrast` (`level`, `ratio`, `required`, `foreground`, `background`, `suggestedForeground`, `suggestedBackground`, `needsBothChanges`) rather than parsing prose, and match any color change to the project's design tokens.
-5. Re-scan only the affected check IDs in the same named state (for example `--checks text,button --fail-on fail`) and verify the finding's deterministic `id` and each affected location's `id` no longer appear. Report remaining `review` and `notTested` items alongside confirmed fixes.
+5. Re-scan only the affected check IDs in the same named state (`page-a11y scan http://localhost:3000 --state "Home" --checks text,button --format json --report after.json`) and verify fixes and zero regressions with `page-a11y diff before.json after.json --fail-on regression` (`--format json` emits `page-accessibility-checker/diff@1`). Checks not rerun in `after.json` are excluded from `fixed` so partial reruns never report false fixes. Report remaining `review` and `notTested` items alongside confirmed fixes.
 
 For page structure, use `--checks heading,tree,region`. Read the heading outline alongside the suggested visual headings. Expand trees and load chart data before scanning. Use the screen reader to check whether the announced branch and series names distinguish the items.
 

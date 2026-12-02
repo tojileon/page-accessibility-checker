@@ -119,7 +119,7 @@ page-a11y summary home-audit.json --status fail
 page-a11y diff before.json after.json --fail-on regression
 ```
 
-Use `--format summary` or `--status fail,review` on `scan`, `practice`, `summary` and `diff` for compact, filtered output. `page-a11y diff` compares only checks present in both reports (so partial reruns never report unrun checks as fixed) and exits with code 2 under `--fail-on regression` if new confirmed failures appear (`--format json` writes `page-accessibility-checker/diff@1`).
+Use `--format summary` or `--status fail,review` on `scan`, `practice`, `summary`, `batch` and `diff` for compact, filtered output. On `scan` and `practice`, add `--viewport 375x812`, `--standard aaa`, `--no-reuse`, `--wait-for SELECTOR`, or `--header "Name: Value"` without writing a custom hook. Use `page-a11y batch plan.json --format json --fail-on fail` to scan multiple URLs, viewports or states in one Chrome session (`page-accessibility-checker/batch@1`). `page-a11y diff` compares only checks present in both reports (so partial reruns never report unrun checks as fixed) and exits with code 2 under `--fail-on regression` if new confirmed failures appear (`--format json` writes `page-accessibility-checker/diff@1`).
 
 For a menu or dialog, prepare the page in the runner's browser with `--prepare ./open-dialog.cjs`. A fresh browser has its own login state. For direct access to the toolbar, use `page-a11y interact URL --workflow ./inspect.cjs`. The [skill guide](skills/page-accessibility-checker/SKILL.md) includes a preparation example, selected checks, a runnable colour measurement and the manual workflows.
 

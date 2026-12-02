@@ -186,16 +186,69 @@ async function documentTarget(popup, url) {
 
 // Run checks from the toolbar as a tester would and read the text report and results.
 // An empty ids list runs every automatic check.
-async function scanDocument(openToolbar, url, state, ids) {
+async function scanDocument(
+  openToolbar,
+  url,
+  state,
+  ids,
+  { standard = 'AA', reuse = true, reset = false } = {}
+) {
   const popup = await openToolbar();
   const target = await documentTarget(popup, url);
+  if (reset) {
+    await popup.evaluate(`(async () => {
+      await chrome.storage.session.clear();
+      await chrome.scripting.executeScript({
+        target: ${JSON.stringify(target)},
+        func: () => globalThis.wcagAudit?.clear?.()
+      });
+    })()`);
+  }
+  await popup.evaluate(
+    `chrome.storage.local.set(${JSON.stringify({
+      contrastLevel: standard,
+      reuseIdenticalChecks: reuse
+    })})`
+  );
+  await popup.wait(
+    `globalThis.contrastSettings?.level === ${JSON.stringify(standard)} && globalThis.contrastSettings?.reuse === ${JSON.stringify(reuse)}`,
+    'contrast settings'
+  );
   await popup.evaluate(`(() => {
     const field = document.getElementById('pageState');
     field.value = ${JSON.stringify(state)};
     field.dispatchEvent(new Event('change', {bubbles:true}));
   })()`);
   await popup.click('automaticTab');
-  if (ids.length) {
+  const contrastPair = ids.length === 2 && ids.includes('text') && ids.includes('graphic');
+  if (standard === 'AAA' && contrastPair) {
+    await popup.evaluate(`(() => {
+      const btn = document.getElementById('scan');
+      const section = btn.closest('details');
+      if (section) section.open = true;
+      btn.click();
+    })()`);
+  } else if (standard === 'AAA') {
+    await popup.evaluate(`(() => {
+      const runIds = ${JSON.stringify(ids)}.length
+        ? ${JSON.stringify(ids)}
+        : wcagChecks.filter(c => !c.optional).map(c => c.id);
+      void chrome.runtime
+        .sendMessage({
+          type: 'wcag:run',
+          ids: runIds,
+          tabId: tab.id,
+          documentId: ${JSON.stringify(target.documentIds[0])},
+          url: ${JSON.stringify(url)},
+          name: ${JSON.stringify(state)},
+          level: 'AAA'
+        })
+        .then(result => {
+          if (result?.ok) window.close();
+          else document.getElementById('auditStatus').textContent = result?.error || 'The scan did not finish.';
+        });
+    })()`);
+  } else if (ids.length) {
     await popup.click('chooseChecks');
     // The popup remembers the last selection, so set each box rather than toggle it.
     await popup.evaluate(`Array.from(document.querySelectorAll('#auditChoices input'))

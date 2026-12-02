@@ -8,26 +8,35 @@ const { randomUUID } = require('node:crypto');
 const {
   validStatuses,
   parseList,
+  parseViewport,
+  parseHeaders,
+  parseStandard,
   validateReport,
   filterReport,
   formatSummary,
   formatFilteredText,
   diffReports,
-  formatDiff
+  formatDiff,
+  formatBatch
 } = require('./report-tools.cjs');
 require('../../extension/audit-checks.js');
 const scanChecks = globalThis.wcagChecks.filter(check => !check.optional);
 const themeWorkflow =
   'For the Windows theme comparison (theme), use Compare Night sky in the toolbar.';
 const practiceURL = 'http://localhost/account/settings';
+const defaultViewport = { width: 1280, height: 720 };
 
 const usage = `Usage:
   page-a11y checks
   page-a11y interact URL --workflow FILE.cjs [--headed] [--report FILE]
   page-a11y scan URL [--state NAME] [--checks ID,ID] [--prepare FILE.cjs] [--report FILE]
+                     [--viewport WIDTHxHEIGHT] [--standard aa|aaa] [--no-reuse]
+                     [--wait-for SELECTOR] [--header "Name: Value"]
                      [--format text|json|summary] [--status fail,review,untested]
-                     [--fail-on fail|review]
+                     [--fail-on fail|review] [--headed]
   page-a11y practice [same options as scan]
+  page-a11y batch CONFIG.json [--format summary|json|text] [--status fail,review,untested]
+                              [--fail-on fail|review] [--report FILE] [--headed]
   page-a11y summary FILE.json [--status fail,review,untested] [--checks ID,ID]
                               [--format summary|json|text] [--fail-on fail|review] [--report FILE]
   page-a11y diff BEFORE.json AFTER.json [--format text|json|summary] [--status fail,review,untested]
@@ -35,8 +44,11 @@ const usage = `Usage:
 
 Scans the prepared page in an isolated Chrome for Testing profile. All checks
 listed by page-a11y checks run by default. ${themeWorkflow}
---prepare loads a trusted local CommonJS module exporting
-an async function(page), after navigation. The report goes to stdout by default.
+--prepare loads a trusted local CommonJS module exporting an async function(page).
+--viewport sets the browser viewport (e.g. 375x812). --standard selects AA or AAA
+contrast thresholds. --no-reuse measures every contrast occurrence separately.
+--wait-for waits for a visible selector before preparing/scanning. --header adds
+an HTTP request header (repeatable). batch runs multiple targets in one browser.
 --format json writes structured data; --format summary writes a compact agent summary.
 --status filters displayed findings (fail, review, untested). --fail-on exits with code 2
 after writing output when thresholds fail (fail, review, or regression for diff).
@@ -64,12 +76,100 @@ function writeOutput(destination, content) {
 }
 
 function parseCheckIds(raw) {
-  if (raw === undefined) return [];
-  const ids = [...new Set(raw.split(',').map(id => id.trim()))];
+  if (raw === undefined || raw === null) return [];
+  const list = Array.isArray(raw) ? raw : String(raw).split(',');
+  const ids = [...new Set(list.map(id => String(id).trim()).filter(Boolean))];
   if (ids.includes('theme')) throw new Error(themeWorkflow);
   if (ids.some(id => !scanChecks.some(check => check.id === id)))
     throw new Error('Unknown check. Run page-a11y checks for valid IDs.');
   return ids;
+}
+
+function loadPrepare(filePath, baseDir = process.cwd()) {
+  if (filePath === undefined || filePath === null) return null;
+  const fn = require(path.resolve(baseDir, filePath));
+  if (typeof fn !== 'function') throw new Error('--prepare must export a function(page).');
+  return fn;
+}
+
+function parseBatchConfig(configPath) {
+  const resolved = path.resolve(configPath);
+  const configDir = path.dirname(resolved);
+  const raw = readJsonFile(resolved, 'batch config');
+  const defaults = Array.isArray(raw) ? {} : raw?.defaults || {};
+  const list = Array.isArray(raw) ? raw : raw?.targets;
+  if (!Array.isArray(list) || !list.length)
+    throw new Error('Batch config must be a non-empty array or an object with a targets array.');
+  const defaultHeaders = parseHeaders(defaults.headers);
+  return list.map((item, index) => {
+    if (!item || typeof item !== 'object')
+      throw new Error(`Batch target #${index + 1} must be an object.`);
+    const practice = Boolean(item.practice);
+    const url = new URL(practice ? practiceURL : item.url);
+    if (!['http:', 'https:'].includes(url.protocol))
+      throw new Error(`Batch target #${index + 1}: use an HTTP or HTTPS page URL.`);
+    const state = String(item.state ?? defaults.state ?? `Target ${index + 1}`).trim();
+    if (!state || state.length > 100)
+      throw new Error(`Batch target #${index + 1}: specify a page state of 1 to 100 characters.`);
+    const ids = parseCheckIds(item.checks !== undefined ? item.checks : defaults.checks);
+    const standard = parseStandard(item.standard !== undefined ? item.standard : defaults.standard);
+    const reuse = item.reuse !== undefined ? Boolean(item.reuse) : defaults.reuse !== false;
+    const viewport = parseViewport(item.viewport !== undefined ? item.viewport : defaults.viewport);
+    const waitFor = item.waitFor ?? defaults.waitFor ?? null;
+    if (waitFor !== null && (typeof waitFor !== 'string' || !waitFor.trim()))
+      throw new Error(`Batch target #${index + 1}: waitFor must be a non-empty selector string.`);
+    const headers = { ...defaultHeaders, ...parseHeaders(item.headers) };
+    const prepare = loadPrepare(
+      item.prepare !== undefined ? item.prepare : defaults.prepare,
+      configDir
+    );
+    const reportPath = item.report ? path.resolve(configDir, item.report) : null;
+    if (reportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
+    return {
+      url,
+      practice,
+      state,
+      ids,
+      standard,
+      reuse,
+      viewport,
+      waitFor,
+      headers,
+      prepare,
+      reportPath
+    };
+  });
+}
+
+async function runTarget(browser, extension, page, spec, { reset = false } = {}) {
+  const { openPageToolbar, scanDocument } = require('../../scripts/agent-browser.cjs');
+  const size = spec.viewport || defaultViewport;
+  await page.setViewportSize({ width: size.width, height: size.height });
+  await page.setExtraHTTPHeaders(spec.headers || {});
+  if (spec.practice) {
+    await page.route(practiceURL, route =>
+      route.fulfill({
+        contentType: 'text/html',
+        path: path.join(__dirname, 'practice.html')
+      })
+    );
+  }
+  const response = await page.goto(spec.url.href, { waitUntil: 'load' });
+  if (response && !response.ok())
+    console.error('Scanning HTTP ' + response.status() + ' response at ' + page.url());
+  if (spec.waitFor) await page.waitForSelector(spec.waitFor, { state: 'visible', timeout: 15000 });
+  if (spec.prepare) await spec.prepare(page);
+  const session = await browser.newBrowserCDPSession();
+  const open = () => openPageToolbar(session, extension, page);
+  try {
+    return await scanDocument(open, page.url(), spec.state, spec.ids, {
+      standard: spec.standard,
+      reuse: spec.reuse,
+      reset
+    });
+  } finally {
+    await session.detach();
+  }
 }
 
 async function main() {
@@ -85,6 +185,11 @@ async function main() {
       workflow: { type: 'string' },
       format: { type: 'string' },
       status: { type: 'string' },
+      viewport: { type: 'string' },
+      standard: { type: 'string' },
+      'no-reuse': { type: 'boolean' },
+      'wait-for': { type: 'string' },
+      header: { type: 'string', multiple: true },
       'fail-on': { type: 'string' }
     }
   });
@@ -98,6 +203,12 @@ async function main() {
   }
   const destination = values.report === undefined ? null : path.resolve(values.report);
   if (destination) fs.accessSync(path.dirname(destination), fs.constants.W_OK);
+  const hasScanOnlyFlags =
+    values.viewport !== undefined ||
+    values.standard !== undefined ||
+    values['no-reuse'] ||
+    values['wait-for'] !== undefined ||
+    Boolean(values.header?.length);
 
   if (command === 'diff') {
     if (positionals.length !== 3) throw new Error(usage);
@@ -106,7 +217,8 @@ async function main() {
       values.state !== undefined ||
       values.prepare !== undefined ||
       values.workflow !== undefined ||
-      values.headed
+      values.headed ||
+      hasScanOnlyFlags
     )
       throw new Error(
         'Use diff BEFORE.json AFTER.json [--format text|json|summary] [--status ...] [--fail-on regression|fail|review] [--report FILE].'
@@ -146,7 +258,8 @@ async function main() {
       values.state !== undefined ||
       values.prepare !== undefined ||
       values.workflow !== undefined ||
-      values.headed
+      values.headed ||
+      hasScanOnlyFlags
     )
       throw new Error(
         'Use summary FILE.json [--status ...] [--checks ...] [--format summary|json|text] [--fail-on fail|review] [--report FILE].'
@@ -184,6 +297,113 @@ async function main() {
     return;
   }
 
+  if (command === 'batch') {
+    if (positionals.length !== 2) throw new Error(usage);
+    if (
+      values.checks !== undefined ||
+      values.state !== undefined ||
+      values.prepare !== undefined ||
+      values.workflow !== undefined ||
+      hasScanOnlyFlags
+    )
+      throw new Error(
+        'Use batch CONFIG.json [--format summary|json|text] [--status ...] [--fail-on fail|review] [--report FILE] [--headed]. Configure targets inside CONFIG.json.'
+      );
+    const format = values.format ?? 'summary';
+    if (!['text', 'json', 'summary'].includes(format))
+      throw new Error('Use --format summary, --format json or --format text.');
+    const failOn = values['fail-on'];
+    if (failOn !== undefined && !['fail', 'review'].includes(failOn))
+      throw new Error('Use --fail-on fail or --fail-on review.');
+    const statuses = parseList(values.status, validStatuses, '--status');
+    const targets = parseBatchConfig(input);
+    const { withBrowser } = require('../../scripts/agent-browser.cjs');
+    const rawTexts = [];
+    const unfilteredSummaries = [];
+    const results = await withBrowser(
+      async (browser, extension) => {
+        const page = browser.contexts()[0].pages()[0];
+        const items = [];
+        for (let i = 0; i < targets.length; i++) {
+          const spec = targets[i];
+          if (i > 0) await page.goto('about:blank');
+          const viewportLabel =
+            (spec.viewport || defaultViewport).label ||
+            `${defaultViewport.width}x${defaultViewport.height}`;
+          try {
+            const outcome = await runTarget(browser, extension, page, spec, { reset: i > 0 });
+            const filtered = filterReport(outcome.results, { statuses });
+            rawTexts.push(statuses.length ? formatFilteredText(filtered) : outcome.text);
+            unfilteredSummaries.push(outcome.results.summary);
+            if (spec.reportPath) {
+              const targetContent = spec.reportPath.endsWith('.json')
+                ? JSON.stringify(filtered, null, 2) + '\n'
+                : format === 'summary'
+                  ? formatSummary(filtered)
+                  : statuses.length
+                    ? formatFilteredText(filtered)
+                    : outcome.text;
+              save(spec.reportPath, targetContent, !destination);
+            }
+            items.push({
+              index: i,
+              url: outcome.results.url,
+              pageState: spec.state,
+              viewport: viewportLabel,
+              standard: spec.standard,
+              reuse: spec.reuse,
+              report: filtered
+            });
+          } catch (error) {
+            rawTexts.push('');
+            unfilteredSummaries.push(null);
+            items.push({
+              index: i,
+              url: spec.url.href,
+              pageState: spec.state,
+              viewport: viewportLabel,
+              standard: spec.standard,
+              reuse: spec.reuse,
+              error: error.message
+            });
+          }
+        }
+        return items;
+      },
+      undefined,
+      { headed: values.headed }
+    );
+    const summary = {
+      targets: results.length,
+      failedTargets: unfilteredSummaries.filter(s => s?.fail > 0).length,
+      errors: results.filter(r => Boolean(r.error)).length,
+      fail: unfilteredSummaries.reduce((sum, s) => sum + (s?.fail || 0), 0),
+      review: unfilteredSummaries.reduce((sum, s) => sum + (s?.review || 0), 0),
+      untested: unfilteredSummaries.reduce((sum, s) => sum + (s?.untested || 0), 0)
+    };
+    const batch = {
+      schema: 'page-accessibility-checker/batch@1',
+      ...(statuses.length ? { filter: { status: statuses } } : {}),
+      summary,
+      results
+    };
+    const output =
+      format === 'json'
+        ? JSON.stringify(batch, null, 2) + '\n'
+        : formatBatch(batch, format, rawTexts);
+    writeOutput(destination, output);
+    if (summary.errors > 0) {
+      console.error(`${summary.errors} of ${summary.targets} batch targets did not complete.`);
+      process.exitCode = 1;
+    } else if (failOn && (summary.fail || (failOn === 'review' && summary.review))) {
+      console.error(
+        `${summary.fail} confirmed failures and ${summary.review} findings needing review across ${summary.targets} targets (--fail-on ${failOn}).`
+      );
+      process.exitCode = 2;
+    }
+    return;
+  }
+
   const practice = command === 'practice';
   const interactive = command === 'interact';
   if (
@@ -199,7 +419,8 @@ async function main() {
       values.checks !== undefined ||
       values.state !== undefined ||
       values.prepare !== undefined ||
-      values.status !== undefined)
+      values.status !== undefined ||
+      hasScanOnlyFlags)
   )
     throw new Error(
       'Use interact URL --workflow FILE.cjs [--report FILE]. Configure the page and toolbar in the workflow.'
@@ -213,6 +434,13 @@ async function main() {
   if (failOn !== undefined && !['fail', 'review'].includes(failOn))
     throw new Error('Use --fail-on fail or --fail-on review.');
   const statuses = parseList(values.status, validStatuses, '--status');
+  const viewport = parseViewport(values.viewport);
+  const standard = parseStandard(values.standard);
+  const reuse = !values['no-reuse'];
+  const waitFor = values['wait-for'] ?? null;
+  if (waitFor !== null && !waitFor.trim())
+    throw new Error('Specify a non-empty CSS selector for --wait-for.');
+  const headers = parseHeaders(values.header);
   if (!interactive && values.workflow !== undefined)
     throw new Error('--workflow requires interact.');
   const workflow = interactive && require(path.resolve(values.workflow));
@@ -224,37 +452,38 @@ async function main() {
   const state = (values.state ?? 'Default state').trim();
   if (!state || state.length > 100) throw new Error('Specify a page state of 1 to 100 characters.');
   const ids = parseCheckIds(values.checks);
-  const prepare = values.prepare === undefined ? null : require(path.resolve(values.prepare));
-  if (values.prepare !== undefined && typeof prepare !== 'function')
-    throw new Error('--prepare must export a function(page).');
-  const { withBrowser, openPageToolbar, scanDocument } = require('../../scripts/agent-browser.cjs');
+  const prepare = loadPrepare(values.prepare);
+  const { withBrowser, openPageToolbar } = require('../../scripts/agent-browser.cjs');
   const outcome = await withBrowser(
     async (browser, extension) => {
       const page = browser.contexts()[0].pages()[0];
-      if (practice)
-        await page.route(practiceURL, route =>
-          route.fulfill({
-            contentType: 'text/html',
-            path: path.join(__dirname, 'practice.html')
-          })
-        );
-      const response = await page.goto(url.href, { waitUntil: 'load' });
-      if (response && !response.ok())
-        console.error('Scanning HTTP ' + response.status() + ' response at ' + page.url());
-      if (prepare) await prepare(page);
-      const session = await browser.newBrowserCDPSession();
-      const open = () => openPageToolbar(session, extension, page);
-      try {
-        if (interactive) {
+      if (interactive) {
+        const response = await page.goto(url.href, { waitUntil: 'load' });
+        if (response && !response.ok())
+          console.error('Scanning HTTP ' + response.status() + ' response at ' + page.url());
+        const session = await browser.newBrowserCDPSession();
+        const open = () => openPageToolbar(session, extension, page);
+        try {
           const result = await workflow({ page, openToolbar: open });
           if (typeof result !== 'string' || !result.trim())
             throw new Error('Return the observed result text from the workflow.');
           return { text: result };
+        } finally {
+          await session.detach();
         }
-        return await scanDocument(open, page.url(), state, ids);
-      } finally {
-        await session.detach();
       }
+      return await runTarget(browser, extension, page, {
+        url,
+        practice,
+        state,
+        ids,
+        standard,
+        reuse,
+        viewport,
+        waitFor,
+        headers,
+        prepare
+      });
     },
     undefined,
     { headed: values.headed }
@@ -287,7 +516,7 @@ async function main() {
   }
 }
 
-function save(destination, report) {
+function save(destination, report, toStderr = false) {
   const temporary = destination + '.' + randomUUID() + '.tmp';
   try {
     fs.writeFileSync(temporary, report, { flag: 'wx', mode: 0o600 });
@@ -295,7 +524,7 @@ function save(destination, report) {
   } finally {
     fs.rmSync(temporary, { force: true });
   }
-  console.log('Saved ' + destination);
+  (toStderr ? console.error : console.log)('Saved ' + destination);
 }
 
 main().catch(error => {

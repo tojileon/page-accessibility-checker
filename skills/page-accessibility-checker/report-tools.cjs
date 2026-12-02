@@ -400,13 +400,104 @@ function formatDiff(diff, compact = false) {
   return lines.join('\n') + '\n';
 }
 
+function parseViewport(raw) {
+  if (raw === undefined || raw === null || raw === '') return null;
+  let width, height;
+  if (typeof raw === 'string') {
+    const match = /^\s*(\d+)\s*[xX]\s*(\d+)\s*$/.exec(raw);
+    if (!match) throw new Error('Use --viewport WIDTHxHEIGHT (for example 375x812 or 1280x720).');
+    width = Number(match[1]);
+    height = Number(match[2]);
+  } else if (typeof raw === 'object' && !Array.isArray(raw)) {
+    width = Number(raw.width);
+    height = Number(raw.height);
+  } else {
+    throw new Error('Viewport must be "WIDTHxHEIGHT" or { width, height }.');
+  }
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 200 ||
+    width > 3840 ||
+    height < 200 ||
+    height > 3840
+  ) {
+    throw new Error('Viewport width and height must be integers between 200 and 3840.');
+  }
+  return { width, height, label: `${width}x${height}` };
+}
+
+function parseHeaders(raw) {
+  const headers = {};
+  if (!raw) return headers;
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      const colon = String(entry).indexOf(':');
+      if (colon <= 0) throw new Error('Use --header "Name: Value".');
+      const name = entry.slice(0, colon).trim();
+      const value = entry.slice(colon + 1).trim();
+      if (!name || /[\r\n]/.test(name) || /[\r\n]/.test(value))
+        throw new Error('Invalid --header value.');
+      headers[name] = value;
+    }
+    return headers;
+  }
+  if (typeof raw === 'object') {
+    for (const [name, value] of Object.entries(raw)) {
+      if (!name.trim() || typeof value !== 'string' || /[\r\n]/.test(name) || /[\r\n]/.test(value))
+        throw new Error('Headers must map valid header names to string values.');
+      headers[name.trim()] = value;
+    }
+    return headers;
+  }
+  throw new Error('Headers must be an object or list of "Name: Value" strings.');
+}
+
+function parseStandard(raw) {
+  if (raw === undefined || raw === null) return 'AA';
+  const normalized = String(raw).trim().toUpperCase();
+  if (!['AA', 'AAA'].includes(normalized)) throw new Error('Use --standard aa or --standard aaa.');
+  return normalized;
+}
+
+function formatBatch(batch, format = 'summary', rawTexts = []) {
+  const s = batch.summary;
+  const lines = [
+    `Batch audit: ${s.targets} target${s.targets === 1 ? '' : 's'} | Fail: ${s.fail} · Review: ${s.review} · Untested: ${s.untested}${s.errors ? ` · Errors: ${s.errors}` : ''}`
+  ];
+  batch.results.forEach((entry, index) => {
+    const meta = [entry.viewport, entry.standard, entry.reuse === false ? 'no-reuse' : '']
+      .filter(Boolean)
+      .join(', ');
+    lines.push(
+      '',
+      `=== [${index + 1}/${batch.results.length}] ${entry.pageState} (${meta}) — ${entry.url} ===`
+    );
+    if (entry.error) {
+      lines.push(`ERROR: ${entry.error}`);
+      return;
+    }
+    if (format === 'summary') {
+      lines.push(formatSummary(entry.report).trimEnd());
+    } else {
+      const text = rawTexts[index] ?? formatFilteredText(entry.report);
+      lines.push(text.trimEnd());
+    }
+  });
+  return lines.join('\n') + '\n';
+}
+
 module.exports = {
   validStatuses,
   parseList,
+  parseViewport,
+  parseHeaders,
+  parseStandard,
   validateReport,
   filterReport,
   formatSummary,
   formatFilteredText,
   diffReports,
-  formatDiff
+  formatDiff,
+  formatBatch
 };

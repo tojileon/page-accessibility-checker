@@ -1,0 +1,3642 @@
+{
+  "version": "2.8.1",
+  "sourceTreeSha256": "4aecc425207af2e8a394b8fa913af7d3fefce2705d0fbff5b5cc0c8138c2e7da",
+  "date": "2026-12-02T03:39:12.565Z",
+  "platform": "linux 7.0.14-linuxkit arm64",
+  "states": {
+    "Toolbar popup": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 320,
+        "height": 455
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Check this page"
+        ],
+        [
+          "button",
+          "Choose checks"
+        ]
+      ],
+      "passes": 25,
+      "inapplicable": 38,
+      "violations": [],
+      "incomplete": []
+    },
+    "Agent setup instructions": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Copy prompt for AI agent"
+        ],
+        [
+          "button",
+          "Check this page"
+        ],
+        [
+          "button",
+          "Choose checks"
+        ]
+      ],
+      "passes": 27,
+      "inapplicable": 36,
+      "violations": [],
+      "incomplete": []
+    },
+    "Automatic selection": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Back"
+        ],
+        [
+          "button",
+          "Run selected (0)"
+        ],
+        [
+          "checkbox",
+          "Text contrast 1.4.3 AA"
+        ],
+        [
+          "checkbox",
+          "Icon and control contrast 1.4.11 AA"
+        ],
+        [
+          "checkbox",
+          "Button names 4.1.2 A"
+        ],
+        [
+          "checkbox",
+          "Link names 2.4.4 A, 4.1.2 A"
+        ],
+        [
+          "checkbox",
+          "Form field names 1.3.1 A, 4.1.2 A"
+        ],
+        [
+          "checkbox",
+          "Image alternatives 1.1.1 A"
+        ],
+        [
+          "checkbox",
+          "Page title 2.4.2 A"
+        ],
+        [
+          "checkbox",
+          "Frame titles 4.1.2 A"
+        ],
+        [
+          "checkbox",
+          "Bypass blocks 2.4.1 A"
+        ],
+        [
+          "checkbox",
+          "Page language 3.1.1 A, 3.1.2 AA"
+        ],
+        [
+          "checkbox",
+          "Input purpose 1.3.5 AA"
+        ],
+        [
+          "checkbox",
+          "Links distinguishable without colour 1.4.1 A"
+        ],
+        [
+          "checkbox",
+          "Keyboard access to scrolling content 2.1.1 A"
+        ],
+        [
+          "checkbox",
+          "Focus indicators 2.4.7 AA"
+        ],
+        [
+          "checkbox",
+          "Zoom not blocked 1.4.4 AA"
+        ],
+        [
+          "checkbox",
+          "Page refresh and moving text 2.2.1 A, 2.2.2 A"
+        ],
+        [
+          "checkbox",
+          "Target size and spacing 2.5.8 AA"
+        ],
+        [
+          "checkbox",
+          "Heading semantics 1.3.1 A"
+        ],
+        [
+          "checkbox",
+          "Tree and list relationships 1.3.1 A"
+        ],
+        [
+          "checkbox",
+          "Region and chart series names 1.3.1 A"
+        ],
+        [
+          "checkbox",
+          "Table headers and sorting 1.3.1 A, 4.1.2 A"
+        ],
+        [
+          "checkbox",
+          "Widget roles and states 1.3.1 A, 4.1.2 A"
+        ],
+        [
+          "checkbox",
+          "Visible label in accessible name 2.5.3 A"
+        ]
+      ],
+      "passes": 26,
+      "inapplicable": 37,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                "label:nth-child(16)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(16) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(17)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(17) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(18)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(18) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(19)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(19) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(20)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(20) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(21)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(21) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(22)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(22) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(23)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(23) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(24)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(24) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ]
+    },
+    "Manual selection": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Select all 51 checks"
+        ],
+        [
+          "button",
+          "Start selected (0)"
+        ],
+        [
+          "DisclosureTriangle",
+          "Perceivable · 0 of 19 selected"
+        ],
+        [
+          "DisclosureTriangle",
+          "Operable · 0 of 18 selected"
+        ],
+        [
+          "DisclosureTriangle",
+          "Understandable · 0 of 12 selected"
+        ],
+        [
+          "DisclosureTriangle",
+          "Robust · 0 of 2 selected"
+        ]
+      ],
+      "passes": 25,
+      "inapplicable": 38,
+      "violations": [],
+      "incomplete": []
+    },
+    "Manual question": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "button",
+          "Open results"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Hide panel to test"
+        ],
+        [
+          "button",
+          "Save and finish"
+        ],
+        [
+          "button",
+          "Skip for now"
+        ],
+        [
+          "button",
+          "Change selection"
+        ],
+        [
+          "radio",
+          " Pass"
+        ],
+        [
+          "radio",
+          " Fail"
+        ],
+        [
+          "radio",
+          " Not applicable"
+        ],
+        [
+          "textbox",
+          "Page state and steps to reproduce (optional)"
+        ],
+        [
+          "textbox",
+          "Observed result or notes (optional)"
+        ]
+      ],
+      "passes": 25,
+      "inapplicable": 38,
+      "violations": [],
+      "incomplete": []
+    },
+    "Manual completion": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "button",
+          "Open results"
+        ],
+        [
+          "button",
+          "Clear results…"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Choose manual checks"
+        ],
+        [
+          "button",
+          "Text alternatives · Pass"
+        ]
+      ],
+      "passes": 27,
+      "inapplicable": 36,
+      "violations": [],
+      "incomplete": []
+    },
+    "Legacy measurement invalid input": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "button",
+          "Open results"
+        ],
+        [
+          "button",
+          "Clear results…"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "button",
+          "Scan contrast"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "button",
+          "Capture visible page"
+        ],
+        [
+          "button",
+          "Save measurement"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Check this page"
+        ],
+        [
+          "button",
+          "Choose checks"
+        ],
+        [
+          "combobox",
+          "What are you measuring?"
+        ],
+        [
+          "combobox",
+          "Standard for this measurement"
+        ],
+        [
+          "textbox",
+          "Result label (optional)"
+        ],
+        [
+          "textbox",
+          "Foreground"
+        ],
+        [
+          "textbox",
+          "Background"
+        ]
+      ],
+      "passes": 26,
+      "inapplicable": 37,
+      "violations": [],
+      "incomplete": []
+    },
+    "Legacy screenshot sampler": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "button",
+          "Open results"
+        ],
+        [
+          "button",
+          "Clear results…"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "button",
+          "Scan contrast"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "button",
+          "Capture visible page"
+        ],
+        [
+          "button",
+          "Save measurement"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Check this page"
+        ],
+        [
+          "button",
+          "Choose checks"
+        ],
+        [
+          "combobox",
+          "What are you measuring?"
+        ],
+        [
+          "combobox",
+          "Standard for this measurement"
+        ],
+        [
+          "textbox",
+          "Result label (optional)"
+        ],
+        [
+          "button",
+          "Choose another area"
+        ],
+        [
+          "textbox",
+          "Foreground"
+        ],
+        [
+          "textbox",
+          "Background"
+        ],
+        [
+          "button",
+          "Magnify at this position"
+        ],
+        [
+          "button",
+          "Sample this pixel"
+        ],
+        [
+          "spinbutton",
+          "Column"
+        ],
+        [
+          "spinbutton",
+          "Row"
+        ]
+      ],
+      "passes": 26,
+      "inapplicable": 37,
+      "violations": [],
+      "incomplete": []
+    },
+    "Developer results with 40 failing locations": {
+      "passes": 21,
+      "inapplicable": 40,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#panelTitle"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#close"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[aria-hidden=\"true\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#scopeCount"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#scopeCount > span"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#profile"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"all\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"issues\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"fail\"][type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"review\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"pass\"][type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"untested\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#toggleBoxes"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#options > summary"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "details[open=\"\"] > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[data-status=\"Fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".scope"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "label"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "select"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "footer > button[type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copy"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".badge.fail[aria-haspopup=\"dialog\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"2 Pass ×2 · Save\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            }
+          ]
+        }
+      ],
+      "computedTextPairs": [
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#panelTitle"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(249, 249, 251)",
+          "ratio": 16.18
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#close"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[aria-hidden=\"true\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#scopeCount"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#scopeCount > span"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#profile"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"all\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"issues\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"fail\"][type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"review\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"pass\"][type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"untested\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#toggleBoxes"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#options > summary"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "details[open=\"\"] > summary > .name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[data-status=\"Fail\"]"
+          ],
+          "foreground": "rgb(176, 0, 14)",
+          "background": "rgb(253, 232, 234)",
+          "ratio": 6.28
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".scope"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(242, 242, 247)",
+          "ratio": 15.25
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "label"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "select"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "footer > button[type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copy"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".badge.fail[aria-haspopup=\"dialog\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(174, 27, 48)",
+          "ratio": 7
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"2 Pass ×2 · Save\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        }
+      ]
+    },
+    "Open numbered finding and results panel": {
+      "passes": 21,
+      "inapplicable": 40,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#panelTitle"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#close"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[aria-hidden=\"true\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#scopeCount"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#scopeCount > span"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#profile"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"all\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"issues\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"fail\"][type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"review\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"pass\"][type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"untested\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#toggleBoxes"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#options > summary"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "details[open=\"\"] > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "summary > .state[data-status=\"Fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".scope"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "label"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "select"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "footer > button[type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copy"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".badge.fail[aria-haspopup=\"dialog\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"2 Pass ×2 · Save\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#localTitle > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#localTitle > .state[data-status=\"Fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"Close result\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#location-description"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#location-description > span"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".local-evidence"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            }
+          ]
+        }
+      ],
+      "computedTextPairs": [
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#panelTitle"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(249, 249, 251)",
+          "ratio": 16.18
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#close"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[aria-hidden=\"true\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#scopeCount"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#scopeCount > span"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#profile"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"all\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"issues\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"fail\"][type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"review\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"pass\"][type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"untested\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#toggleBoxes"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#options > summary"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "details[open=\"\"] > summary > .name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "summary > .state[data-status=\"Fail\"]"
+          ],
+          "foreground": "rgb(176, 0, 14)",
+          "background": "rgb(253, 232, 234)",
+          "ratio": 6.28
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".scope"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(242, 242, 247)",
+          "ratio": 15.25
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "label"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "select"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "footer > button[type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copy"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".badge.fail[aria-haspopup=\"dialog\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(174, 27, 48)",
+          "ratio": 7
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"2 Pass ×2 · Save\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#localTitle > .name"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#localTitle > .state[data-status=\"Fail\"]"
+          ],
+          "foreground": "rgb(176, 0, 14)",
+          "background": "rgb(253, 232, 234)",
+          "ratio": 6.28
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"Close result\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#location-description"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#location-description > span"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".local-evidence"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        }
+      ]
+    },
+    "Results at 320 CSS px": {
+      "passes": 21,
+      "inapplicable": 40,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#panelTitle"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#close"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[aria-hidden=\"true\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#toggleBoxes"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#options > summary"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "details[open=\"\"] > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "summary > .state[data-status=\"Fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".scope"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "label"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "select"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".open-location"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".evidence"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "details[open=\"\"] > p:nth-child(7)"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "footer > button[type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copy"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copyFeedback"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".badge.fail[aria-haspopup=\"dialog\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"2 Pass ×2 · Save\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            }
+          ]
+        }
+      ],
+      "computedTextPairs": [
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#panelTitle"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(249, 249, 251)",
+          "ratio": 16.18
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#close"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[aria-hidden=\"true\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#toggleBoxes"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#options > summary"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "details[open=\"\"] > summary > .name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "summary > .state[data-status=\"Fail\"]"
+          ],
+          "foreground": "rgb(176, 0, 14)",
+          "background": "rgb(253, 232, 234)",
+          "ratio": 6.28
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".scope"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(242, 242, 247)",
+          "ratio": 15.25
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "label"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "select"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".open-location"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".evidence"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(242, 242, 247)",
+          "ratio": 15.25
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "details[open=\"\"] > p:nth-child(7)"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(242, 242, 247)",
+          "ratio": 15.25
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "footer > button[type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copy"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copyFeedback"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(249, 249, 251)",
+          "ratio": 16.18
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".badge.fail[aria-haspopup=\"dialog\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(174, 27, 48)",
+          "ratio": 7
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"2 Pass ×2 · Save\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        }
+      ]
+    },
+    "Results with forced colours": {
+      "passes": 21,
+      "inapplicable": 40,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#panelTitle"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#close"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[aria-hidden=\"true\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#toggleBoxes"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#options > summary"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "details[open=\"\"] > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "summary > .state[data-status=\"Fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".scope"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "label"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "select"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".open-location"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".evidence"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "details[open=\"\"] > p:nth-child(7)"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "footer > button[type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copy"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copyFeedback"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".badge.fail[aria-haspopup=\"dialog\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"2 Pass ×2 · Save\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            }
+          ]
+        }
+      ],
+      "computedTextPairs": [
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#panelTitle"
+          ],
+          "unresolved": "Opaque solid surface unavailable"
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#close"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[aria-hidden=\"true\"]"
+          ],
+          "unresolved": "Opaque solid surface unavailable"
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#toggleBoxes"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#options > summary"
+          ],
+          "unresolved": "Opaque solid surface unavailable"
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "details[open=\"\"] > summary > .name"
+          ],
+          "unresolved": "Opaque solid surface unavailable"
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "summary > .state[data-status=\"Fail\"]"
+          ],
+          "foreground": "rgb(0, 0, 159)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 13.99
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".scope"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "label"
+          ],
+          "unresolved": "Opaque solid surface unavailable"
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "select"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".open-location"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".evidence"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "details[open=\"\"] > p:nth-child(7)"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "footer > button[type=\"button\"]"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copy"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copyFeedback"
+          ],
+          "unresolved": "Opaque solid surface unavailable"
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".badge.fail[aria-haspopup=\"dialog\"]"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"2 Pass ×2 · Save\"]"
+          ],
+          "foreground": "rgb(0, 0, 0)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 21
+        }
+      ]
+    },
+    "No confirmed failures": {
+      "passes": 18,
+      "inapplicable": 43,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#panelTitle"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#close"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[aria-hidden=\"true\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#scopeCount"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[lang=\"en\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#profile"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"all\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"issues\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"review\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"pass\"][type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"untested\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#toggleBoxes"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#options > summary"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".state"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "footer > button[type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copy"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".badge"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            }
+          ]
+        }
+      ],
+      "computedTextPairs": [
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#panelTitle"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(249, 249, 251)",
+          "ratio": 16.18
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#close"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[aria-hidden=\"true\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#scopeCount"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[lang=\"en\"]"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#profile"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"all\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"issues\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"fail\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"review\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"pass\"][type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"untested\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#toggleBoxes"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#options > summary"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".state"
+          ],
+          "foreground": "rgb(30, 122, 52)",
+          "background": "rgb(227, 245, 232)",
+          "ratio": 4.76
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "footer > button[type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copy"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".badge"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        }
+      ]
+    },
+    "Scan contrast results and page boxes": {
+      "passes": 18,
+      "inapplicable": 43,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#panelTitle"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#close"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[aria-hidden=\"true\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#scopeCount"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "span[lang=\"en\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#profile"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"all\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"issues\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"fail\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"review\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"pass\"][type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[data-status=\"untested\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#toggleBoxes"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#options > summary"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".finding:nth-child(1) > details > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".finding:nth-child(1) > details > summary > .state[data-status=\"Pass\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".finding:nth-child(2) > details > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".finding:nth-child(2) > details > summary > .state[data-status=\"Pass\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".finding:nth-child(3) > details > summary > .name"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".finding:nth-child(3) > details > summary > .state[data-status=\"Pass\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "footer > button[type=\"button\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "#copy"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  ".outline.finding-box[data-status=\"pass\"]:nth-child(1) > .badge.pass[aria-haspopup=\"dialog\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"2 Pass ×2 · Save\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            },
+            {
+              "selector": [
+                [
+                  "div[data-wcag-audit-ui=\"results\"]",
+                  "button[aria-label=\"3 Pass ×2 · Save\"]"
+                ]
+              ],
+              "summary": "Fix any of the following:\n  Unable to determine contrast ratio"
+            }
+          ]
+        }
+      ],
+      "computedTextPairs": [
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#panelTitle"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(249, 249, 251)",
+          "ratio": 16.18
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#close"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[aria-hidden=\"true\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#scopeCount"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "span[lang=\"en\"]"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#profile"
+          ],
+          "foreground": "rgb(108, 108, 112)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 5.23
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"all\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"issues\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"fail\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"review\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"pass\"][type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[data-status=\"untested\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#toggleBoxes"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#options > summary"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".finding:nth-child(1) > details > summary > .name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".finding:nth-child(1) > details > summary > .state[data-status=\"Pass\"]"
+          ],
+          "foreground": "rgb(30, 122, 52)",
+          "background": "rgb(227, 245, 232)",
+          "ratio": 4.76
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".finding:nth-child(2) > details > summary > .name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".finding:nth-child(2) > details > summary > .state[data-status=\"Pass\"]"
+          ],
+          "foreground": "rgb(30, 122, 52)",
+          "background": "rgb(227, 245, 232)",
+          "ratio": 4.76
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".finding:nth-child(3) > details > summary > .name"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".finding:nth-child(3) > details > summary > .state[data-status=\"Pass\"]"
+          ],
+          "foreground": "rgb(30, 122, 52)",
+          "background": "rgb(227, 245, 232)",
+          "ratio": 4.76
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "footer > button[type=\"button\"]"
+          ],
+          "foreground": "rgb(28, 28, 30)",
+          "background": "rgb(255, 255, 255)",
+          "ratio": 17.01
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "#copy"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(0, 102, 204)",
+          "ratio": 5.57
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            ".outline.finding-box[data-status=\"pass\"]:nth-child(1) > .badge.pass[aria-haspopup=\"dialog\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"2 Pass ×2 · Save\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        },
+        {
+          "path": [
+            "div[data-wcag-audit-ui=\"results\"]",
+            "button[aria-label=\"3 Pass ×2 · Save\"]"
+          ],
+          "foreground": "rgb(255, 255, 255)",
+          "background": "rgb(6, 114, 78)",
+          "ratio": 5.96
+        }
+      ]
+    },
+    "Scan unavailable on restricted page": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305,
+        "height": 510
+      },
+      "controls": [
+        [
+          "button",
+          "Settings"
+        ],
+        [
+          "tab",
+          "Automatic"
+        ],
+        [
+          "tab",
+          "Manual"
+        ],
+        [
+          "combobox",
+          "Page state"
+        ],
+        [
+          "DisclosureTriangle",
+          "Contrast tools"
+        ],
+        [
+          "DisclosureTriangle",
+          "Measure contrast manually"
+        ],
+        [
+          "DisclosureTriangle",
+          "Windows contrast themes"
+        ],
+        [
+          "DisclosureTriangle",
+          "Use with an AI agent"
+        ],
+        [
+          "button",
+          "Check this page"
+        ],
+        [
+          "button",
+          "Choose checks"
+        ]
+      ],
+      "passes": 24,
+      "inapplicable": 39,
+      "violations": [],
+      "incomplete": []
+    },
+    "Extension document at 320 CSS px": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305
+      },
+      "passes": 25,
+      "inapplicable": 38,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                "label:nth-child(18)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(18) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(19)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(19) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(20)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(20) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(21)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(21) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(22)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(22) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(23)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(23) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(24)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(24) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ]
+    },
+    "Extension document with forced colours": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305
+      },
+      "passes": 25,
+      "inapplicable": 38,
+      "violations": [],
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "targets": [
+            {
+              "selector": [
+                "label:nth-child(18)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(18) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(19)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(19) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(20)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(20) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(21)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(21) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(22)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(22) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(23)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(23) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(24)"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": [
+                "label:nth-child(24) > small"
+              ],
+              "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ]
+    },
+    "Extension document at 200 percent text size and 320 CSS px": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305
+      },
+      "passes": 27,
+      "inapplicable": 36,
+      "violations": [],
+      "incomplete": []
+    },
+    "Extension document with increased text spacing and 200 percent text size": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 305
+      },
+      "passes": 27,
+      "inapplicable": 36,
+      "violations": [],
+      "incomplete": []
+    },
+    "Settings page at 320 CSS px": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 320
+      },
+      "passes": 20,
+      "inapplicable": 43,
+      "violations": [],
+      "incomplete": []
+    },
+    "Settings page in dark mode": {
+      "dimensions": {
+        "width": 320,
+        "scrollWidth": 320
+      },
+      "passes": 20,
+      "inapplicable": 43,
+      "violations": [],
+      "incomplete": []
+    }
+  },
+  "activities": [
+    {
+      "name": "Scan contrast has a visible scope and matching accessible description",
+      "outcome": "pass"
+    },
+    {
+      "name": "Scan controls recover after a comparison without a saved baseline",
+      "outcome": "pass"
+    },
+    {
+      "name": "Copy the setup prompt from the popup using the keyboard",
+      "outcome": "pass"
+    },
+    {
+      "name": "Draft note and hide/resume on the same document",
+      "outcome": "pass"
+    },
+    {
+      "name": "Save a manual outcome with the keyboard",
+      "outcome": "pass"
+    },
+    {
+      "name": "Invalid hex identifies the affected field",
+      "outcome": "pass"
+    },
+    {
+      "name": "Keyboard sample of actual captured image pixels",
+      "outcome": "pass"
+    },
+    {
+      "name": "Start scan and expose status without reading the page",
+      "outcome": "pass"
+    },
+    {
+      "name": "Open a numbered finding with Enter and return focus with Escape",
+      "outcome": "pass"
+    },
+    {
+      "name": "Copy report contains every failing location",
+      "outcome": "pass"
+    },
+    {
+      "name": "Show and return to selected location using keyboard",
+      "outcome": "pass"
+    },
+    {
+      "name": "Reflow of long results at 320 CSS px",
+      "outcome": "pass"
+    },
+    {
+      "name": "Reopened popup waits for the current tab scan lock",
+      "outcome": "pass"
+    },
+    {
+      "name": "Contrast scan reading area at 1024px, double text true, spacing false",
+      "outcome": "pass"
+    },
+    {
+      "name": "Contrast scan reading area at 320px, double text false, spacing true",
+      "outcome": "pass"
+    },
+    {
+      "name": "Contrast scan reading area at 320px, double text true, spacing true",
+      "outcome": "pass"
+    },
+    {
+      "name": "Legacy panel lets the user reveal a focused host control",
+      "outcome": "pass"
+    },
+    {
+      "name": "Restricted page explains the unavailable action",
+      "outcome": "pass"
+    }
+  ],
+  "browser": "153.0.8010.12",
+  "axeVersion": "4.12.1",
+  "legacyTextResize": [
+    {
+      "viewportWidth": 1024,
+      "double": true,
+      "spacing": false,
+      "width": 399,
+      "scrollWidth": 399,
+      "readingArea": 139.859375
+    },
+    {
+      "viewportWidth": 320,
+      "double": false,
+      "spacing": true,
+      "width": 291,
+      "scrollWidth": 291,
+      "readingArea": 403
+    },
+    {
+      "viewportWidth": 320,
+      "double": true,
+      "spacing": true,
+      "width": 291,
+      "scrollWidth": 291,
+      "readingArea": 136
+    }
+  ],
+  "gate": "Automated sample passed"
+}

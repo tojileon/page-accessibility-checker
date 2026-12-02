@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page Accessibility Checker settings</title>
+  <link rel="stylesheet" href="checker.css">
+</head>
+<body class="settings">
+  <main>
+  <h1>Settings</h1>
+  <p class="hint">Changes are saved straight away and apply to every page.</p>
+  <label class="standard-setting">Contrast standard
+    <select id="standard" disabled aria-describedby="standardScope"><option value="AA">WCAG 2.2 AA</option><option value="AAA">WCAG 2.2 AAA</option></select>
+  </label>
+  <p id="standardScope" class="hint">Used by Scan contrast and Compare Night sky, and the starting standard for manual measurements. At AAA, text contrast is checked under 1.4.6; icon and control contrast stays at 1.4.11 AA. Check this page and Run selected always use AA.</p>
+  <label class="reuse-setting"><input type="checkbox" id="reuse" checked disabled aria-describedby="reuseScope"> Reuse identical contrast measurements</label>
+  <p id="reuseScope" class="hint">Measures a repeated control or icon once when its paint, background and state match, and marks a finding that repeats with one page box and a count. Applies to every scan. Turn it off to measure and mark every occurrence.</p>
+  <p id="settingsStatus" role="status"></p>
+  </main>
+  <script src="settings.js"></script>
+</body>
+</html>

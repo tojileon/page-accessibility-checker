@@ -1,0 +1,19 @@
+{
+  "rendered": [
+    "color.js",
+    "rendered/icon-analysis.js",
+    "rendered/image-pair.js",
+    "rendered/surfaces.js",
+    "rendered/same-frame.js",
+    "rendered/tile-changes.js",
+    "rendered.js"
+  ],
+  "auditPanel": [
+    "audit-panel-dom.js",
+    "audit-report.js",
+    "audit-page-boxes.js",
+    "audit-findings.js",
+    "audit-location.js",
+    "audit-panel.js"
+  ]
+}

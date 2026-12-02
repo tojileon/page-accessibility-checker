@@ -1,0 +1,48 @@
+# Privacy policy
+
+Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes version 2.8.1.
+
+## Summary
+
+The extension processes page content, URLs and screenshots in your browser. It has no backend, analytics or tracking, and does not upload reports or captures. An icon check may request an SVG image from the site you are inspecting. The extension never sells or shares scan data.
+
+## What the extension reads
+
+The extension runs only when you select its toolbar button or open its settings. Chrome's `activeTab` permission limits it to the tab you were using at that moment.
+
+- **Page content.** When you run a check, the extension reads the structure, text, styles and accessibility properties of the current page to evaluate WCAG criteria. The bundled axe-core library runs inside the page.
+- **Screenshots of the visible tab.** Some contrast checks capture the visible part of the page with `chrome.tabs.captureVisibleTab` to measure colours. Captures are processed in memory and discarded. They are never saved or sent anywhere.
+- **SVG images on the page.** To measure icon colours, the extension can read an SVG that the page already references. If the image is missing from the browser cache, Chrome can request it from the page's own origin and include that site's cookies. The request is for the image itself.
+
+## What the extension stores
+
+Chrome clears the extension's session storage when you quit the browser. The extension uses it for two kinds of records.
+
+- **Page audits.** The extension keeps findings, manual checklist records, drafts and named states with the page URL, title and save time for up to 20 recently saved pages. Confirming **Clear results…** clears the audit for that URL across all its named states.
+- **Saved colour measurements.** **Measure contrast manually** saves your labelled measurements for the current tab and URL. They stay available when you return to that URL in the same tab during the session, including after you clear the page audit. The 20-page limit applies only to audits.
+
+Chrome's **local storage** keeps your contrast standard, measurement reuse setting and any normal-colour baseline you save for a Windows contrast theme comparison. A baseline contains measurements and element descriptions for its page URL. These records persist across browser sessions. Choose **Remove saved baseline** under **Windows contrast themes** to delete the baseline for the current URL. Removing a baseline preserves your settings and audit results.
+
+Removing the extension from Chrome deletes all of its stored data.
+
+## Clipboard
+
+The extension copies the selected report, saved measurements or AI agent prompt to your clipboard only when you select a **Copy** button. It never reads your clipboard.
+
+## Permissions
+
+| Permission  | Why it is needed |
+| ----------- | ---------------- |
+| `activeTab` | Access the current tab only after you open the extension on it. |
+| `scripting` | Run the accessibility checks inside that tab. |
+| `storage`   | Keep results for the browser session and save your settings. |
+
+The extension requests no host permissions and cannot read other tabs or browsing history.
+
+## Command-line runner
+
+The optional `page-a11y` runner in the source repository opens the page you specify in a separate local browser. It prints the report to standard output or saves it to the file you name with `--report`. The browser can make the page and image requests described above. Any preparation or workflow script you supply runs locally with your user permissions.
+
+## Changes and contact
+
+Changes to this policy will be published in this file with the release that introduces them. Questions can be raised as an issue in the project's GitHub repository.

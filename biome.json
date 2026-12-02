@@ -1,0 +1,88 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "extension/**/*.js",
+      "scripts/**/*.cjs",
+      "scripts/**/*.js",
+      "tests/**/*.cjs",
+      "tests/fixtures/contrast-overlay/*.js",
+      "skills/page-accessibility-checker/**/*.cjs",
+      "!!extension/vendor"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "arrowParentheses": "asNeeded",
+      "trailingCommas": "none"
+    }
+  },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "noUndeclaredVariables": "error",
+        "noConstAssign": "error",
+        "noUnreachable": "error",
+        "noUnusedVariables": "error"
+      },
+      "suspicious": { "noDuplicateObjectKeys": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "extension/capture.js",
+        "extension/inject-scan.js",
+        "extension/audit-store.js",
+        "extension/settings.js"
+      ],
+      "javascript": { "globals": ["chrome"] }
+    },
+    {
+      "includes": ["extension/audit-content.js"],
+      "javascript": { "globals": ["chrome", "axe"] }
+    },
+    {
+      "includes": ["extension/checker.js", "extension/audit-worker.js"],
+      "javascript": {
+        "globals": [
+          "chrome",
+          "captureImageTiles",
+          "captureNote",
+          "captureScanViewport",
+          "withCaptureWindow",
+          "injectContrastScan",
+          "scriptGroup",
+          "wcagChecks",
+          "auditStore"
+        ]
+      }
+    },
+    {
+      "includes": ["extension/audit-popup.js"],
+      "javascript": {
+        "globals": [
+          "auditStore",
+          "chrome",
+          "el",
+          "ready",
+          "scriptGroup",
+          "tab",
+          "wcagChecks",
+          "wcagManual"
+        ]
+      }
+    },
+    {
+      "includes": ["scripts/audit-release.cjs"],
+      "javascript": { "globals": ["axe"] }
+    }
+  ]
+}

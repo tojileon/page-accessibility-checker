@@ -1,0 +1,173 @@
+// Result rows in the accessibility results panel: one summary per finding, with its
+// locations, evidence and fix filled in the first time the row is opened.
+globalThis.wcagUi ??= {};
+(() => {
+  let locationDetailId = 0;
+  // ui: { pageBoxes (current page boxes), showLocation(group, index) }
+  globalThis.wcagUi.addFindingRows = ui => {
+    const { node, button, filterOptions } = globalThis.wcagUi.dom;
+    const { locationName, manualLine, references, verification } = globalThis.wcagUi.report;
+
+    function drawFinding(group) {
+      const { check, finding } = group;
+      const row = node('div');
+      const box = node('details');
+      group.details = box;
+      const summary = node('summary');
+      const title = node('span', finding.titleParts || finding.title || check.label);
+      title.className = 'name';
+      title.prepend(group.number + '. ');
+      const state = node('span', filterOptions[finding.status]);
+      state.className = 'state';
+      state.dataset.status = state.textContent;
+      summary.append(title, ' ', state);
+      box.append(summary);
+      row.className = group.hasBox ? 'finding' : 'unmarked';
+      if (group.hasBox) {
+        const checkbox = node('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = true;
+        checkbox.setAttribute('aria-label', 'Show box for ' + title.textContent);
+        checkbox.onchange = () => {
+          group.checked = checkbox.checked;
+          ui.pageBoxes.update();
+        };
+        row.append(checkbox);
+      } else box.className = 'missing';
+      row.append(box);
+      group.populate = () => {
+        if (box.childElementCount === 1) populateFinding(group);
+      };
+      box.addEventListener('toggle', () => {
+        if (box.open) group.populate();
+      });
+      return row;
+    }
+
+    function populateFinding(group) {
+      const { check, finding, locations, details: box } = group;
+      if (group.manualResult) {
+        box.append(node('p', manualLine(group.manualResult)));
+        return;
+      }
+      const description = node(
+        'p',
+        [
+          check.label,
+          finding.criterion,
+          `${locations.length} location${locations.length === 1 ? '' : 's'}`
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      );
+      description.className = 'scope';
+      box.append(description);
+      let select;
+      if (locations.length > 1) {
+        const label = node('label', 'Location');
+        select = node('select');
+        group.select = select;
+        select.setAttribute('aria-label', 'Location');
+        const detail = node('p');
+        detail.id = 'location-detail-' + ++locationDetailId;
+        const updateDetail = () => {
+          const item = locations[select.selectedIndex];
+          const parts = item.labelParts;
+          detail.hidden = !select.selectedOptions[0].hasAttribute('data-mixed');
+          if (detail.hidden) select.removeAttribute('aria-describedby');
+          else {
+            globalThis.wcagLanguage.render(detail, parts);
+            select.setAttribute('aria-describedby', detail.id);
+          }
+        };
+        locations.forEach((item, i) => {
+          const quoted = (item.labelParts || []).filter(part => typeof part !== 'string');
+          const languages = new Set(quoted.map(part => part.lang));
+          const hasEnglish = item.labelParts?.some(
+            part => typeof part === 'string' && /[a-z]/i.test(part)
+          );
+          if (hasEnglish) languages.add('en');
+          // Native options expose one language. The accompanying location text
+          // preserves individual spans when a location contains multiple languages.
+          const multipleLanguages = languages.size > 1;
+          const option = new Option(
+            multipleLanguages ? `Location ${i + 1}` : `${i + 1}. ${locationName(item, i)}`,
+            String(i)
+          );
+          if (multipleLanguages) option.setAttribute('data-mixed', '');
+          else if (quoted.length) option.lang = quoted[0].lang;
+          select.add(option);
+        });
+        select.addEventListener('change', updateDetail);
+        updateDetail();
+        label.append(select);
+        box.append(label, detail);
+      } else box.append(node('p', finding.labelParts || locationName(finding, 0)));
+      if (locations.some(f => f.element || f.selector)) {
+        const show = button(
+          'Show on page',
+          () => {
+            const i = Number(select?.value || 0);
+            ui.showLocation(group, i);
+          },
+          'open-location'
+        );
+        show.setAttribute('aria-haspopup', 'dialog');
+        group.show = show;
+        box.append(show);
+      }
+      if (finding.evidence) {
+        const evidence = node('p', finding.evidence);
+        evidence.className = 'evidence';
+        box.append(evidence);
+      }
+      if (finding.rule === 'inspect-table-headers') {
+        const coordinate = name => {
+          const label = node('label', name + ' ');
+          const input = node('input');
+          input.type = 'number';
+          input.min = '1';
+          input.value = '1';
+          label.append(input);
+          box.append(label);
+          return input;
+        };
+        const row = coordinate('Row'),
+          column = coordinate('Column');
+        const result = node('p');
+        result.setAttribute('role', 'status');
+        box.append(
+          button('Inspect cell', () => {
+            const item = locations[Number(select?.value || 0)];
+            const table = globalThis.wcagUi.dom.target(item);
+            result.textContent =
+              globalThis.wcagControls?.cellHeaders(
+                table,
+                row.valueAsNumber,
+                column.valueAsNumber
+              ) || 'Rerun the table check to inspect this table.';
+          }),
+          result
+        );
+      }
+      if (finding.fix) box.append(node('p', 'Fix: ' + finding.fix));
+      if (finding.fix || finding.verify)
+        box.append(node('p', 'Verify: ' + verification(check, finding)));
+      const links = references(finding);
+      if (links.length) {
+        const reference = node('p', 'Reference: ');
+        links.forEach(({ criterion, url }, index) => {
+          const link = node('a', 'WCAG ' + criterion);
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          if (index) reference.append(', ');
+          reference.append(link);
+        });
+        box.append(reference);
+      }
+    }
+
+    return { drawFinding };
+  };
+})();

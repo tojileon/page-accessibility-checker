@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Page Accessibility Checker",
+  "version": "2.8.1",
+  "description": "Check WCAG accessibility on the current page, inspect contrast, record manual tests and copy findings for developers.",
+  "icons": {
+    "16": "icons/checker-16.png",
+    "32": "icons/checker-32.png",
+    "48": "icons/checker-48.png",
+    "128": "icons/checker-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_icon": {
+      "16": "icons/checker-16.png",
+      "32": "icons/checker-32.png"
+    },
+    "default_popup": "checker.html",
+    "default_title": "Check page accessibility"
+  },
+  "options_ui": {
+    "page": "settings.html",
+    "open_in_tab": false
+  },
+  "background": {
+    "service_worker": "audit-worker.js"
+  }
+}

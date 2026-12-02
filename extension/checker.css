@@ -1,0 +1,137 @@
+/* Colors shared with the results panel in results-shell.js. Every text pair
+   meets 4.5:1 and every border, underline and focus ring meets 3:1 in both modes. */
+:root {
+  color-scheme: light dark;
+  --page: #f2f2f7;
+  --field: #ffffff;
+  --sunken: #e5e5ea;
+  --hover: #e8e8ed;
+  --text: #1c1c1e;
+  --muted: #6c6c70;
+  --border: #7c7c80;
+  --divider: #d1d1d6;
+  --accent: #0066cc;
+  --on-accent: #ffffff;
+  --focus: #0066cc;
+  --link: #0066cc;
+  --danger: #b0000e;
+  /* Filled buttons match tojileon.com in both modes: white on #0066CC is 5.57:1. */
+  --fill: #0066cc;
+  --fill-hover: #005bb7;
+  --fill-line: #0066cc;
+  --on-fill: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1c1c1e;
+    --field: #2c2c2e;
+    --sunken: #2c2c2e;
+    --hover: #3a3a3c;
+    --text: #f5f5f7;
+    --muted: #98989f;
+    --border: #8e8e93;
+    --divider: #38383a;
+    --accent: #409cff;
+    --on-accent: #000000;
+    --focus: #409cff;
+    --link: #409cff;
+    --danger: #ff6961;
+    /* The same fill; a lighter edge and hover keep the shape at 3:1 on dark surfaces. */
+    --fill-hover: #0071e3;
+    --fill-line: #409cff;
+  }
+}
+
+* {box-sizing: border-box}
+body {
+  width: 320px;
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 18px;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+  overflow-wrap: anywhere;
+  accent-color: var(--accent);
+}
+h1 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -.01em;
+}
+a {color: var(--link)}
+code {font-size: 13px; padding: 0 3px; border-radius: 4px; background: var(--sunken)}
+button,select {padding:6px 9px;font:inherit;color:var(--text);border:1px solid var(--border);border-radius:6px;background:var(--field)}
+/* Filled buttons: the site's blue with regular-weight white text. */
+.primary,#capture {background:var(--fill);border-color:var(--fill-line);color:var(--on-fill);font-weight:400}
+button:disabled {opacity:.6;cursor:default}
+#frame {background:var(--sunken);text-align:center;border-radius:6px}
+canvas {display:block;margin:auto;max-width:100%;max-height:220px;cursor:crosshair;image-rendering:pixelated}
+ul {padding-left:18px}
+li {margin:3px 0}
+#status:empty {margin:0}
+
+.standard-setting{display:block;margin:12px 0 4px}
+.standard-setting select{display:block;margin-top:3px}
+#manual label {display:block;margin:10px 0}
+#manual select,#manual input {display:block;width:100%;margin-top:3px}
+#manual input {padding:6px 9px;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:6px}
+#manual p {margin:8px 0}
+.colors {display:flex;flex-wrap:wrap;gap:12px}.colors label {flex:1 1 7em;min-width:0}
+#results {overflow-wrap:anywhere}
+
+#auditPage {margin: 2px 0 12px; color: var(--muted)}
+[hidden] {display: none !important}
+[role=tablist] {display: flex; flex-wrap:wrap; border-bottom: 1px solid var(--divider); margin-bottom: 12px}
+[role=tab] {border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted)}
+[role=tab][aria-selected=true] {font-weight: bold; color: var(--text); border-color: var(--accent)}
+button,select,input,textarea {font: inherit; max-width: 100%}
+button,summary {cursor: pointer}
+button,select,summary {min-height: 32px}
+.page-state input {color:var(--text);border:1px solid var(--border);border-radius:6px;background:var(--field)}
+textarea {color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:6px}
+#quickScan {display:flex;flex-direction:column;gap:8px}
+#scanAll {min-height:44px;font-size:16px}
+#chooseChecks {align-self:flex-start}
+.contrast-scan {margin:6px 0 12px}
+#scanScope,.hint {margin:4px 0 0;font-size:13px;color:var(--muted)}
+.reuse-setting {display:flex;align-items:center;gap:6px;min-height:32px}
+#reuseScope {margin:0 0 10px}
+.reuse-setting+.hint,#standardScope {margin:4px 0 12px}
+button:hover:not(:disabled):not(.primary):not(#capture):not([role=tab]) {background:var(--hover)}
+.primary:hover:not(:disabled),#capture:hover:not(:disabled) {background:var(--fill-hover)}
+fieldset {min-width: 0; margin: 10px 0; padding: 8px; border: 1px solid var(--border); border-radius: 6px}
+legend {font-weight: 650}
+#auditChoices label,.manual-choices label,.manual-control {display: flex; align-items: center; gap: 6px; min-height: 32px}
+#auditChoices small {margin-left: auto; color: var(--muted)}
+.page-state {display: block; margin: 14px 0}
+.page-state input,textarea {display: block; padding: 5px; width: 100%}
+.manual-actions {display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0}
+.manual-choices details {margin: 4px 0}
+.manual-choices summary {padding: 5px 0; font-weight: 650}
+.manual-choices details fieldset {margin: 4px 0 0; padding: 0 0 0 8px; border: 0}
+/* The summary names the group visibly; the legend still names it for screen readers. */
+.manual-choices details legend {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap}
+/* Start selected stays visible while the checklist scrolls. */
+.manual-start {position: sticky; bottom: 0; padding: 8px 0; background: var(--page)}
+/* The popup's secondary sections: Contrast tools, manual measurement, Windows
+   contrast themes and agent setup sit side by side, never inside each other. */
+.section {border-top: 1px solid var(--divider); margin-top: 8px; padding-top: 4px}
+.section+.section {margin-top: 0}
+.section>summary {padding: 5px 0; font-weight: 650}
+.section[open] {padding-bottom: 8px}
+:focus-visible {outline: 3px solid var(--focus); outline-offset: 2px}
+@media(forced-colors:active){[role=tab][aria-selected=true]{border-color:Highlight} :focus-visible{outline-color:Highlight} button:disabled{opacity:1}}
+
+#auditChoices {max-height: 13rem; overflow-y: auto; scroll-padding: 4px}
+.sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#nightSky .hint {margin: 4px 0 8px}
+.header {display: flex; align-items: center; justify-content: space-between; gap: 8px}
+#openSettings {flex: none}
+body.settings {width: auto; max-width: 520px}
+#settingsStatus:empty {margin: 0}
+.result-actions {display: flex; flex-wrap: wrap; gap: 6px}
+.result-actions:not(:has(button:not([hidden]))) {display: none}
+#clearConfirm {margin: 10px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--field)}
+#clearConfirm p {margin: 0 0 8px}
+.danger {color: var(--danger); border-color: var(--danger); font-weight: 650}

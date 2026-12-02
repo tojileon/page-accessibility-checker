@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Table View contrast regression fixture</title>
+<style>
+html, body { color:#111; background:#fff; font:16px/1.5 Arial,sans-serif }
+body { margin:20px }
+nav,main,section {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-block:12px}
+button,input:not([type=checkbox]),select,[role=button]{background:#fff;color:#111;border:2px solid #111;padding:5px}
+.large {font-size:24px}
+.low {color:#999}
+.faded {opacity:0.5;color:#000}
+.triangle::after {content:"";display:inline-block;width:0;height:0;border:6px solid transparent;border-bottom-color:#111;vertical-align:middle}
+.marker::before {content:"✓";color:#111;display:inline-block;margin-right:6px}
+.logo {width:12px;height:12px}
+#hint::placeholder {color:#999;opacity:1}
+.unsolved {color:#444;background:repeating-linear-gradient(45deg,#444,#fff 1px,#222 2px)}
+#ghost {position:relative}
+#ghost::after {color:#fff;background:#fff;content:"✓"}
+</style>
+<nav><a aria-label="Dataset" href="#">Dataset</a>
+<button aria-label="Weak label" class="low">Menu</button>
+<button aria-label="Large label" class="large" style="color:#888">Table View</button>
+<button aria-label="Faded label" class="faded">Graph View</button></nav>
+<main><label>Search <input id="hint" aria-label="Search hint" placeholder="Search"></label>
+<input aria-label="Search value" style="color:#999" value="hello">
+<input aria-label="Good value" style="color:#000" value="search">
+<input aria-label="Search action" type="submit" value="Search" style="color:#000">
+<select aria-label="Format"><option selected>Excel 2007</option><option>CSV</option></select></main>
+<section>
+<button disabled aria-label="Record view">Record view</button>
+<button class="marker" aria-label="Applied item" aria-pressed="true">Show totals</button>
+<button class="triangle" aria-label="Sort column" aria-expanded="false">Gender</button>
+<button id="ghost" aria-label="Invisible current indicator" aria-current="page">Tables</button>
+<button aria-label="Weak state" aria-pressed="true">Automatic retrieval <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 8L5 2L10 8Z" fill="#999"/></svg></button>
+<button aria-label="Field menu"><svg width="8" height="20" viewBox="0 0 8 20" fill="#222"><circle cx="4" cy="4" r="2"/><circle cx="4" cy="10" r="2"/><circle cx="4" cy="16" r="2"/></svg></button>
+<button aria-label="Field menu low"><svg width="8" height="20" viewBox="0 0 8 20" fill="#999"><circle cx="4" cy="4" r="2"/><circle cx="4" cy="10" r="2"/><circle cx="4" cy="16" r="2"/></svg></button>
+<button aria-label="Source image"><img alt="" class="logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='%23999' d='M2 2h8v8H2z'/%3E%3C/svg%3E"></button>
+<button aria-label="Mixed surface" class="unsolved">Mixed</button>
+<button aria-label="Native check" role="checkbox" aria-checked="true"><canvas width="16" height="16"></canvas></button>
+<button aria-label="Opaque text on translucent background" style="color:rgba(0,0,0,.5);background:rgba(255,255,255,.6)">Area</button>
+<input type="checkbox" aria-label="Native browser checkbox" checked>
+<button role="checkbox" aria-checked="true" aria-label="Styled checkbox" style="background:white"><svg role="img" aria-label="Checked" width="16" height="16" viewBox="0 0 16 16"><path stroke="#000" fill="none" stroke-width="2" d="M2 8l4 4 8-8"/></svg></button>
+<table><tr><th aria-sort="ascending" aria-label="Sorted column" style="background:white"><button aria-label="Sort Gender">Gender <svg aria-label="Sorted ascending" width="14" height="14"><path fill="#999" d="M1 11L7 2L13 11Z"/></svg></button></th></tr></table>
+<select aria-label="Closed select"><option selected style="color:#000;background:#fff">CSV</option><option style="color:white;background:white">Unselected hidden option</option></select>
+</section></html>

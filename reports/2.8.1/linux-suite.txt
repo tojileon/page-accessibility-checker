@@ -1,0 +1,122 @@
+> page-accessibility-checker@2.8.1 test
+> node scripts/test.cjs
+
+
+Running accessibility-workflow.cjs
+Chrome toolbar: selected/all scans, subset rerun, developer clipboard, keyboard return, manual resume, page-state and route isolation, saved results after a reload, and clearing them passed.
+
+Running act-scoring.cjs
+
+Running activity-pixels.cjs
+Live Chrome capture: search 10.368, badge ink 4.709, surrounding surfaces 3.767 and 4.169, button label 5.231. Reuse modes agree.
+
+Running agent-runner.cjs
+Prepared dialog, selected checks, external project, report preservation, JSON results, failure exit codes and toolbar measurement passed.
+
+Running axe-fixes.cjs
+Every audited axe rule has a fix and a verification step; 24 were checked on a rendered page.
+
+Running badge-focus.cjs
+{"scenario":"Original matching background at top edge","name":"1 Pass","box":{"x":100,"y":0,"width":49.375,"height":24},"forcedColors":false,"changedPixels":795,"interiorPixelsAtLeast3":43,"innerPair":[[6,114,78],[255,255,255]],"interiorRatio":5.957986371232815,"outerPair":[[255,255,255],[21,21,21]],"outerRatio":18.26117697443392,"keyboard":"Tab away, Shift+Tab back, Enter opens dialog, Escape restores badge focus"}
+{"scenario":"Light background","name":"1 Fail","box":{"x":100,"y":36,"width":40.59375,"height":24},"forcedColors":false,"changedPixels":647,"interiorPixelsAtLeast3":34,"innerPair":[[174,27,48],[255,255,255]],"interiorRatio":7.001896612189479,"outerPair":[[255,255,255],[21,21,21]],"outerRatio":18.26117697443392,"keyboard":"Tab away, Shift+Tab back, Enter opens dialog, Escape restores badge focus"}
+{"scenario":"Dark background","name":"1 Pass","box":{"x":100,"y":36,"width":49.375,"height":24},"forcedColors":false,"changedPixels":636,"interiorPixelsAtLeast3":43,"innerPair":[[6,114,78],[255,255,255]],"interiorRatio":5.957986371232815,"outerPair":[[255,255,255],[21,21,21]],"outerRatio":18.26117697443392,"keyboard":"Tab away, Shift+Tab back, Enter opens dialog, Escape restores badge focus"}
+{"scenario":"Mixed background","name":"1 Review needed","box":{"x":100,"y":36,"width":86.6875,"height":24},"forcedColors":false,"changedPixels":1021,"interiorPixelsAtLeast3":80,"innerPair":[[255,226,138],[52,41,0]],"interiorRatio":11.275063038222898,"outerPair":[[255,255,255],[21,21,21]],"outerRatio":18.26117697443392,"keyboard":"Tab away, Shift+Tab back, Enter opens dialog, Escape restores badge focus"}
+{"scenario":"Light forced colors at top edge","name":"1 Fail","box":{"x":100,"y":0,"width":40.59375,"height":24},"forcedColors":true,"changedPixels":438,"interiorPixelsAtLeast3":34,"innerPair":[[255,255,255],[0,0,0]],"interiorRatio":21,"outerPair":[[255,255,255],[0,0,0]],"outerRatio":21,"keyboard":"Tab away, Shift+Tab back, Enter opens dialog, Escape restores badge focus"}
+{"scenario":"Dark forced colors at top edge","name":"1 Pass","box":{"x":100,"y":0,"width":49.375,"height":24},"forcedColors":true,"changedPixels":486,"interiorPixelsAtLeast3":43,"innerPair":[[0,0,0],[255,255,255]],"interiorRatio":21,"outerPair":[[0,0,0],[255,255,255]],"outerRatio":21,"keyboard":"Tab away, Shift+Tab back, Enter opens dialog, Escape restores badge focus"}
+
+Running capture-notes.cjs
+Capture fallbacks are recorded in the contrast summary and developer report.
+
+Running collapse-groups.cjs
+24 tree rows, 22 matched collapsed.svg icons in one glyph box, changed state/backdrop separate; all occurrence links, scrolling, box toggles and identical on/off findings passed.
+
+Running context-icons.cjs
+Field and metric neighbours, distinct ink, inactive fields, sprite layer coordinates, scaling, occlusion and reuse parity passed.
+
+Running contrast-audit-parity.cjs
+Legacy, combined and individually selected contrast checks agree on the fixture’s text and graphic evidence.
+
+Running contrast-fixes.cjs
+Contrast fixes name 4.5:1 body, 3:1 large text and graphic, and 7:1 AAA thresholds, with passing foreground and background examples.
+
+Running contrast-regions.cjs
+Separated and crossing paint, SVG backplates, custom selection cues, unresolved marks and reuse parity passed.
+
+Running developer-report.cjs
+Developer report verified: all occurrences, safe locators, manual reproduction, copy, rerun, 320px layout, keyboard return, unobscured page focus, 200% font/320px reflow, forced colours, frame marker, route change and rendered axe scan.
+
+Running graphic-pixels.cjs
+Icon-pixel contracts passed: frames, light/dark fringes, true source, multiple inks, thin and cropped cues.
+
+Running guided-audit.cjs
+Table View toolbar checks passed.
+Energy usage toolbar checks passed.
+
+Running icon-overlay.cjs
+Both ratios, painted bounds, in-place details, selective visibility and clipping passed with reuse on and off.
+
+Running image-size-reason.cjs
+Image size reasons: images outside the 12–96 px screenshot range say so, and small and in-range solid marks are measured.
+
+Running jsf-icons.cjs
+Table View statuses: { Fail: 12, Pass: 10 } Reused checks: { images: 18, controls: 0 }
+Checked 22 Table View controls. Reuse { images: 18, controls: 0 }
+
+Running label-paint.cjs
+1.9.0: sibling 1.000:1 Fail; Required 3.545:1 Fail at 4.5:1; all 16 cases verified with reuse on and off.
+
+Running language.cjs
+Packaged language data verified in inline labels, externally referenced graphic text, title override, grouped location choices and the selected marker description. Plain report retains the original words.
+
+Running manual-audit.cjs
+Manual selection, keyboard start, draft resume, recorded failure, skipped check, and storage-error recovery passed.
+
+Running page-access.cjs
+Page access wording: restricted pages, local files without access, own messages and unknown errors passed.
+
+Running page-box-refresh.cjs
+{
+  targets: 500,
+  visible: 13,
+  mutationFrames: 30,
+  observe: 78,
+  disconnect: 0
+}
+
+Running page-content.cjs
+Page content: text runs, nested links, generated text, native/ARIA labels, inactive label, single/mixed graphics, frames, shadow DOM, AA/AAA and reuse parity passed.
+
+Running popup-reflow.cjs
+
+Running punctuation.cjs
+32 historical cases reconstructed. Meaningful punctuation, source labels, functional image and reuse parity verified.
+
+Running report-17.cjs
+1.8 fixture: { Fail: 13, Pass: 13, 'Review needed': 3 } Sibling disclosure, nested actions, offscreen levels, rejected mismatches, menu gradient and cache parity passed.
+
+Running results-panel.cjs
+Panel verified at desktop and 320px, plus forced colors. Close stays visible, Escape restores focus, and one status filter controls findings and overlays across hide/show and individual selections.
+
+Running reuse.cjs
+Duplicate-control scan matched 17 uncached rows. { controls: 7, images: 3 }
+Table field and source-bound fixture matched 14 uncached rows. { controls: 4, images: 4 }
+
+Running shifted-glyph.cjs
+Offscreen glyph, genuine overlap, label, solid and interrupted field edges, cleanup and reuse verified.
+
+Running stale-tile-frame.cjs
+Stale tile frames: a fresh capture measures the image, one stale frame is retried, repeated stale frames leave it unmeasured with a capture note, motion away from the image is ignored, motion beside it leaves only that image unresolved, a page that does not scroll is captured once, and images added or changed afterwards are counted.
+
+Running structure.cjs
+Data portal and unrelated structural, table, widget and visible label regressions passed.
+
+Running svg-ink.cjs
+Static SVG ink: JSF resources, inline paint inheritance, source defaults, concurrent reuse, unsafe/complex and oversized cases passed.
+
+Running table-view.cjs
+Table View contrast fixture passed. { Pass: 7, Fail: 11, 'Review needed': 6, Exempt: 2 }
+
+Running unpacked.cjs
+Article popup: captured diagram pixels, named repeated measurements, AA/AAA text and graphics, invalid color handling, persistence and filtered copy passed.
+Scan contrast in the shared panel: anchored results, keyboard dismissal, Exempt filter, report, persistent AA/AAA thresholds with rerun, icon threshold, and Night sky comparison as its own page state, returning to the normal state when themes are off, passed.
+Extracted extension passed activeTab popup scan, SVG foreground on captured backdrop, scroll clipping, Copy report and identical on/off findings.

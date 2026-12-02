@@ -1,0 +1,163 @@
+# Page Accessibility Checker
+
+A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page, recording keyboard and screen-reader tests, and copying reproducible findings for developers. Check results describe the inspected elements and the named page state. See the [release evidence](reports/README.md).
+
+Using an AI agent? Follow the [agent setup and first scan instructions](#use-with-an-ai-agent).
+
+## Run your first scan in Chrome
+
+1. Open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked**. Choose the `extension` folder from this checkout or the folder extracted from the ZIP.
+2. Open the web page you want to inspect. Select the extension in Chrome's toolbar, then choose **Check this page** to run all 23 automatic checks.
+3. Select a numbered box to read the evidence beside the element. Page-level findings appear in the results list. Choose **Copy report** to share the findings with a developer.
+
+## Read and retest findings
+
+Select a status to filter the results and page boxes. Each button counts findings. **Fail + Review needed** shows both groups. A box's number matches its row. An element can pass one check and fail another. Use a row's checkbox to show or hide its boxes. **Hide boxes** and **Show boxes** preserve the current selections.
+
+Opening a box keeps the panel and other boxes visible. **Close result** or Escape returns focus to its badge. To inspect one occurrence of a grouped finding, expand the finding and select **Show on page**. **Back to results** returns to that finding.
+
+To scan a subset, open **Choose checks**, select the checks and press **Run selected**. **Run same checks again** repeats the last selection. When testing several states of one page, give each a descriptive **Page state** before scanning, such as “Billing dialog open”.
+
+### What the report covers
+
+**Copy report** includes all findings and manual observations, even when the list is filtered. Its **WCAG 2.2 A/AA coverage** section identifies criteria checked automatically, partial checks (such as a skipped embedded document), recorded manual verdicts and criteria with no evidence. A check that could not finish gives no evidence. An AAA text contrast scan also counts toward 1.4.3. Use the report alongside keyboard and screen-reader testing when assessing conformance.
+
+## Automatic checks
+
+An expanded finding and **Copy report** give a **Fix** and a **Verify** step where the scan can suggest one, with a **Reference** link to the W3C Understanding page for each WCAG criterion the finding names. Every axe rule the checks use has a fix for its failures, or for its review findings when axe marks the rule best practice or experimental. Advice for a finding that needs review is conditional, such as “If the element is a heading…”, because the scan cannot confirm the problem. Fixes describe the observed condition and never include text entered in a field.
+
+The automatic checks cover text contrast, non-text contrast, button and menu item names, link names, field names, image and object alternatives, document title, frame titles, bypass blocks, page language and language of parts, input purpose, links distinguishable without colour, keyboard access to scrolling content, focus indicators, zoom blocked by the viewport, page refresh and moving text, pointer target size/spacing, heading semantics, tree, list and description list relationships, region and chart series names, table headers and sorting, widget roles and states, and visible labels in accessible names. A region with no accessible name is listed under **Needs review** as **Best practice**, because without a name it is not exposed as a landmark. **Focus indicators** (2.4.7) moves focus to each keyboard-focusable control in turn, as Tab would, and compares its styles, its labels, the next two elements and three ancestors before and after focus. A control with no visible change fails when its outline is removed and needs review otherwise. Focus and blur handlers on the page run, so this check runs after the others and returns focus and the scroll position to where they were. It checks up to 400 controls in the main document, including controls inside open shadow roots and slotted controls. Findings identify editable fields by an authored label or a fallback such as “Password field”. Indicator contrast still needs a separate measurement. Heading scans include an outline. Possible visual headings, ambiguous tree branches and peer regions sharing a name need human review. Chart series are checked when exposed as regions. The semantic and geometry checks use the bundled [axe-core 4.12.1](https://github.com/dequelabs/axe-core/tree/v4.12.1) under its [included MPL licence](extension/vendor/AXE-LICENSE.txt). The bundled checks work offline. An icon check may request an uncached SVG from the inspected site. Embedded documents excluded from a semantic scan are listed as **Not tested**. Target sizes needing an exception decision are listed under **Needs review**.
+
+In an ARIA grid or table, a column header with no cell in its column in any other row fails 1.3.1; headers with spanning cells are left to review. For a native data table, open **Inspect data cell headers** in the results, enter a row and column (both start at 1), and choose **Inspect cell**. The inspector reads the current table. For sorting or a widget state change, scan, close the results, operate the control and rerun the same checks in the same named page state. Open **Display options and scan details** to read the recorded states. A before/after comparison requires the same live element. Check the visible indicator and screen-reader announcement against the recorded state. An interactive header may serve another purpose, so missing sort direction needs review.
+
+**Form field names** shows how each field gets its name and how its visible caption is linked. It recognises explicit and wrapping HTML labels and follows each `aria-labelledby` reference in order. A nearby caption or unresolved reference prompts review even when a title or ARIA label supplies a name. Passing fields appear in **Copy report** under **Scan details**.
+
+**Visible label in accessible name** compares the displayed words with the computed name, as whole words ignoring case and punctuation, so “Discover It” does not match “Discover Italy”. The report quotes both for mismatches. An axe best-practice finding such as `aria-allowed-role` appears under **Needs review** with the criterion **Best practice**. Violations of the rules axe marks experimental (`label-content-name-mismatch` and `td-has-header`) also appear under **Needs review**, with a note to confirm them. An image button with no alternative is reported once, under **Button names** with 1.1.1 and 4.1.2, when both Button names and Image alternatives run.
+
+**Widget roles and states** also checks focusable controls inside an ARIA-hidden region and interactive controls nested inside other controls. The report includes the container and the affected controls reported by axe.
+
+## Manual checklist
+
+The 51 entries are grouped under Perceivable, Operable, Understandable and Robust. Each records a verdict for one success criterion. Together with the automatic checks, they reach every WCAG 2.2 A/AA criterion.
+
+Open **Manual**, expand a group and select the tests you want. Each group shows its selection count. **Select all** selects a group or the whole list. Choose **Start selected** at the bottom of the popup, then **Hide panel to test**. Reopen the popup on the same page to resume, record your steps, observation and outcome, and save. The popup remembers open groups. **Open results** also works for a manual-only report.
+
+Under **Manual**, select **Chart or map information without sight** and **Chart or map without colour alone** to record independent results. Use **Find possible alternatives** to locate candidate graphics, descriptions and tables. Compare a value or trend using the same filters, then record which visible cues distinguish the series or regions.
+
+For **Text spacing**, choose **Apply WCAG text spacing**, hide the popup and operate the page. It sets line height to 1.5, paragraph spacing to 2em, letter spacing to 0.12em and word spacing to 0.16em. The check lists newly clipped text and possible overlap with controls in the viewport. Rerun it after scrolling or opening controls. Inspect any loss before assigning a verdict. **Restore original spacing** removes the test stylesheet without reloading the page. The tool reports coverage limits for author style overrides and samples the main document.
+
+## Saved results
+
+Audit findings, manual records and drafts are associated with the named state and URL. They are kept in Chrome’s session storage, which stays in memory and is cleared when Chrome quits, so they survive reloading the page or returning to the same URL. When you reopen the extension after a reload, select **Open results**: restored checks are marked **Saved before the page reloaded** until you run them again, and page boxes appear only where the saved element is still found. The 20 most recently saved pages are kept. Copy the report to keep it after Chrome quits. **Clear results…** asks for confirmation, then removes every state, manual record and draft for the page, including the copy kept for a reload. Selecting a new state starts a separate record. Rerunning a subset updates its timestamp and keeps the other check results in that state.
+
+## Contrast tools, measurements and settings
+
+Select **Settings** at the top of the popup to choose the contrast standard (WCAG 2.2 AA or AAA) and whether to **Reuse identical contrast measurements**. Changes are saved straight away. The standard applies to **Scan contrast** and **Compare Night sky**, and is where manual measurements start (switch **Standard for this measurement** to compare AA and AAA without changing it); reuse applies to every scan that includes a contrast check, including **Check this page** and **Run selected**. The settings are also available from the extension's **Details** page in Chrome.
+
+**Contrast tools** holds **Scan contrast** and a line naming the standard and reuse setting it will use. **Scan contrast** runs the text and icon contrast checks at the selected standard and opens the same **Accessibility results** panel as the other checks, so its results use the page state, are kept across a reload and can be rerun with **Run same checks again** at the same standard. At AAA, text contrast is reported under 1.4.6. Copies of the same icon image at the same size with identical measurements are listed as one finding, such as **dots icon ×2**, with each occurrence selectable. **Check this page** and **Run selected** always use the AA thresholds.
+
+A contrast failure’s fix names the ratio the element must reach, such as 4.5:1 for body text, 3:1 for large text and icons, or 7:1 for body text at AAA. It also gives an example: the closest color to the measured foreground that meets the ratio on the same background, found by darkening or lightening that color. When the example swaps which color is lighter, or no foreground can pass, the fix also gives a background that meets the ratio with the current foreground, or says to change both colors. A measurement across a gradient or unresolved paint has no single color pair and gets no example.
+
+The page scan includes visible text in table cells, captions, definition lists and ordinary text containers. It includes text placed directly in a shadow root. Text the same colour as its background inside an `aria-hidden` region, and decorative runs of four or more symbols outside controls (such as `----====`), are listed under **Review needed** instead of failing. A single symbol that does a job, such as … or *, still needs 4.5:1. For uncertain text, the scanner can briefly suppress text paint and compare two local viewport captures to verify the background beneath the letters.
+
+For solid text and graphic colours, the scanner resolves modern CSS colours such as `oklch()`, `lab()` and `color(display-p3 …)` into sRGB and keeps their opacity when combining layers.
+
+For closely spaced text, the scanner checks whether neighbouring letters can actually overlap. It can also measure separated marks on solid SVG backgrounds and labels beside background icons.
+
+The scan also measures compact icons beside form fields and numeric values and can isolate an icon from a CSS sprite beneath a transparent gradient.
+
+The scan keeps decorative separators in the results as **Exempt** when the surrounding links establish their purpose. A low-contrast home-page image beside a linked site name can require review to distinguish branding from a functional cue.
+
+For compact cross-origin images, **Scan contrast** can briefly scroll the page and compare screenshots with the images shown and hidden. A measured pair appears as **Screenshot image interior**. When only one visible boundary can be verified, **Screenshot local image edge** gives its ratio and keeps the image in Review needed. For overlapping images, the scanner can keep neighbors visible, hide and restore the target, and report **Screenshot exposed image edge** when two neighboring scanlines confirm the measurement. Review needed can include a ratio when other shades or the image’s function require judgment.
+
+Use **Measure contrast manually** to sample a foreground and background or enter hex colors. In that section, **Copy results** copies your saved measurements: all of them, failures, or items needing review. It appears once there is a measurement to copy. Saved measurements remain available for that tab and URL after you clear the page audit, until Chrome quits.
+
+The Night sky controls are grouped under **Windows contrast themes**. **Remove saved baseline** deletes the baseline for the current URL, independently of **Clear results…**. On Windows, save a normal baseline, switch to Night sky, return to the same page state and choose **Compare Night sky**. The comparison opens in the **Accessibility results** panel as its own page state, such as “Default state (Night sky)”, so it never replaces the results measured in normal colours. It lists text and icon contrast for the controls in forced colours and a **Windows theme comparison** finding per control: a pass when the control matches the baseline, or a review when a visual cue such as a border may be lost, the control's state changed, or it is new or missing. **Run same checks again** repeats the comparison. When you next open the popup with the Windows contrast theme off, it returns to the normal page state and says so; the Night sky results stay available under their own state.
+
+## Use with an AI agent
+
+The popup links to the source repository. Use an existing checkout of `main` or clone it into a directory you can keep.
+
+```sh
+git clone --branch main https://github.com/tojileon/page-accessibility-checker.git
+cd page-accessibility-checker
+```
+
+From the checker’s repository root, use Node.js 20 or later to install the dependencies, Chrome for Testing and the agent runner.
+
+```sh
+npm ci
+npx playwright-core install chromium
+npm run setup:agent
+```
+
+Setup links the skill into `~/.agents/skills` and the Codex skills directory and installs the `page-a11y` launcher in `~/.local/bin`. Keep the checkout in place. A new agent session can discover the installed skill. The CLI works immediately in the current session. If the launcher is outside PATH, use `node "/absolute/path/to/checker/skills/page-accessibility-checker/page-a11y.cjs"` in its place.
+
+Run the scan from the project being checked. Replace the example URL with the user's URL. If the prompt still contains `[page URL]`, ask which page to check.
+
+```sh
+page-a11y scan "http://localhost:3000" --report accessibility-report.txt
+```
+
+The runner opens the extension in a fresh Chrome for Testing profile. Read the saved report, summarize confirmed failures and items needing manual review, and give the user the report path. To try the runner on its bundled practice page, run `page-a11y practice --report practice-report.txt`.
+
+The `checks` command lists the IDs accepted by `--checks`. On Windows, use **Compare Night sky** in the toolbar for the separate theme comparison.
+
+To use a scan in CI, add `--format json` for the same results as data (schema `page-accessibility-checker/results@1`, with findings and their fix, verification step and WCAG references, locations, checks run and WCAG coverage) and `--fail-on fail` or `--fail-on review`. The runner writes the report, then exits with code 2 when it contains confirmed failures, or with `review` also findings that need review. Exit code 1 means the scan did not complete.
+
+```sh
+page-a11y scan http://localhost:3000 --format json --fail-on fail --report home-audit.json
+```
+
+For a menu or dialog, prepare the page in the runner's browser with `--prepare ./open-dialog.cjs`. A fresh browser has its own login state. For direct access to the toolbar, use `page-a11y interact URL --workflow ./inspect.cjs`. The [skill guide](skills/page-accessibility-checker/SKILL.md) includes a preparation example, selected checks, a runnable colour measurement and the manual workflows.
+
+## Test
+
+After `npm ci`, run `npm run lint` to check the extension JavaScript, Node scripts, tests and the `page-a11y` runner. It checks for unused variables, undeclared names, reassignment of constants, duplicate object keys and unreachable code. Vendored code is excluded. Lint runs on demand and requires no browser.
+
+Run `npm run format:check` to check formatting or `npm run format` to apply it. Biome uses two-space indentation and single quotes for JavaScript, including the agent runner and its example.
+
+The extension loads directly from source. Development tests use Node.js 20 or later and Chrome for Testing.
+
+```sh
+npm ci
+npx playwright-core install chromium
+npm test
+```
+
+The runner uses Playwright's full browser executable. Set `CHROME_BIN` to use an existing Chrome for Testing installation. The suite includes a toolbar scan, local test pages, report copying, and checks with reuse enabled and disabled.
+
+The toolbar, service worker and standalone fixtures load the scanner in the order listed in `extension/scan/files.json`. The screenshot sampler (`rendered`) and the accessibility results panel (`auditPanel`) load in the order listed in `extension/script-groups.json`. The popup loads `results-shell.js` for the panel. Scanner tests use the original contrast overlay from `tests/fixtures/contrast-overlay` through `scripts/script-group.cjs`. When you split or add one of these files, update only the list. To get the ordered report lines in a Playwright fixture:
+
+```js
+const readScanner = require('./scripts/read-scanner.cjs'); // From the repository root
+const lines = await page.evaluate(readScanner());
+```
+
+### W3C ACT Rules benchmark
+
+`npm run benchmark:act` scores the checker against the [W3C ACT Rules](https://www.w3.org/WAI/standards-guidelines/act/rules/) test cases for the 39 rules it covers: the automatic checks run inside each test page, text contrast runs through the real toolbar, and the text spacing tool runs as a tester would apply it. Each case is recorded as **caught**, **review** or **missed** when ACT expects a failure, and **pass**, **noise** or **false-fail** otherwise. The run compares the outcomes with [tests/act-baseline.json](tests/act-baseline.json) and exits with code 1 if any case is worse. After an intended change, run `npm run benchmark:act -- --update` to record the new outcomes.
+
+The test cases come from the [w3c/wcag-act-rules](https://github.com/w3c/wcag-act-rules) repository at a commit pinned in [scripts/act-benchmark.cjs](scripts/act-benchmark.cjs). The first run makes a sparse checkout of just the test cases and their assets (about 110 MB) in `.cache/act-rules`; every run then serves the pages from that checkout, with no other network access, so results are repeatable. Add `--rules afw4f7,2ee8b8` for a subset, or `--verbose` to follow the contrast scans. A full run takes about a minute. Ten cases are skipped every time and listed with their reason: six SVG or XML documents the extension cannot run in, and four refresh pages that reload themselves. To benchmark newer test cases, change the pinned commit and record a new baseline. The benchmark needs the network on first use, so it is not part of `npm test`.
+
+Known, deliberate differences from ACT are recorded in the baseline: a single symbol that does a job, such as **X** for Close, still needs 4.5:1; experimental and best-practice axe rules (visible label, empty heading) give **review** rather than a failure; and AAA-only cases such as a refresh delay with no exception are outside the AA scope.
+
+Each ARIA case scores only findings for the requirement under test. When W3C reuses a fixture for several rules, each rule gets its own result. The guided text-spacing tool flags possible clipping, overlap and incomplete samples for human review. These warnings count as **review** on expected failures and **noise** on passing or inapplicable examples.
+
+The latest release audit is in [reports](reports/README.md).
+
+## Package
+
+Run `python3 scripts/package.py` (or `py -3 scripts/package.py` on Windows). The script writes `dist/Page-Accessibility-Checker-<version>.zip` using the manifest version and places the manifest at the root of the ZIP. Extract it and choose the extracted folder in Chrome's **Load unpacked** dialog.
+
+## Contributing
+
+This project does not accept pull requests. To report a problem or suggest a change, open an issue. You are welcome to fork the code under the licence below.
+
+## Privacy
+
+The extension processes captures and reports on your device and uses no analytics or backend service. To measure icon colours, it may request a referenced SVG from the page’s own origin, with that site’s cookies. Results, page URLs and settings stay in Chrome’s extension storage on your device. See the [privacy policy](PRIVACY.md).
+
+## Licence
+
+Released under the [MIT Licence](LICENSE). The bundled axe-core library is distributed under the [Mozilla Public License 2.0](extension/vendor/AXE-LICENSE.txt).

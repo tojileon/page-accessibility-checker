@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page accessibility checks</title>
+  <link rel="stylesheet" href="checker.css">
+</head>
+<body>
+  <main>
+  <div class="header">
+    <h1>Accessibility checks</h1>
+    <button id="openSettings">Settings</button>
+  </div>
+  <p id="auditPage"></p>
+  <div role="tablist" aria-label="Check type">
+    <button id="automaticTab" role="tab" aria-selected="true" aria-controls="automaticView">Automatic</button>
+    <button id="manualTab" role="tab" aria-selected="false" aria-controls="manualView" tabindex="-1">Manual</button>
+  </div>
+  <section id="automaticView" role="tabpanel" aria-labelledby="automaticTab">
+    <div id="quickScan">
+      <button id="scanAll" class="primary" disabled>Check this page</button>
+      <button id="chooseChecks">Choose checks</button>
+    </div>
+    <div id="checkSelection" hidden>
+      <button id="backToAll">Back</button>
+      <fieldset id="auditChoices"><legend>Automatic checks</legend></fieldset>
+      <button id="runSelected" class="primary" disabled>Run selected (0)</button>
+    </div>
+  </section>
+  <section id="manualView" role="tabpanel" aria-labelledby="manualTab" hidden>
+    <div id="manualChecklist"></div>
+  </section>
+  <button id="restoreSpacing" hidden>Restore original spacing</button>
+  <label class="page-state">Page state <input id="pageState" list="knownStates" maxlength="100" value="Default state"></label>
+  <datalist id="knownStates"></datalist>
+  <div class="result-actions">
+    <button id="openResults" hidden>Open results</button>
+    <button id="clearResults" hidden>Clear results…</button>
+  </div>
+  <div id="clearConfirm" role="group" aria-labelledby="clearQuestion" hidden>
+    <p id="clearQuestion">Clear all results, manual records and drafts saved for this page? This cannot be undone.</p>
+    <button id="clearYes" class="danger">Clear</button>
+    <button id="clearNo">Cancel</button>
+  </div>
+  <p id="auditStatus"></p>
+  <details id="contrastTools" class="section"><summary>Contrast tools</summary>
+  <div class="contrast-scan">
+    <button id="scan" aria-describedby="scanScope" disabled>Scan contrast</button>
+    <p id="scanScope"></p>
+  </div>
+  </details>
+  <details id="manual" class="section">
+    <summary>Measure contrast manually</summary>
+    <label>What are you measuring?
+      <select id="kind">
+        <option value="normal">Normal text</option>
+        <option value="large">Large text</option>
+        <option value="graphic">Meaningful graphic, icon or control indicator</option>
+      </select>
+    </label>
+    <label>Standard for this measurement
+      <select id="manualLevel" aria-describedby="manualLevelScope"><option value="AA">WCAG 2.2 AA</option><option value="AAA">WCAG 2.2 AAA</option></select>
+    </label>
+    <p id="manualLevelScope" class="hint">Starts at the standard in Settings. Changing it here affects only manual measurements.</p>
+    <p id="requirement"></p>
+    <label>Result label (optional) <input id="label" maxlength="100" placeholder="e.g. Article heading"></label>
+    <button id="capture">Capture visible page</button>
+    <section hidden id="selection">
+      <p id="instruction"></p>
+      <div id="frame"><canvas id="preview" aria-label="Page capture for sampling colors"></canvas></div>
+      <button hidden id="back">Choose another area</button>
+      <fieldset>
+        <legend>Sample by pixel position</legend>
+        <p id="pixelRange"></p>
+        <label>Column <input id="pixelX" type="number" min="0" step="1" required value="0" aria-describedby="pixelRange"></label>
+        <label>Row <input id="pixelY" type="number" min="0" step="1" required value="0" aria-describedby="pixelRange"></label>
+        <button id="magnifyPixel">Magnify at this position</button>
+        <button id="samplePixel">Sample this pixel</button>
+      </fieldset>
+    </section>
+    <p>Sample two adjacent colors from the capture, or enter their hex values.</p>
+    <div class="colors">
+      <label>Foreground <input id="foreground" placeholder="#333333" spellcheck="false" aria-describedby="pairResult"></label>
+      <label>Background <input id="background" placeholder="#FFFFFF" spellcheck="false" aria-describedby="pairResult"></label>
+    </div>
+    <p id="pairResult"></p>
+    <button id="saveMeasurement" disabled>Save measurement</button>
+    <p id="status"></p>
+    <!-- Shown once there is a saved measurement to copy. -->
+    <div id="copyTools" hidden>
+      <ul id="results"></ul>
+      <label>Results to copy <select id="copyFilter"></select></label>
+      <button id="copy" disabled>Copy results</button>
+    </div>
+  </details>
+  <details id="nightSky" class="section">
+    <summary>Windows contrast themes</summary>
+    <p class="hint">On Windows, save a normal baseline, switch to the Night sky theme, then compare the same page state.</p>
+    <button id="baseline" disabled>Save normal baseline</button>
+    <button id="compare" disabled>Compare Night sky</button>
+    <button id="removeBaseline" hidden disabled>Remove saved baseline</button>
+    <p id="baselineInfo"></p>
+    <p id="themeStatus"></p>
+  </details>
+  <details id="agentSetup" class="section">
+    <summary>Use with an AI agent</summary>
+    <p id="agentPrompt">Set up Page Accessibility Checker from <a href="https://github.com/tojileon/page-accessibility-checker" target="_blank" rel="noopener">https://github.com/tojileon/page-accessibility-checker</a> and use it to check [page URL]. Summarize the findings and save the developer report.</p>
+    <button id="copyAgentPrompt" type="button">Copy prompt for AI agent</button>
+    <p id="agentPromptStatus"></p>
+  </details>
+  <p id="announcer" class="sr" role="status"></p>
+  </main>
+  <script src="capture.js"></script><script src="audit-checks.js"></script><script src="audit-manual.js"></script><script src="color.js"></script><script src="reports.js"></script><script src="inject-scan.js"></script><script src="checker.js"></script>
+<script src="audit-store.js"></script><script src="page-access.js"></script><script src="audit-popup.js"></script><script src="popup-announce.js"></script>
+</body></html>

@@ -1,0 +1,51 @@
+> page-accessibility-checker@2.8.1 benchmark:act
+> node scripts/act-benchmark.cjs
+
+rule                                                          caught    review    missed      pass     noisefalse-fail   skipped
+0ssw9k Scrollable content can be reached with sequential           2                            11         2
+23a2a8 Image has non-empty accessible name                         5                            13
+24afc2 Important letter spacing in style attributes is wi                    4                  14         1
+2779a5 HTML page has non-empty title                               6                             4         2                   1
+2ee8b8 Visible label is part of accessible name                             16                  16         4
+2t702h Summary element has non-empty accessible name               3                             9
+307n5z Element with presentational children has no focusa          5                             7
+4e8ab6 Element with role attribute has required states an          5                            11
+59796f Image button has non-empty accessible name                  3                             9
+5c01ea ARIA state or property is permitted                         2                            15
+5f99a7 ARIA attribute is defined in WAI-ARIA                       2                             6
+674b10 Role attribute has valid value                              2                             9
+6a7281 ARIA state or property has valid value                      7                            12         1                   1
+6cfa84 Element with aria-hidden has no content in sequent          5         1                   8         1
+73f2c2 Autocomplete attribute has valid value                      5                             5
+73f2c2 `autocomplete` attribute has valid value                    5                            15
+78fd32 Important line height in style attributes is wide                     6                  16         2
+7d6734 SVG element with explicit role has non-empty acces          4                             6
+8fc3b6 Object element rendering non-text content has non-          6                            12
+97a4e1 Button has non-empty accessible name                        5                            12
+9e45ec Important word spacing in style attributes is wide                    4                  14         1
+a25f45 Headers attribute specified on a cell refers to ce          4                            14         1
+afw4f7 Text has minimum contrast                                   7         4                  17         5         1
+b4f0c3 Meta viewport allows for zoom                               7                             9
+b5c3f8 HTML page has lang attribute                                4                             1                             2
+bc4a75 ARIA required owned elements                               10                            14
+bc659a Meta element has no refresh delay                           4                             9                             2
+bf051a HTML page `lang` attribute has valid language tag           4                             2                             1
+bisz58 Meta element has no refresh delay (no exception)            1                   2         8                             2
+c487ae Link has non-empty accessible name                         11                            17
+cae760 Iframe element has non-empty accessible name                4                             7
+cf77f2 Bypass Blocks of Repeated Content                                     1                   8         4                   1
+d0f69e Table header cell has assigned cells                        1         2                  13
+de46e4 Element with lang attribute has valid language tag          9                            10
+e086e5 Form field has non-empty accessible name                    9                            13
+ff89c9 ARIA required context role                                  4                            11
+ffd0e9 Heading has non-empty accessible name                                 8                   7
+kb1m8s ARIA global properties not used where prohibited            3         2                   4
+m6b1q3 Menuitem has non-empty accessible name                      2                             6
+oj04fd Element in sequential focus order has visible focu          1                             8
+Total                                                            157        48         2       402        24         1        10
+
+Cases skipped because they could not run:
+  6 × page.evaluate: TypeError: Cannot set properties of undefined (setting 'cssText')
+  4 × page.evaluate: Execution context was destroyed, most likely because of a navigation
+
+No regressions against the baseline.

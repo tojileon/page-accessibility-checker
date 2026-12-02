@@ -1,0 +1,35 @@
+Page Accessibility Checker 2.8.1, 2 December 2026
+Bracketed numbers are process exit codes. $WORK stands for the temporary validation directory.
+
+Build and package
+[0] python3 scripts/package.py
+[0] (cd dist && shasum -a 256 -c Page-Accessibility-Checker-2.8.1.zip.sha256)
+[0] (cd dist && unzip -q Page-Accessibility-Checker-2.8.1.zip -d $WORK/package-final)
+[0] diff -qr -x '.*' extension "$WORK/package-final"
+The extracted archive matched the extension source.
+
+macOS
+[0] npm run lint
+[1] npm run format:check
+The formatter requested a line break in audit-content.js.
+[0] node_modules/.bin/biome format --write extension/audit-content.js
+[0] npm run lint && npm run format:check
+[0] npm test > "$WORK/suite-shipping.log" 2>&1
+[0] node scripts/audit-release.cjs "$WORK/package-final" "$WORK/chrome-final.json" > "$WORK/audit-final.log" 2>&1
+[0] npm run benchmark:act > "$WORK/act-final.log" 2>&1
+
+Linux ARM64
+Official Playwright v1.63.0-noble container, with networking disabled. CHROME_BIN selected Chromium 153.0.8010.12 with --no-sandbox and --disable-dev-shm-usage.
+[1] npm test
+The initial run found an unrecognised subpixel fringe. A subsequent run exposed a font-dependent text-spacing fixture. After fixing both, the suite reached the last test and reported one remaining default-rendering assertion.
+[1] node tests/unpacked.cjs
+The original work branch produced the same Review needed verdict for the layered-text fixture in this Chromium environment.
+[0] node scripts/audit-release.cjs /package /out/release-chrome.json
+[0] npm test
+[0] node scripts/audit-release.cjs /package /out/gray-chrome.json
+The final two commands used --disable-lcd-text for grayscale text rasterization.
+
+Windows
+[0] py -3 run.py
+[0] python3 "$WORK/verify-windows-final.py"
+The session-specific harness and its reports are held locally. The verifier compared the tested ZIP hash, both sets of findings, report and clipboard text, marker grouping and movement, full-precision contrast ratios, and the saved manual result.

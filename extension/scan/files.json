@@ -1,0 +1,17 @@
+[
+  "color.js",
+  "scan/paint.js",
+  "scan/targets.js",
+  "scan/text-geometry.js",
+  "scan/text-layers.js",
+  "scan/text-labels.js",
+  "scan/text.js",
+  "scan/control-state.js",
+  "scan/image-pixels.js",
+  "scan/graphic-assets.js",
+  "scan/graphic-evidence.js",
+  "scan/graphic-svg.js",
+  "scan/graphics.js",
+  "scan/control-checks.js",
+  "scan.js"
+]

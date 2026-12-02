@@ -1,0 +1,25 @@
+{
+  "name": "page-accessibility-checker",
+  "version": "2.8.1",
+  "private": true,
+  "description": "Local Chrome accessibility checks, contrast measurements and developer reports.",
+  "license": "MIT",
+  "scripts": {
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "test": "node scripts/test.cjs",
+    "setup:agent": "node scripts/setup-agent.cjs",
+    "benchmark:act": "node scripts/act-benchmark.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "playwright-core": "1.63.0"
+  },
+  "dependencies": {
+    "axe-core": "4.12.1"
+  }
+}

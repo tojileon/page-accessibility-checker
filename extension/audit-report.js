@@ -1,0 +1,408 @@
+// Plain-text developer report for one page state. No DOM state beyond locator checks.
+(() => {
+  const { uniqueMatch } = globalThis.wcagUi.dom;
+  const statusNames = {
+    fail: 'Confirmed failures',
+    review: 'Needs review',
+    untested: 'Not tested'
+  };
+
+  // WCAG 2.2 Level A and AA success criteria (4.1.1 was removed in 2.2).
+  const criteria = (
+    '1.1.1 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.3.1 1.3.2 1.3.3 1.3.4 1.3.5 1.4.1 1.4.2 1.4.3 ' +
+    '1.4.4 1.4.5 1.4.10 1.4.11 1.4.12 1.4.13 2.1.1 2.1.2 2.1.4 2.2.1 2.2.2 2.3.1 2.4.1 2.4.2 ' +
+    '2.4.3 2.4.4 2.4.5 2.4.6 2.4.7 2.4.11 2.5.1 2.5.2 2.5.3 2.5.4 2.5.7 2.5.8 3.1.1 3.1.2 ' +
+    '3.2.1 3.2.2 3.2.3 3.2.4 3.2.6 3.3.1 3.3.2 3.3.3 3.3.4 3.3.7 3.3.8 4.1.2 4.1.3'
+  ).split(' ');
+  // AAA text contrast uses stricter thresholds, so it also tests the AA criterion.
+  const implied = { '1.4.6': '1.4.3' };
+  const numbers = text =>
+    (String(text || '').match(/\d\.\d\.\d+/g) || []).flatMap(n =>
+      implied[n] ? [n, implied[n]] : [n]
+    );
+  // WCAG 2.2 Understanding pages for every criterion the checks can name.
+  const referencePages = {
+    '1.1.1': 'non-text-content',
+    '1.2.1': 'audio-only-and-video-only-prerecorded',
+    '1.2.2': 'captions-prerecorded',
+    '1.2.3': 'audio-description-or-media-alternative-prerecorded',
+    '1.2.4': 'captions-live',
+    '1.2.5': 'audio-description-prerecorded',
+    '1.3.1': 'info-and-relationships',
+    '1.3.2': 'meaningful-sequence',
+    '1.3.3': 'sensory-characteristics',
+    '1.3.4': 'orientation',
+    '1.3.5': 'identify-input-purpose',
+    '1.4.1': 'use-of-color',
+    '1.4.2': 'audio-control',
+    '1.4.3': 'contrast-minimum',
+    '1.4.4': 'resize-text',
+    '1.4.5': 'images-of-text',
+    '1.4.6': 'contrast-enhanced',
+    '1.4.10': 'reflow',
+    '1.4.11': 'non-text-contrast',
+    '1.4.12': 'text-spacing',
+    '1.4.13': 'content-on-hover-or-focus',
+    '2.1.1': 'keyboard',
+    '2.1.2': 'no-keyboard-trap',
+    '2.1.4': 'character-key-shortcuts',
+    '2.2.1': 'timing-adjustable',
+    '2.2.2': 'pause-stop-hide',
+    '2.3.1': 'three-flashes-or-below-threshold',
+    '2.4.1': 'bypass-blocks',
+    '2.4.2': 'page-titled',
+    '2.4.3': 'focus-order',
+    '2.4.4': 'link-purpose-in-context',
+    '2.4.5': 'multiple-ways',
+    '2.4.6': 'headings-and-labels',
+    '2.4.7': 'focus-visible',
+    '2.4.11': 'focus-not-obscured-minimum',
+    '2.5.1': 'pointer-gestures',
+    '2.5.2': 'pointer-cancellation',
+    '2.5.3': 'label-in-name',
+    '2.5.4': 'motion-actuation',
+    '2.5.7': 'dragging-movements',
+    '2.5.8': 'target-size-minimum',
+    '3.1.1': 'language-of-page',
+    '3.1.2': 'language-of-parts',
+    '3.2.1': 'on-focus',
+    '3.2.2': 'on-input',
+    '3.2.3': 'consistent-navigation',
+    '3.2.4': 'consistent-identification',
+    '3.2.6': 'consistent-help',
+    '3.3.1': 'error-identification',
+    '3.3.2': 'labels-or-instructions',
+    '3.3.3': 'error-suggestion',
+    '3.3.4': 'error-prevention-legal-financial-data',
+    '3.3.7': 'redundant-entry',
+    '3.3.8': 'accessible-authentication-minimum',
+    '4.1.1': 'parsing',
+    '4.1.2': 'name-role-value',
+    '4.1.3': 'status-messages'
+  };
+  function references(finding) {
+    if (!finding.fix && !finding.verify) return [];
+    return (finding.criterion?.match(/\d\.\d\.\d+/g) || [])
+      .filter(criterion => referencePages[criterion])
+      .map(criterion => ({
+        criterion,
+        url: 'https://www.w3.org/WAI/WCAG22/Understanding/' + referencePages[criterion] + '.html'
+      }));
+  }
+  function verification(check, finding) {
+    return (
+      finding.verify || `Run ${check.label} again in the same page state and inspect each location.`
+    );
+  }
+
+  // Which criteria this report's evidence touches. A check counts as run only
+  // when it finished: one with only Not tested findings gives no evidence, and
+  // one with some (such as a skipped frame) is listed as partly run. A
+  // criterion counts as manual only when the tester recorded a verdict for it.
+  // How completely an automatic check ran: a check with only Not tested
+  // findings failed, and one with some (such as a skipped frame) ran partly.
+  function runStatus(check) {
+    const findings = check.findings || [];
+    const untested = findings.filter(f => f.status === 'untested').length;
+    return !untested ? 'complete' : untested === findings.length ? 'failed' : 'partial';
+  }
+  function coverageSets(state) {
+    const complete = new Set();
+    const partial = new Set();
+    for (const check of state.checks || []) {
+      const status = runStatus(check);
+      if (status === 'failed') continue;
+      for (const n of numbers(check.criterion)) (status === 'partial' ? partial : complete).add(n);
+    }
+    const manual = new Set(
+      (state.manual || [])
+        .filter(result => ['pass', 'fail', 'na', 'not applicable'].includes(manualStatus(result)))
+        .flatMap(result => numbers(result.criterion))
+    );
+    return {
+      automatic: criteria.filter(c => complete.has(c)),
+      partial: criteria.filter(c => partial.has(c) && !complete.has(c)),
+      manual: criteria.filter(c => manual.has(c)),
+      noEvidence: criteria.filter(c => !complete.has(c) && !partial.has(c) && !manual.has(c))
+    };
+  }
+  function coverage(state) {
+    const sets = coverageSets(state);
+    const list = items => (items.length ? items.join(', ') : 'none');
+    const count = items => `${items.length} of ${criteria.length}`;
+    return [
+      `Automatic checks run (${count(sets.automatic)}): ${list(sets.automatic)}`,
+      ...(sets.partial.length
+        ? [
+            `Automatic checks partly run (${count(sets.partial)}): ${list(sets.partial)}. See the Not tested findings.`
+          ]
+        : []),
+      `Manual verdicts recorded (${count(sets.manual)}): ${list(sets.manual)}`,
+      `No evidence in this report (${count(sets.noEvidence)}): ${list(sets.noEvidence)}`,
+      conformanceNote
+    ];
+  }
+  const conformanceNote =
+    'Automatic checks find some failures of a criterion; a criterion without a failure still needs human review. This report is not a conformance statement.';
+
+  function verifiedSelector(finding) {
+    const original = finding.element;
+    const scope = original?.getRootNode() || document;
+    const match = uniqueMatch(finding.selector, scope, finding.expect);
+    if (!match || (original && original !== match)) return '';
+    // Frame/shadow selectors are local to a particular root. Print the selector
+    // only if it can be resolved in the same document context a developer sees.
+    return scope === document ? finding.selector : '';
+  }
+
+  function manualStatus(result) {
+    return String(result.status || 'Not tested')
+      .toLowerCase()
+      .replace(/[_-]/g, ' ');
+  }
+
+  function collect(state, includePass = false) {
+    const groups = new Map();
+    for (const check of state.checks || []) {
+      for (const finding of check.findings || []) {
+        // The panel also lists passes and exemptions; the report counts them in scan details.
+        const listedOnlyInPanel = finding.status === 'pass' || finding.status === 'exempt';
+        if (!statusNames[finding.status] && !(includePass && listedOnlyInPanel)) continue;
+        // A saved result may contain the issue title in place of a remedy.
+        const fix = finding.fix === finding.title ? undefined : finding.fix;
+        const key = JSON.stringify([
+          check.id,
+          finding.status,
+          finding.rule,
+          finding.iconKey ? ['icon', finding.iconKey] : finding.title,
+          finding.evidence,
+          fix,
+          finding.verify,
+          finding.criterion
+        ]);
+        if (!groups.has(key))
+          groups.set(key, {
+            check,
+            finding: fix === finding.fix ? finding : { ...finding, fix },
+            locations: []
+          });
+        groups.get(key).locations.push(finding);
+      }
+    }
+    // Name a repeated icon by its image rather than by its first occurrence.
+    for (const group of groups.values()) {
+      const { finding, locations } = group;
+      if (!finding.iconKey || locations.length < 2) continue;
+      const verdict = finding.title.slice(finding.title.lastIndexOf(' — '));
+      const title = `${finding.iconName || 'Icon'} icon ×${locations.length}${verdict}`;
+      group.finding = { ...finding, title, titleParts: undefined };
+    }
+    return [...groups.values()];
+  }
+
+  function locationName(finding, index) {
+    return finding.label || finding.selector || `Occurrence ${index + 1}`;
+  }
+
+  function manualLine(result) {
+    const names = { pass: 'Pass', fail: 'Fail', na: 'Not applicable', untested: 'Not tested' };
+    return [
+      result.label,
+      result.criterion,
+      names[manualStatus(result)] || result.status || 'Not tested',
+      result.steps && `Steps: ${result.steps}`,
+      result.note && `Observed: ${result.note}`,
+      result.evidence,
+      result.time
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  function reproduction(state, check) {
+    return `Open ${state.title || 'the page'} (${state.url}). ${check.pageState || state.pageState || 'Use the recorded page state'}. Run ${check.label}.`;
+  }
+
+  function lastRun(state) {
+    const selected = (state.checks || []).filter(check => state.selection?.includes(check.id));
+    if (!selected.length) return '';
+    return (
+      'Most recent run: ' +
+      (selected.length > 3
+        ? selected.length + ' automatic checks'
+        : selected.map(check => check.label).join(', '))
+    );
+  }
+
+  function scanLines(state) {
+    const lines = (state.checks || []).map(check => {
+      const findings = check.findings || [];
+      const passed = check.passed ?? findings.filter(f => f.status === 'pass').length;
+      const partial = findings.some(f => f.status === 'untested');
+      const exempt = findings.filter(f => f.status === 'exempt').length;
+      return [
+        check.label,
+        check.time,
+        check.pageState,
+        partial ? 'Coverage incomplete' : '',
+        passed ? `${passed} passing observations` : '',
+        exempt ? `${exempt} exempt` : '',
+        check.restored ? 'Saved before the page reloaded' : ''
+      ]
+        .filter(Boolean)
+        .join(' · ')
+        .concat(
+          ...(check.id === 'field'
+            ? findings
+                .filter(f => f.status === 'pass' && f.evidence)
+                .map(f => {
+                  const selector = state.url === location.href ? verifiedSelector(f) : '';
+                  return (
+                    '\n  Pass · ' +
+                    [f.label, selector].filter(Boolean).join(' ') +
+                    ' — ' +
+                    f.evidence
+                  );
+                })
+            : []),
+          ...(check.notes || []).map(note =>
+            ['heading', 'table', 'widget'].includes(check.id)
+              ? '\n  ' + note
+              : `\n  Capture note: ${note}`
+          )
+        );
+    });
+    if (!lines.length) lines.push('Automatic checks: none run');
+    if (state.notTested?.length) lines.push(`Not tested: ${state.notTested.join(', ')}`);
+    const last = lastRun(state);
+    if (last) lines.unshift(last);
+    return lines;
+  }
+
+  // The same findings as format, as plain data for scripts and CI. Locations
+  // carry a selector only when it resolves to the same element in this document.
+  function data(state) {
+    const groups = collect(state);
+    const manual = state.manual || [];
+    const manualFailures = manual.filter(r => manualStatus(r) === 'fail').length;
+    const count = status => groups.filter(g => g.finding.status === status).length;
+    const text = value => value || undefined;
+    return {
+      schema: 'page-accessibility-checker/results@1',
+      title: state.title || '',
+      url: state.url,
+      pageState: state.pageState,
+      summary: {
+        fail: count('fail') + manualFailures,
+        review: count('review'),
+        untested: count('untested')
+      },
+      findings: groups.map(({ check, finding, locations }) => ({
+        status: finding.status,
+        check: check.id,
+        checkLabel: check.label,
+        criterion: finding.criterion,
+        rule: text(finding.rule),
+        title: finding.title,
+        evidence: text(finding.evidence),
+        fix: text(finding.fix),
+        verify: finding.fix ? verification(check, finding) : text(finding.verify),
+        references: references(finding),
+        locations: locations.map((f, i) => {
+          const selector = state.url === location.href ? verifiedSelector(f) : '';
+          return { label: locationName(f, i), ...(selector ? { selector } : {}) };
+        })
+      })),
+      checks: (state.checks || []).map(check => ({
+        id: check.id,
+        label: check.label,
+        criterion: check.criterion,
+        time: check.time,
+        run: runStatus(check),
+        passed: check.passed ?? (check.findings || []).filter(f => f.status === 'pass').length,
+        ...(check.restored ? { restored: true } : {}),
+        ...(check.notes?.length ? { notes: check.notes } : {})
+      })),
+      notTested: state.notTested || [],
+      manual: manual.map(result => ({
+        label: result.label,
+        criterion: result.criterion,
+        status: manualStatus(result),
+        steps: text(result.steps),
+        note: text(result.note),
+        evidence: text(result.evidence),
+        time: text(result.time)
+      })),
+      coverage: { ...coverageSets(state), note: conformanceNote }
+    };
+  }
+
+  function format(state) {
+    const groups = collect(state);
+    const manual = state.manual || [];
+    const lines = [state.title || 'Accessibility report', state.url, state.pageState, ''];
+    for (const [status, heading] of Object.entries(statusNames)) {
+      const matches = groups.filter(group => group.finding.status === status);
+      const manualFailures =
+        status === 'fail' ? manual.filter(r => manualStatus(r) === 'fail') : [];
+      if (!matches.length && !manualFailures.length && status !== 'fail') continue;
+      lines.push(`${heading.toUpperCase()} (${matches.length + manualFailures.length})`);
+      for (const { check, finding, locations } of matches) {
+        lines.push(
+          '',
+          finding.title,
+          [check.label, finding.criterion, finding.rule].filter(Boolean).join(' · ')
+        );
+        if (finding.evidence) lines.push(finding.evidence);
+        lines.push(`Where (${locations.length})`);
+        locations.forEach((f, i) => {
+          const selector = state.url === location.href ? verifiedSelector(f) : '';
+          lines.push(`  ${f.label || `Occurrence ${i + 1}`}${selector ? `  ${selector}` : ''}`);
+        });
+        lines.push(`Reproduce: ${reproduction(state, check)}`);
+        if (finding.fix) lines.push(`Fix: ${finding.fix}`);
+        lines.push(`Verify: ${verification(check, finding)}`);
+        for (const { criterion, url } of references(finding))
+          lines.push(`Reference: WCAG ${criterion} ${url}`);
+      }
+      for (const result of manualFailures) {
+        lines.push(
+          '',
+          `Manual check: ${result.label}`,
+          result.criterion || '',
+          `Tester note: ${result.note || 'No note recorded.'}`
+        );
+        if (result.steps) lines.push(`Reproduce: ${result.steps}`);
+        if (result.pageState) lines.push(`Page state: ${result.pageState}`);
+        lines.push(`Verify: Repeat ${result.label} in the recorded page state.`);
+      }
+      lines.push('');
+    }
+    lines.push(
+      'SCAN DETAILS',
+      ...scanLines(state),
+      '',
+      'MANUAL CHECKS',
+      ...(manual.length ? manual.map(manualLine) : ['Not tested']),
+      '',
+      'WCAG 2.2 A/AA COVERAGE',
+      ...coverage(state)
+    );
+    return lines.filter(line => line != null).join('\n');
+  }
+  globalThis.wcagUi ??= {};
+  globalThis.wcagUi.report = {
+    statusNames,
+    verifiedSelector,
+    manualStatus,
+    collect,
+    locationName,
+    manualLine,
+    scanLines,
+    coverage,
+    references,
+    verification,
+    data,
+    format
+  };
+})();

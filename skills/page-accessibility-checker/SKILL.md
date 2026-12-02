@@ -39,7 +39,7 @@ For table, widget and speech-input checks use `--checks table,widget,label-name`
 
 ## MCP server
 
-For MCP clients (Antigravity, Claude Code, Claude Desktop, Cursor, Codex), register `page-a11y mcp` (or `node "<this skill directory>/page-a11y.cjs" mcp`) as a local stdio MCP server. The client starts and stops it automatically. It exposes `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` with the same options and schemas as the CLI.
+For MCP clients (Antigravity, Claude Code, Claude Desktop, Cursor, Codex), register `page-a11y mcp` (or `node "<this skill directory>/page-a11y.cjs" mcp`) as a local stdio MCP server. The client starts and stops it automatically. It exposes `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` with the same options and schemas as the CLI. See [MCP-SETUP.md](MCP-SETUP.md) for exact per-client config paths, merge instructions, and a one-line handshake check so an agent can configure it automatically.
 
 ## Choose an extension workflow
 

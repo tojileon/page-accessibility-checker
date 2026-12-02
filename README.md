@@ -125,7 +125,7 @@ For a menu or dialog, prepare the page in the runner's browser with `--prepare .
 
 ### MCP server (optional)
 
-To expose `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` directly as MCP tools without shelling out, register `page-a11y mcp` in your MCP client config (the client starts and stops the stdio server automatically):
+To expose `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` directly as MCP tools without shelling out, register `page-a11y mcp` in your MCP client config (the client starts and stops the stdio server automatically). See [MCP-SETUP.md](skills/page-accessibility-checker/MCP-SETUP.md) for per-client paths (Antigravity, Cursor, Claude Code, Codex, Claude Desktop) so an AI agent can configure and verify it for you:
 
 ```json
 {

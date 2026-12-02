@@ -71,9 +71,9 @@ MIT licence. The source code, a command-line runner for CI and AI agents, and re
 | Small promo tile | 440 × 280, 24-bit PNG | Done: `store/promo-small.png`. |
 | Marquee promo tile | 1400 × 560, 24-bit PNG | Done: `store/promo-marquee.png`. Optional, but used if the store features the extension. Regenerate both tiles with `node scripts/store-promo.cjs` after the screenshots. |
 
-The five screenshots in `store/screenshots/` show version 2.7.3 on the W3C "Before and After" demonstration page (`https://www.w3.org/WAI/demos/bad/before/home.html`). Version 2.7.4 updates the panel layout and adds punctuation between evidence messages. The caption is part of each image. To capture the current interface, run `node scripts/store-screenshots.cjs` (needs the network and Chrome for Testing).
+The five screenshots in `store/screenshots/` show version 2.8.1 on the W3C "Before and After" demonstration page (`https://www.w3.org/WAI/demos/bad/before/home.html`). The caption is part of each image. To capture the current interface, run `node scripts/store-screenshots.cjs` (needs the network and Chrome for Testing).
 
-1. `1-results.png`: results panel beside numbered page boxes, with the Fail + Review needed filter selected. "Every finding is boxed and numbered on the page."
+1. `1-results.png`: results panel beside numbered page boxes, with the Fail + Review needed filter selected. "Match numbered boxes to findings in the results list."
 2. `2-evidence.png`: a result card open beside a link with no accessible name. "Read the evidence beside the element."
 3. `3-manual.png`: the manual Text alternatives check with a Fail verdict selected. "Record the tests automation cannot do."
 4. `4-contrast.png`: the page's Free Penguins colour pair sampled from a capture, 3.884:1, Fail at AA, the same ratio the automatic check reports. "Measure contrast from the rendered page."
@@ -138,7 +138,7 @@ Tick all three certifications:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-The dashboard needs a public URL for the [2.8.1 privacy policy](../PRIVACY.md). The proposed GitHub URL, `https://github.com/tojileon/page-accessibility-checker/blob/main/PRIVACY.md`, points to a private repository. It can serve as the policy URL once the current policy is on `main` and accessible while signed out. A separately hosted public copy can also serve as the policy URL.
+Use the public [2.8.1 privacy policy](https://github.com/tojileon/page-accessibility-checker/blob/main/PRIVACY.md) as the privacy policy URL in the dashboard.
 
 ## Distribution and review
 
@@ -146,7 +146,7 @@ The dashboard needs a public URL for the [2.8.1 privacy policy](../PRIVACY.md). 
 - **Test instructions for reviewers:**
 
 ```text
-No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel on the page with numbered boxes on each finding. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
+No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel. Numbered boxes identify affected elements on the page. Page-level findings appear in the list. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
 ```
 
 ## Before submitting

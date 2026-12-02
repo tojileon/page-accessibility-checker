@@ -129,7 +129,7 @@ async function main() {
     await compose(
       browser,
       composition({
-        caption: 'Every finding is boxed and numbered on the page',
+        caption: 'Match numbered boxes to findings in the results list',
         page: await pageShot()
       }),
       shot('1-results.png')

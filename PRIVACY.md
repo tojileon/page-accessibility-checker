@@ -6,6 +6,8 @@ Page Accessibility Checker is a Chrome extension that checks the accessibility o
 
 The extension processes page content, URLs and screenshots in your browser. It has no backend, analytics or tracking, and does not upload reports or captures. An icon check may request an SVG image from the site you are inspecting. The extension never sells or shares scan data.
 
+Page Accessibility Checker uses information from Chrome APIs only to provide its accessibility checks and complies with the Chrome Web Store User Data Policy, including its Limited Use requirements.
+
 ## What the extension reads
 
 The extension runs only when you select its toolbar button or open its settings. Chrome's `activeTab` permission limits it to the tab you were using at that moment.

@@ -116,6 +116,7 @@ To use a scan in CI or an AI coding loop, add `--format json` for the same resul
 ```sh
 page-a11y scan http://localhost:3000 --format json --fail-on fail --report home-audit.json
 page-a11y summary home-audit.json --status fail
+page-a11y explain home-audit.json --report handoff.md
 page-a11y diff before.json after.json --fail-on regression
 ```
 

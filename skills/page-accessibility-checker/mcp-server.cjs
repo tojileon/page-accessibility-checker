@@ -19,6 +19,7 @@ const {
   formatDiff,
   formatBatch
 } = require('./report-tools.cjs');
+const { explainReport, formatExplainMarkdown } = require('./explain-report.cjs');
 const {
   scanChecks,
   themeWorkflow,
@@ -237,6 +238,32 @@ const tools = [
       required: ['reportPath'],
       additionalProperties: false
     }
+  },
+  {
+    name: 'explain_report',
+    description:
+      'Turn a saved or inline page-accessibility-checker/results@1 report into a plain-language developer guide with user impact ("who is affected" / "why it matters"), priority order (high/medium/review), shared root-cause quick wins, exact fixes and retest commands.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        reportPath: { type: 'string', description: 'Path to a saved results@1 JSON file.' },
+        report: { type: 'object', description: 'Inline results@1 JSON object.' },
+        status: {
+          type: 'array',
+          items: { type: 'string', enum: ['fail', 'review', 'untested'] }
+        },
+        checks: {
+          type: 'array',
+          items: { type: 'string' }
+        },
+        format: {
+          type: 'string',
+          enum: ['markdown', 'json'],
+          description: 'Output format (default "markdown").'
+        }
+      },
+      additionalProperties: false
+    }
   }
 ];
 
@@ -281,6 +308,23 @@ async function callTool(name, args = {}) {
     if (format === 'json') return JSON.stringify(filtered, null, 2);
     if (format === 'summary') return formatSummary(filtered).trimEnd();
     return formatFilteredText(filtered).trimEnd();
+  }
+
+  if (name === 'explain_report') {
+    const format =
+      args.format === undefined || args.format === null
+        ? 'markdown'
+        : String(args.format).trim().toLowerCase();
+    if (!['markdown', 'json'].includes(format))
+      throw new Error('format must be "markdown" or "json".');
+    const statuses = parseStatusArray(args.status);
+    const ids = parseCheckIds(args.checks);
+    const loaded =
+      args.report ?? (args.reportPath ? readJsonFile(args.reportPath, 'report') : null);
+    if (!loaded) throw new Error('Provide reportPath or report.');
+    const explained = explainReport(loaded, { statuses, checks: ids });
+    if (format === 'json') return JSON.stringify(explained, null, 2);
+    return formatExplainMarkdown(explained).trimEnd();
   }
 
   if (name === 'diff_reports') {

@@ -20,6 +20,7 @@ const {
   formatDiff,
   formatBatch
 } = require('./report-tools.cjs');
+const { explainReport, formatExplainMarkdown } = require('./explain-report.cjs');
 require('../../extension/audit-checks.js');
 const scanChecks = globalThis.wcagChecks.filter(check => !check.optional);
 const themeWorkflow =
@@ -44,6 +45,8 @@ const usage = `Usage:
                               [--fail-on fail|review] [--report FILE] [--headed]
   page-a11y summary FILE.json [--status fail,review,untested] [--checks ID,ID]
                               [--format summary|json|text] [--fail-on fail|review] [--report FILE]
+  page-a11y explain FILE.json [--status fail,review,untested] [--checks ID,ID]
+                              [--format markdown|json] [--report FILE]
   page-a11y diff BEFORE.json AFTER.json [--format text|json|summary] [--status fail,review,untested]
                                         [--fail-on regression|fail|review] [--report FILE]
   page-a11y mcp
@@ -448,6 +451,35 @@ async function main() {
       );
       process.exitCode = 2;
     }
+    return;
+  }
+
+  if (command === 'explain') {
+    if (positionals.length !== 2) throw new Error(usage);
+    if (
+      values.state !== undefined ||
+      values.prepare !== undefined ||
+      values.workflow !== undefined ||
+      values.headed ||
+      values['fail-on'] !== undefined ||
+      hasAuthFlags ||
+      hasScanOnlyFlags
+    )
+      throw new Error(
+        'Use explain FILE.json [--status ...] [--checks ...] [--format markdown|json] [--report FILE].'
+      );
+    const format = values.format ?? 'markdown';
+    if (!['markdown', 'json'].includes(format))
+      throw new Error('Use --format markdown or --format json.');
+    const statuses = parseList(values.status, validStatuses, '--status');
+    const ids = parseCheckIds(values.checks);
+    const loaded = readJsonFile(input, 'report');
+    const explained = explainReport(loaded, { statuses, checks: ids });
+    const output =
+      format === 'json'
+        ? JSON.stringify(explained, null, 2) + '\n'
+        : formatExplainMarkdown(explained);
+    writeOutput(destination, output);
     return;
   }
 

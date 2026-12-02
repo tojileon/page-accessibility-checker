@@ -14,9 +14,10 @@ Guide for AI coding agents working inside the **Page Accessibility Checker** rep
   - `extension/scan/files.json` & `extension/script-groups.json` — **Authoritative script load order** for the contrast scanner, screenshot sampler (`rendered`), and results panel (`auditPanel`). Update only these manifests when adding or splitting files.
   - `extension/vendor/axe.min.js` — Must stay **byte-identical** to `node_modules/axe-core/axe.min.js` (`scripts/test.cjs` enforces this).
 - `skills/page-accessibility-checker/` — Installable AI agent skill, CLI, and MCP server:
-  - `page-a11y.cjs` — CLI (`checks`, `scan`, `practice`, `batch`, `summary`, `diff`, `interact`, `mcp`).
+  - `page-a11y.cjs` — CLI (`checks`, `login`, `scan`, `practice`, `batch`, `summary`, `explain`, `diff`, `interact`, `mcp`).
   - `report-tools.cjs` — Pure Node report diffing (`diff@1`), filtering, compact summaries, batch formatting (`batch@1`), and option parsers.
-  - `mcp-server.cjs` — Zero-dependency stdio MCP server (`list_checks`, `scan_page`, `batch_scan`, `diff_reports`, `summarize_report`).
+  - `explain-report.cjs` — Plain-language developer triage & Markdown/JSON handoff (`explain@1`) with user impact, priority order, and root-cause grouping.
+  - `mcp-server.cjs` — Zero-dependency stdio MCP server (`list_checks`, `scan_page`, `batch_scan`, `diff_reports`, `summarize_report`, `explain_report`).
   - `SKILL.md` & `MCP-SETUP.md` — Agent usage playbook and per-client MCP registration guide.
 - `scripts/` — Dev/test/release helpers (`agent-browser.cjs`, `test.cjs`, `setup-agent.cjs`, `act-benchmark.cjs`, `package.py`).
 - `tests/` — Playwright + Node tests (`*.cjs`), auto-discovered by `scripts/test.cjs`.

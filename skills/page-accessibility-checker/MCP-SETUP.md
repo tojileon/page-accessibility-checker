@@ -62,5 +62,6 @@ Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibi
 - `batch_scan` — audit multiple URLs/viewports/states in one Chrome session (`page-accessibility-checker/batch@1`; supports `storageState` and `profileDir`).
 - `diff_reports` — compare two `results@1` JSON reports (by path or inline object) to verify fixes and detect regressions (`page-accessibility-checker/diff@1`).
 - `summarize_report` — filter and summarize a saved `results@1` JSON report without launching Chrome.
+- `explain_report` — generate a plain-language developer guide (`markdown` or `explain@1` JSON) with user impact, priority order, shared root-cause quick wins, exact fixes and retest commands.
 
 For pages requiring interactive SSO/2FA login, ask the user to run `page-a11y login <URL> --save-auth .a11y-auth.json` (or `--profile-dir <DIR>`) once, then pass `storageState` or `profileDir` to `scan_page` / `batch_scan`.

@@ -43,9 +43,13 @@ For page structure, use `--checks heading,tree,region`. Read the heading outline
 
 For table, widget and speech-input checks use `--checks table,widget,label-name`. To compare a sort direction or widget state before and after an action, use one `page-a11y interact` workflow for both scans. Run the relevant checks, close the results panel, operate the control, then rerun the same checks in the same tab and named page state. The comparison requires the same live element. Open **Display options and scan details** to read the recorded states.
 
+## Explaining reports to developers
+
+When a developer asks you to explain an audit report or create a handoff/PR comment, run `page-a11y explain audit.json` (or call MCP `explain_report`). It prioritizes confirmed failures by user impact (`high` → `medium` → `review`), highlights shared root causes (such as one low-contrast color pair affecting multiple elements), explains who is affected and why it matters in plain English, and includes exact element snippets and retest commands.
+
 ## MCP server
 
-For MCP clients (Antigravity, Claude Code, Claude Desktop, Cursor, Codex), register `page-a11y mcp` (or `node "<this skill directory>/page-a11y.cjs" mcp`) as a local stdio MCP server. The client starts and stops it automatically. It exposes `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` with the same options and schemas as the CLI. See [MCP-SETUP.md](MCP-SETUP.md) for exact per-client config paths, merge instructions, and a one-line handshake check so an agent can configure it automatically.
+For MCP clients (Antigravity, Claude Code, Claude Desktop, Cursor, Codex), register `page-a11y mcp` (or `node "<this skill directory>/page-a11y.cjs" mcp`) as a local stdio MCP server. The client starts and stops it automatically. It exposes `list_checks`, `scan_page`, `batch_scan`, `diff_reports`, `summarize_report` and `explain_report` with the same options and schemas as the CLI. See [MCP-SETUP.md](MCP-SETUP.md) for exact per-client config paths, merge instructions, and a one-line handshake check so an agent can configure it automatically.
 
 ## Choose an extension workflow
 

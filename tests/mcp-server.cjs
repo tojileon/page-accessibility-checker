@@ -109,7 +109,14 @@ async function run() {
     const listed = await client.request('tools/list');
     assert.deepEqual(
       listed.result.tools.map(t => t.name),
-      ['list_checks', 'scan_page', 'batch_scan', 'diff_reports', 'summarize_report']
+      [
+        'list_checks',
+        'scan_page',
+        'batch_scan',
+        'diff_reports',
+        'summarize_report',
+        'explain_report'
+      ]
     );
 
     // 3. list_checks
@@ -137,7 +144,7 @@ async function run() {
     assert.equal(beforeReport.findings[0].locations[0].selector, '#unnamed');
     assert.ok(fs.existsSync(beforePath), 'before.json written by scan_page');
 
-    // 5. summarize_report on saved baseline.
+    // 5. summarize_report & explain_report on saved baseline.
     const sumRes = await client.request('tools/call', {
       name: 'summarize_report',
       arguments: { reportPath: beforePath, status: ['fail'], format: 'summary' }
@@ -145,6 +152,14 @@ async function run() {
     assert.ok(!sumRes.result.isError);
     assert.match(sumRes.result.content[0].text, /FAIL \(1\)/);
     assert.match(sumRes.result.content[0].text, /#unnamed/);
+
+    const expRes = await client.request('tools/call', {
+      name: 'explain_report',
+      arguments: { reportPath: beforePath, format: 'markdown' }
+    });
+    assert.ok(!expRes.result.isError);
+    assert.match(expRes.result.content[0].text, /## Fix First — High-Impact Failures/);
+    assert.match(expRes.result.content[0].text, /Screen reader and voice-control users/);
 
     // 6. Live batch_scan across broken + fixed targets, saving after.json.
     const afterPath = path.join(cwd, 'after.json');

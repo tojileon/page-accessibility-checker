@@ -759,7 +759,7 @@
       return copyJson(state, reportState, filtered);
     });
     copyJsonBtn.id = 'copyJson';
-    copyReport.after(copyJsonBtn);
+    copyReport.before(copyJsonBtn);
     if (onRerun) {
       const again = button('Run same checks again', async () => {
         if (again.getAttribute('aria-disabled') === 'true') return;
@@ -774,7 +774,7 @@
           again.removeAttribute('aria-disabled');
         }
       });
-      copyReport.before(again);
+      copyJsonBtn.before(again);
     }
     view = globalThis.wcagUi.addLocationView(panelState);
     ({ compact, selectionLabel } = view);

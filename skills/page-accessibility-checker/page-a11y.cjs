@@ -41,6 +41,7 @@ const usage = `Usage:
                               [--format summary|json|text] [--fail-on fail|review] [--report FILE]
   page-a11y diff BEFORE.json AFTER.json [--format text|json|summary] [--status fail,review,untested]
                                         [--fail-on regression|fail|review] [--report FILE]
+  page-a11y mcp
 
 Scans the prepared page in an isolated Chrome for Testing profile. All checks
 listed by page-a11y checks run by default. ${themeWorkflow}
@@ -49,6 +50,7 @@ listed by page-a11y checks run by default. ${themeWorkflow}
 contrast thresholds. --no-reuse measures every contrast occurrence separately.
 --wait-for waits for a visible selector before preparing/scanning. --header adds
 an HTTP request header (repeatable). batch runs multiple targets in one browser.
+mcp starts a local stdio MCP server for AI clients (Antigravity, Claude, Cursor, Codex).
 --format json writes structured data; --format summary writes a compact agent summary.
 --status filters displayed findings (fail, review, untested). --fail-on exits with code 2
 after writing output when thresholds fail (fail, review, or regression for diff).
@@ -92,10 +94,7 @@ function loadPrepare(filePath, baseDir = process.cwd()) {
   return fn;
 }
 
-function parseBatchConfig(configPath) {
-  const resolved = path.resolve(configPath);
-  const configDir = path.dirname(resolved);
-  const raw = readJsonFile(resolved, 'batch config');
+function normalizeBatchTargets(raw, baseDir = process.cwd()) {
   const defaults = Array.isArray(raw) ? {} : raw?.defaults || {};
   const list = Array.isArray(raw) ? raw : raw?.targets;
   if (!Array.isArray(list) || !list.length)
@@ -121,9 +120,10 @@ function parseBatchConfig(configPath) {
     const headers = { ...defaultHeaders, ...parseHeaders(item.headers) };
     const prepare = loadPrepare(
       item.prepare !== undefined ? item.prepare : defaults.prepare,
-      configDir
+      baseDir
     );
-    const reportPath = item.report ? path.resolve(configDir, item.report) : null;
+    const reportTarget = item.report ?? item.reportPath ?? null;
+    const reportPath = reportTarget ? path.resolve(baseDir, reportTarget) : null;
     if (reportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
     return {
       url,
@@ -139,6 +139,13 @@ function parseBatchConfig(configPath) {
       reportPath
     };
   });
+}
+
+function parseBatchConfig(configPath) {
+  const resolved = path.resolve(configPath);
+  const configDir = path.dirname(resolved);
+  const raw = readJsonFile(resolved, 'batch config');
+  return normalizeBatchTargets(raw, configDir);
 }
 
 async function runTarget(browser, extension, page, spec, { reset = false } = {}) {
@@ -200,6 +207,11 @@ async function main() {
     return console.log(
       scanChecks.map(check => [check.id, check.label, check.criterion].join('\t')).join('\n')
     );
+  }
+  if (command === 'mcp') {
+    if (positionals.length !== 1 || Object.keys(values).length)
+      throw new Error('Use page-a11y mcp (communicates over stdio).');
+    return require('./mcp-server.cjs').startServer();
   }
   const destination = values.report === undefined ? null : path.resolve(values.report);
   if (destination) fs.accessSync(path.dirname(destination), fs.constants.W_OK);
@@ -524,10 +536,25 @@ function save(destination, report, toStderr = false) {
   } finally {
     fs.rmSync(temporary, { force: true });
   }
-  (toStderr ? console.error : console.log)('Saved ' + destination);
+  if (toStderr !== 'silent') (toStderr ? console.error : console.log)('Saved ' + destination);
 }
 
-main().catch(error => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+module.exports = {
+  scanChecks,
+  themeWorkflow,
+  practiceURL,
+  defaultViewport,
+  readJsonFile,
+  parseCheckIds,
+  loadPrepare,
+  normalizeBatchTargets,
+  runTarget,
+  save
+};
+
+if (require.main === module) {
+  main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

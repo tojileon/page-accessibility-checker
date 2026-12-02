@@ -56,6 +56,19 @@ function setup() {
     'Keep this checkout in place. You can run page-a11y scan URL --report accessibility-report.txt now.'
   );
   console.log('New agent sessions can discover the installed skill.');
+  console.log(
+    'For MCP clients (Antigravity, Claude, Cursor, Codex), register stdio server:\n' +
+      JSON.stringify(
+        {
+          'page-accessibility-checker': {
+            command: process.execPath,
+            args: [entry, 'mcp']
+          }
+        },
+        null,
+        2
+      )
+  );
 }
 
 try {

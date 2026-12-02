@@ -123,6 +123,21 @@ Use `--format summary` or `--status fail,review` on `scan`, `practice`, `summary
 
 For a menu or dialog, prepare the page in the runner's browser with `--prepare ./open-dialog.cjs`. A fresh browser has its own login state. For direct access to the toolbar, use `page-a11y interact URL --workflow ./inspect.cjs`. The [skill guide](skills/page-accessibility-checker/SKILL.md) includes a preparation example, selected checks, a runnable colour measurement and the manual workflows.
 
+### MCP server (optional)
+
+To expose `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` directly as MCP tools without shelling out, register `page-a11y mcp` in your MCP client config (the client starts and stops the stdio server automatically):
+
+```json
+{
+  "mcpServers": {
+    "page-accessibility-checker": {
+      "command": "page-a11y",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
 ## Test
 
 After `npm ci`, run `npm run lint` to check the extension JavaScript, Node scripts, tests and the `page-a11y` runner. It checks for unused variables, undeclared names, reassignment of constants, duplicate object keys and unreachable code. Vendored code is excluded. Lint runs on demand and requires no browser.

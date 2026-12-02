@@ -12,6 +12,13 @@ const cli = path.resolve(__dirname, '../skills/page-accessibility-checker/page-a
 
 async function run() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'checker-batch-'));
+  const thirdPartyHeaders = [];
+  const thirdParty = http.createServer((request, response) => {
+    thirdPartyHeaders.push({ url: request.url, headers: { ...request.headers } });
+    response.setHeader('Content-Type', 'text/plain');
+    response.end('ok');
+  });
+  let thirdPartyBase = '';
   const server = http.createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html');
     if (request.url === '/responsive') {
@@ -38,14 +45,17 @@ async function run() {
         </script></html>`);
     }
     if (request.url === '/authed') {
-      if (request.headers['x-test-auth'] !== 'secret-token') {
+      if (
+        request.headers['x-test-auth'] !== 'secret-token' ||
+        request.headers.authorization !== 'Bearer super-secret'
+      ) {
         response.statusCode = 401;
         return response.end(
           '<!doctype html><html lang="en"><title>Denied</title><main>Denied</main></html>'
         );
       }
       return response.end(
-        '<!doctype html><html lang="en"><title>Authed</title><main>Welcome</main></html>'
+        `<!doctype html><html lang="en"><title>Authed</title><main>Welcome<img src="${thirdPartyBase}/pixel.png" alt=""></main></html>`
       );
     }
     response.statusCode = 404;
@@ -53,6 +63,10 @@ async function run() {
   });
 
   try {
+    await new Promise((resolve, reject) =>
+      thirdParty.once('error', reject).listen(0, '127.0.0.1', resolve)
+    );
+    thirdPartyBase = 'http://127.0.0.1:' + thirdParty.address().port;
     await new Promise((resolve, reject) =>
       server.once('error', reject).listen(0, '127.0.0.1', resolve)
     );
@@ -94,7 +108,7 @@ async function run() {
     assert.equal(asyncJson.summary.fail, 1);
     assert.equal(asyncJson.findings[0].locations[0].selector, '#asyncReady');
 
-    // 3. --header passes custom request headers.
+    // 3. --header passes custom request headers ONLY to the target origin (never third-party subresources).
     const authedJson = JSON.parse(
       (
         await execute(
@@ -105,6 +119,8 @@ async function run() {
             base + '/authed',
             '--header',
             'X-Test-Auth: secret-token',
+            '--header',
+            'Authorization: Bearer super-secret',
             '--checks',
             'title',
             '--format',
@@ -116,6 +132,19 @@ async function run() {
     );
     assert.equal(authedJson.title, 'Authed');
     assert.equal(authedJson.summary.fail, 0);
+    assert.ok(thirdPartyHeaders.length >= 1, 'third-party subresource was requested');
+    for (const hit of thirdPartyHeaders) {
+      assert.equal(
+        hit.headers.authorization,
+        undefined,
+        'Authorization header must not leak to third-party origins'
+      );
+      assert.equal(
+        hit.headers['x-test-auth'],
+        undefined,
+        'custom auth header must not leak to third-party origins'
+      );
+    }
 
     // 4. --standard aaa + --no-reuse with contrast pair (Scan contrast toolbar path).
     const aaaPair = JSON.parse(
@@ -213,6 +242,7 @@ async function run() {
       'Smarter CLI options (--viewport, --standard aaa, --no-reuse, --wait-for, --header) and single-session batch scanning passed.'
     );
   } finally {
+    thirdParty.close();
     server.close();
     fs.rmSync(cwd, { recursive: true, force: true });
   }

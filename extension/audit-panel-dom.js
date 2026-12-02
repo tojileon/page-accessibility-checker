@@ -282,8 +282,25 @@
       : { framePath, shadowPath: segments };
   }
 
+  const urlAttrs = new Set(['href', 'action', 'src', 'formaction', 'xlink:href', 'poster', 'cite']);
+  const secretAttrPattern =
+    /^(?:hx-headers|hx-vals)$|^data-.*(?:token|secret|csrf|xsrf|auth|session|password|passwd|apikey|api-key|credential|cookie|jwt|bearer)/i;
+  const editableDataValuePattern = /^data-(?:initial-|default-)?value$/i;
+
+  function sanitizeUrlAttr(val) {
+    if (/^data:/i.test(val)) return val.length > 32 ? val.slice(0, 24) + '…' : val;
+    let out = val.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@\s]+@/i, '$1');
+    const q = out.indexOf('?');
+    if (q !== -1) out = out.slice(0, q) + '?…';
+    const h = out.indexOf('#');
+    if (h !== -1 && /[=&]|token|secret|key|auth|session|code/i.test(out.slice(h + 1))) {
+      out = out.slice(0, h) + '#…';
+    }
+    return out;
+  }
+
   // Privacy-safe opening tag snippet for source lookup. Omits editable field
-  // values and truncates long attribute values such as data URLs or inline styles.
+  // values, sensitive token/auth attributes, URL query strings and long values.
   function openingTag(element, maxLength = 240) {
     if (!element || element.nodeType !== 1) return '';
     const tag = element.localName;
@@ -296,8 +313,12 @@
     let out = '<' + tag;
     for (const attr of element.attributes) {
       const name = attr.name;
-      if (omitValue && sensitiveAttrs.has(name.toLowerCase())) continue;
+      const lower = name.toLowerCase();
+      if (secretAttrPattern.test(lower)) continue;
+      if (omitValue && (sensitiveAttrs.has(lower) || editableDataValuePattern.test(lower)))
+        continue;
       let val = String(attr.value).replace(/\s+/g, ' ').trim();
+      if (urlAttrs.has(lower)) val = sanitizeUrlAttr(val);
       if (/^data:/i.test(val) && val.length > 32) val = val.slice(0, 24) + '…';
       else if (val.length > 80) val = val.slice(0, 77) + '…';
       const piece = ' ' + name + '="' + val.replace(/"/g, '&quot;') + '"';

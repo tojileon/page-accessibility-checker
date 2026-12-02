@@ -105,7 +105,7 @@ function loadPrepare(filePath, baseDir = process.cwd()) {
   return fn;
 }
 
-function normalizeBatchTargets(raw, baseDir = process.cwd()) {
+function normalizeBatchTargets(raw, baseDir = process.cwd(), { validateReportPath = null } = {}) {
   const defaults = Array.isArray(raw) ? {} : raw?.defaults || {};
   const list = Array.isArray(raw) ? raw : raw?.targets;
   if (!Array.isArray(list) || !list.length)
@@ -134,8 +134,13 @@ function normalizeBatchTargets(raw, baseDir = process.cwd()) {
       baseDir
     );
     const reportTarget = item.report ?? item.reportPath ?? null;
-    const reportPath = reportTarget ? path.resolve(baseDir, reportTarget) : null;
-    if (reportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
+    let reportPath = null;
+    if (reportTarget) {
+      reportPath = validateReportPath
+        ? validateReportPath(reportTarget)
+        : path.resolve(baseDir, reportTarget);
+      if (!validateReportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
+    }
     return {
       url,
       practice,
@@ -187,30 +192,55 @@ async function runTarget(browser, extension, page, spec, { reset = false } = {})
   const { openPageToolbar, scanDocument } = require('../../scripts/agent-browser.cjs');
   const size = spec.viewport || defaultViewport;
   await page.setViewportSize({ width: size.width, height: size.height });
-  await page.setExtraHTTPHeaders(spec.headers || {});
+  // Scope custom headers strictly to the target's origin so credentials (Authorization,
+  // Cookie, API keys) are never leaked to third-party subresources or cross-origin redirects.
+  const headerEntries = Object.entries(spec.headers || {});
+  let headerRoute = null;
+  let practiceRoute = null;
+  if (headerEntries.length) {
+    const allowedOrigin = spec.url.origin;
+    headerRoute = async route => {
+      const request = route.request();
+      let reqOrigin = null;
+      try {
+        reqOrigin = new URL(request.url()).origin;
+      } catch {}
+      if (reqOrigin !== allowedOrigin) return route.continue();
+      const merged = { ...request.headers() };
+      for (const [name, value] of headerEntries) merged[name.toLowerCase()] = value;
+      await route.continue({ headers: merged });
+    };
+    await page.route('**/*', headerRoute);
+  }
   if (spec.practice) {
-    await page.route(practiceURL, route =>
+    practiceRoute = route =>
       route.fulfill({
         contentType: 'text/html',
         path: path.join(__dirname, 'practice.html')
-      })
-    );
+      });
+    await page.route(practiceURL, practiceRoute);
   }
-  const response = await page.goto(spec.url.href, { waitUntil: 'load' });
-  if (response && !response.ok())
-    console.error('Scanning HTTP ' + response.status() + ' response at ' + page.url());
-  if (spec.waitFor) await page.waitForSelector(spec.waitFor, { state: 'visible', timeout: 15000 });
-  if (spec.prepare) await spec.prepare(page);
-  const session = await browser.newBrowserCDPSession();
-  const open = () => openPageToolbar(session, extension, page);
   try {
-    return await scanDocument(open, page.url(), spec.state, spec.ids, {
-      standard: spec.standard,
-      reuse: spec.reuse,
-      reset
-    });
+    const response = await page.goto(spec.url.href, { waitUntil: 'load' });
+    if (response && !response.ok())
+      console.error('Scanning HTTP ' + response.status() + ' response at ' + page.url());
+    if (spec.waitFor)
+      await page.waitForSelector(spec.waitFor, { state: 'visible', timeout: 15000 });
+    if (spec.prepare) await spec.prepare(page);
+    const session = await browser.newBrowserCDPSession();
+    const open = () => openPageToolbar(session, extension, page);
+    try {
+      return await scanDocument(open, page.url(), spec.state, spec.ids, {
+        standard: spec.standard,
+        reuse: spec.reuse,
+        reset
+      });
+    } finally {
+      await session.detach();
+    }
   } finally {
-    await session.detach();
+    if (practiceRoute) await page.unroute(practiceURL, practiceRoute).catch(() => {});
+    if (headerRoute) await page.unroute('**/*', headerRoute).catch(() => {});
   }
 }
 
@@ -223,18 +253,34 @@ async function runBatch({
   format = 'summary',
   saveMode = false
 }) {
-  const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
+  const {
+    withBrowser,
+    applyStorageCookies,
+    applyOriginStorage
+  } = require('../../scripts/agent-browser.cjs');
   const rawTexts = [];
   const unfilteredSummaries = [];
   const results = await withBrowser(
     async (browser, extension) => {
       const context = browser.contexts()[0];
-      const page = context.pages()[0] || (await context.newPage());
-      if (storageState) await applyStorageState(context, page, storageState);
+      let page = context.pages()[0] || (await context.newPage());
+      if (storageState) await applyStorageCookies(context, storageState);
+      const hasOriginStorage = Boolean(storageState?.origins?.length);
+      let appliedOrigin = null;
       const items = [];
       for (let i = 0; i < targets.length; i++) {
         const spec = targets[i];
-        if (i > 0) await page.goto('about:blank');
+        if (hasOriginStorage && spec.url.origin !== appliedOrigin) {
+          if (i > 0) {
+            const nextPage = await context.newPage();
+            await page.close();
+            page = nextPage;
+          }
+          await applyOriginStorage(page, storageState, spec.url.origin);
+          appliedOrigin = spec.url.origin;
+        } else if (i > 0) {
+          await page.goto('about:blank');
+        }
         const viewportLabel =
           (spec.viewport || defaultViewport).label ||
           `${defaultViewport.width}x${defaultViewport.height}`;
@@ -688,7 +734,7 @@ async function main() {
     async (browser, extension) => {
       const context = browser.contexts()[0];
       const page = context.pages()[0] || (await context.newPage());
-      if (storageState) await applyStorageState(context, page, storageState);
+      if (storageState) await applyStorageState(context, page, storageState, url.origin);
       if (interactive) {
         const response = await page.goto(url.href, { waitUntil: 'load' });
         if (response && !response.ok())

@@ -127,10 +127,32 @@ const checkMeta = {
 
 const priorityOrder = { high: 1, medium: 2, review: 3, untested: 4 };
 
+function oneLine(value) {
+  return String(value ?? '')
+    .replace(/[\r\n\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function shellQuote(value) {
-  const text = String(value ?? '');
-  if (/^[A-Za-z0-9_./:=+-]+$/.test(text)) return text;
+  const text = oneLine(value);
+  if (/^[A-Za-z0-9_./:=+,-]+$/.test(text)) return text;
   return "'" + text.replace(/'/g, "'\\''") + "'";
+}
+
+function mdCode(value) {
+  const text = oneLine(value);
+  const runs = text.match(/`+/g) || [];
+  const fence = '`'.repeat(runs.reduce((max, r) => Math.max(max, r.length), 0) + 1);
+  const needsPad = text.startsWith('`') || text.endsWith('`');
+  return needsPad ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
+}
+
+function mdFence(value, lang = '') {
+  const text = String(value ?? '');
+  const runs = text.match(/`+/g) || [];
+  const fence = '`'.repeat(Math.max(3, runs.reduce((max, r) => Math.max(max, r.length), 0) + 1));
+  return [fence + lang, text, fence];
 }
 
 function isAAAFinding(finding) {
@@ -185,11 +207,15 @@ function buildWhatToChange(finding) {
 }
 
 function recheckCommand(report, checkIds, aaa = false) {
-  const url = report.url || 'http://localhost:3000';
-  const state = report.pageState && report.pageState !== 'Default state' ? report.pageState : null;
+  const url = oneLine(report.url) || 'http://localhost:3000';
+  const rawState = oneLine(report.pageState);
+  const state = rawState && rawState !== 'Default state' ? rawState : null;
+  const safeChecks = [
+    ...new Set((checkIds || []).filter(id => Object.hasOwn(checkMeta, id) && id !== 'theme'))
+  ];
   const parts = ['page-a11y', 'scan', shellQuote(url)];
   if (state) parts.push('--state', shellQuote(state));
-  if (checkIds.length) parts.push('--checks', checkIds.join(','));
+  if (safeChecks.length) parts.push('--checks', shellQuote(safeChecks.join(',')));
   if (aaa) parts.push('--standard', 'aaa');
   parts.push('--format', 'summary', '--fail-on', 'fail');
   return parts.join(' ');
@@ -341,22 +367,22 @@ function formatExplainMarkdown(explained) {
   const s = explained.summary;
   const p = s.byPriority;
   const lines = [
-    `# Accessibility Developer Guide: ${explained.title}`,
+    `# Accessibility Developer Guide: ${oneLine(explained.title)}`,
     '',
-    `- **Page:** ${explained.url}`,
-    `- **State:** ${explained.pageState}`,
+    `- **Page:** ${oneLine(explained.url)}`,
+    `- **State:** ${oneLine(explained.pageState)}`,
     `- **Overview:** ${s.fail} confirmed failure${s.fail === 1 ? '' : 's'} (${p.high} high priority, ${p.medium} medium${p.manualFail ? `, ${p.manualFail} manual` : ''}) · ${s.review} needing human review · ${s.untested} not tested`
   ];
   if (explained.filter) {
     const bits = [];
     if (explained.filter.status?.length) bits.push(`status=${explained.filter.status.join(',')}`);
     if (explained.filter.checks?.length) bits.push(`checks=${explained.filter.checks.join(',')}`);
-    lines.push(`- **Filter:** \`${bits.join(' ')}\``);
+    lines.push(`- **Filter:** ${mdCode(bits.join(' '))}`);
   }
 
   if (explained.patterns.length) {
     lines.push('', '## Quick Wins & Shared Root Causes', '');
-    for (const pattern of explained.patterns) lines.push(`- ${pattern.summary}`);
+    for (const pattern of explained.patterns) lines.push(`- ${oneLine(pattern.summary)}`);
   }
 
   const sections = [
@@ -371,26 +397,26 @@ function formatExplainMarkdown(explained) {
     if (!group.length) continue;
     lines.push('', `## ${heading} (${group.length})`);
     for (const item of group) {
-      const id = item.id ? ` \`${item.id}\`` : '';
+      const id = item.id ? ` ${mdCode(item.id)}` : '';
       const conf = item.fixConfidence === 'conditional' ? ' *(conditional — confirm first)*' : '';
-      lines.push('', `### ${item.title}${id}`);
+      lines.push('', `### ${oneLine(item.title)}${id}`);
       lines.push(
-        `- **Check:** ${item.checkLabel || item.check} (\`${item.check}\`${item.rule ? ` / \`${item.rule}\`` : ''}) · WCAG ${item.criterion || 'n/a'}`
+        `- **Check:** ${oneLine(item.checkLabel || item.check)} (${mdCode(item.check)}${item.rule ? ` / ${mdCode(item.rule)}` : ''}) · WCAG ${oneLine(item.criterion || 'n/a')}`
       );
-      lines.push(`- **Who is affected:** ${item.who}`);
-      lines.push(`- **Why it matters:** ${item.why}`);
-      lines.push(`- **How to fix:** ${item.whatToChange}${conf}`);
+      lines.push(`- **Who is affected:** ${oneLine(item.who)}`);
+      lines.push(`- **Why it matters:** ${oneLine(item.why)}`);
+      lines.push(`- **How to fix:** ${oneLine(item.whatToChange)}${conf}`);
       if (item.locations.length) {
         lines.push(`- **Where (${item.locations.length}):**`);
         for (const loc of item.locations) {
-          const target = loc.target ? `\`${loc.target}\`` : loc.label;
-          const html = loc.html ? ` — \`${loc.html}\`` : '';
-          const locId = loc.id ? ` [\`${loc.id}\`]` : '';
+          const target = loc.target ? mdCode(loc.target) : oneLine(loc.label);
+          const html = loc.html ? ` — ${mdCode(loc.html)}` : '';
+          const locId = loc.id ? ` [${mdCode(loc.id)}]` : '';
           lines.push(`  - ${target}${locId}${html}`);
         }
       }
-      if (item.verify) lines.push(`- **How to verify:** ${item.verify}`);
-      lines.push(`- **Retest:** \`${item.recheckCommand}\``);
+      if (item.verify) lines.push(`- **How to verify:** ${oneLine(item.verify)}`);
+      lines.push(`- **Retest:** ${mdCode(item.recheckCommand)}`);
     }
   }
 
@@ -398,7 +424,7 @@ function formatExplainMarkdown(explained) {
     lines.push('', `## Recorded Manual Failures (${explained.manualFailures.length})`, '');
     for (const m of explained.manualFailures) {
       lines.push(
-        `- **${m.label}** (${m.criterion || 'manual'}): ${m.note || 'No note recorded.'}${m.steps ? ` Steps: ${m.steps}` : ''}`
+        `- **${oneLine(m.label)}** (${oneLine(m.criterion || 'manual')}): ${oneLine(m.note || 'No note recorded.')}${m.steps ? ` Steps: ${oneLine(m.steps)}` : ''}`
       );
     }
   }
@@ -408,7 +434,12 @@ function formatExplainMarkdown(explained) {
   }
 
   if (explained.recheckAllCommand) {
-    lines.push('', '## Retest All Failing Checks', '', '```sh', explained.recheckAllCommand, '```');
+    lines.push(
+      '',
+      '## Retest All Failing Checks',
+      '',
+      ...mdFence(explained.recheckAllCommand, 'sh')
+    );
   }
 
   if (explained.notTested.length) {

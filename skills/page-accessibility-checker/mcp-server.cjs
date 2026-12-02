@@ -37,8 +37,56 @@ const {
 
 const supportedVersions = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const allowedReportExts = new Set(['.json', '.txt', '.md']);
+const maxMessageBytes = 16 * 1024 * 1024;
 const prepareDisabledMessage =
   'prepare hooks are disabled in MCP mode by default for safety. Start the server with "page-a11y mcp --allow-prepare" only if you trust all scanned pages.';
+
+function allowedMcpRoots() {
+  return [fs.realpathSync(process.cwd()), fs.realpathSync(os.tmpdir())];
+}
+
+function isInsideRoots(targetPath, roots) {
+  return roots.some(root => {
+    const rel = path.relative(root, targetPath);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  });
+}
+
+function canonicalPath(targetPath) {
+  let current = path.resolve(targetPath);
+  const missing = [];
+  while (true) {
+    try {
+      const real = fs.realpathSync(current);
+      return missing.length ? path.join(real, ...missing.reverse()) : real;
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return path.resolve(targetPath);
+      missing.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
+function assertSafeMcpUrl(url) {
+  if (!['http:', 'https:'].includes(url.protocol))
+    throw new Error('Use an HTTP or HTTPS page URL.');
+  const host = url.hostname
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+    .toLowerCase();
+  const isMetadataHost =
+    host === 'metadata.google.internal' ||
+    host === 'metadata.goog' ||
+    host === 'fd00:ec2::254' ||
+    /^169\.254\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^fe80:/i.test(host) ||
+    /^::ffff:(169\.254\.|a9fe:)/i.test(host);
+  if (isMetadataHost) {
+    throw new Error('Link-local and cloud metadata URLs are blocked in MCP mode.');
+  }
+  return url;
+}
 
 function safeReportPath(rawPath) {
   if (rawPath === undefined || rawPath === null) return null;
@@ -49,19 +97,70 @@ function safeReportPath(rawPath) {
     throw new Error('reportPath in MCP mode must end with .json, .txt, or .md.');
   }
   const resolved = path.resolve(rawPath);
-  const parentReal = fs.realpathSync(path.dirname(resolved));
-  fs.accessSync(parentReal, fs.constants.W_OK);
-  const allowedRoots = [fs.realpathSync(process.cwd()), fs.realpathSync(os.tmpdir())];
-  const inside = allowedRoots.some(root => {
-    const rel = path.relative(root, parentReal);
-    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
-  });
-  if (!inside) {
+  const roots = allowedMcpRoots();
+  if (!isInsideRoots(canonicalPath(path.dirname(resolved)), roots)) {
     throw new Error(
       'reportPath in MCP mode must be inside the current workspace or temp directory.'
     );
   }
-  return path.join(parentReal, path.basename(resolved));
+  const parentReal = fs.realpathSync(path.dirname(resolved));
+  fs.accessSync(parentReal, fs.constants.W_OK);
+  if (!isInsideRoots(parentReal, roots)) {
+    throw new Error(
+      'reportPath in MCP mode must be inside the current workspace or temp directory.'
+    );
+  }
+  const target = path.join(parentReal, path.basename(resolved));
+  if (fs.existsSync(target) && fs.lstatSync(target).isDirectory()) {
+    throw new Error('reportPath must be a file path, not a directory.');
+  }
+  return target;
+}
+
+function safeReadJsonPath(rawPath, label) {
+  if (rawPath === undefined || rawPath === null) return null;
+  if (typeof rawPath !== 'string' || !rawPath.trim())
+    throw new Error(`${label} must be a non-empty file path.`);
+  if (path.extname(rawPath).toLowerCase() !== '.json') {
+    throw new Error(`${label} in MCP mode must end with .json.`);
+  }
+  const resolved = path.resolve(rawPath);
+  const roots = allowedMcpRoots();
+  if (!isInsideRoots(canonicalPath(resolved), roots)) {
+    throw new Error(`${label} in MCP mode must be inside the current workspace or temp directory.`);
+  }
+  let realFile;
+  try {
+    realFile = fs.realpathSync(resolved);
+  } catch (error) {
+    throw new Error(`Cannot read ${label} (${rawPath}): ${error.message}`);
+  }
+  if (!isInsideRoots(realFile, roots)) {
+    throw new Error(`${label} in MCP mode must be inside the current workspace or temp directory.`);
+  }
+  return realFile;
+}
+
+function safeProfileDir(rawPath) {
+  if (rawPath === undefined || rawPath === null) return null;
+  if (typeof rawPath !== 'string' || !rawPath.trim())
+    throw new Error('profileDir must be a non-empty directory path.');
+  const roots = allowedMcpRoots();
+  const canonical = canonicalPath(rawPath);
+  if (!isInsideRoots(canonical, roots) || roots.includes(canonical)) {
+    throw new Error(
+      'profileDir in MCP mode must be a dedicated subdirectory inside the current workspace or temp directory.'
+    );
+  }
+  const normalized = canonical.replace(/\\/g, '/').toLowerCase();
+  if (
+    /\/(application support|appdata|\.config)\/.*(chrome|chromium|edge|brave|firefox|safari)/.test(
+      normalized
+    )
+  ) {
+    throw new Error('profileDir in MCP mode cannot point to a personal browser profile directory.');
+  }
+  return canonical;
 }
 
 const tools = [
@@ -331,7 +430,8 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
     const format = parseFormat(args.format, 'summary');
     const statuses = parseStatusArray(args.status);
     const ids = parseCheckIds(args.checks);
-    const loaded = validateReport(readJsonFile(args.reportPath, 'report'), 'report');
+    const reportFile = safeReadJsonPath(args.reportPath, 'reportPath');
+    const loaded = validateReport(readJsonFile(reportFile, 'report'), 'report');
     const filtered = filterReport(loaded, { statuses, checks: ids });
     if (format === 'json') return JSON.stringify(filtered, null, 2);
     if (format === 'summary') return formatSummary(filtered).trimEnd();
@@ -348,7 +448,10 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
     const statuses = parseStatusArray(args.status);
     const ids = parseCheckIds(args.checks);
     const loaded =
-      args.report ?? (args.reportPath ? readJsonFile(args.reportPath, 'report') : null);
+      args.report ??
+      (args.reportPath
+        ? readJsonFile(safeReadJsonPath(args.reportPath, 'reportPath'), 'report')
+        : null);
     if (!loaded) throw new Error('Provide reportPath or report.');
     const explained = explainReport(loaded, { statuses, checks: ids });
     if (format === 'json') return JSON.stringify(explained, null, 2);
@@ -359,9 +462,15 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
     const format = parseFormat(args.format, 'summary');
     const statuses = parseStatusArray(args.status);
     const before =
-      args.before ?? (args.beforePath ? readJsonFile(args.beforePath, 'baseline report') : null);
+      args.before ??
+      (args.beforePath
+        ? readJsonFile(safeReadJsonPath(args.beforePath, 'beforePath'), 'baseline report')
+        : null);
     const after =
-      args.after ?? (args.afterPath ? readJsonFile(args.afterPath, 'updated report') : null);
+      args.after ??
+      (args.afterPath
+        ? readJsonFile(safeReadJsonPath(args.afterPath, 'afterPath'), 'updated report')
+        : null);
     if (!before || !after) {
       throw new Error('Provide beforePath/before and afterPath/after.');
     }
@@ -374,9 +483,7 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
     const practice = Boolean(args.practice);
     if (!practice && (!args.url || typeof args.url !== 'string'))
       throw new Error('Provide url or set practice: true.');
-    const url = new URL(practice ? practiceURL : args.url);
-    if (!['http:', 'https:'].includes(url.protocol))
-      throw new Error('Use an HTTP or HTTPS page URL.');
+    const url = assertSafeMcpUrl(new URL(practice ? practiceURL : args.url));
     const state = String(args.state ?? 'Default state').trim();
     if (!state || state.length > 100)
       throw new Error('Specify a page state of 1 to 100 characters.');
@@ -392,11 +499,9 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
       throw new Error(prepareDisabledMessage);
     }
     const prepare = loadPrepare(args.prepare);
-    const storageState = loadStorageState(args.storageState);
-    const profileDir =
-      args.profileDir === undefined || args.profileDir === null
-        ? null
-        : path.resolve(args.profileDir);
+    const storagePath = safeReadJsonPath(args.storageState, 'storageState');
+    const storageState = loadStorageState(storagePath);
+    const profileDir = safeProfileDir(args.profileDir);
     const statuses = parseStatusArray(args.status);
     const format = parseFormat(args.format, 'json');
     const reportPath = safeReportPath(args.reportPath);
@@ -406,7 +511,7 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
       async (browser, extension) => {
         const context = browser.contexts()[0];
         const page = context.pages()[0] || (await context.newPage());
-        if (storageState) await applyStorageState(context, page, storageState);
+        if (storageState) await applyStorageState(context, page, storageState, url.origin);
         return await runTarget(browser, extension, page, {
           url,
           practice,
@@ -446,14 +551,16 @@ async function callTool(name, args = {}, { allowPrepare = false } = {}) {
     if (usesPrepare && !allowPrepare) throw new Error(prepareDisabledMessage);
     const targets = normalizeBatchTargets(
       { defaults: args.defaults || {}, targets: args.targets },
-      process.cwd()
+      process.cwd(),
+      { validateReportPath: safeReportPath }
     );
-    for (const spec of targets) {
-      if (spec.reportPath) spec.reportPath = safeReportPath(spec.reportPath);
-    }
-    const storageState = loadStorageState(args.storageState ?? args.defaults?.storageState);
-    const rawProfile = args.profileDir ?? args.defaults?.profileDir;
-    const profileDir = rawProfile ? path.resolve(rawProfile) : null;
+    for (const spec of targets) assertSafeMcpUrl(spec.url);
+    const storagePath = safeReadJsonPath(
+      args.storageState ?? args.defaults?.storageState,
+      'storageState'
+    );
+    const storageState = loadStorageState(storagePath);
+    const profileDir = safeProfileDir(args.profileDir ?? args.defaults?.profileDir);
     const { batch, rawTexts } = await runBatch({
       targets,
       storageState,
@@ -557,6 +664,14 @@ function startServer(options = {}) {
     const trimmed = line.trim();
     if (!trimmed) return;
     queue = queue.then(async () => {
+      if (Buffer.byteLength(trimmed, 'utf8') > maxMessageBytes) {
+        write({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32600, message: 'JSON-RPC message exceeds maximum allowed size.' }
+        });
+        return;
+      }
       let parsed;
       try {
         parsed = JSON.parse(trimmed);
@@ -582,6 +697,9 @@ function startServer(options = {}) {
 module.exports = {
   tools,
   safeReportPath,
+  safeReadJsonPath,
+  safeProfileDir,
+  assertSafeMcpUrl,
   handleMessage,
   startServer
 };

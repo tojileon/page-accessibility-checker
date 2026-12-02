@@ -18,10 +18,12 @@ const markup = `<!doctype html><html lang="en"><title>JSON Metadata</title>
     <button id="iconBtn" aria-label="Menu" data-testid="menu-btn" style="background:white;border:0">
       <svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" fill="#ccc"/></svg>
     </button>
-    <input id="email" type="email" value="alice@secret.test" class="field" data-testid="email-input">
+    <input id="email" type="email" value="alice@secret.test" data-initial-value="typed-secret" class="field" data-testid="email-input">
     <input id="pw" type="password" value="hunter2">
     <input id="submitBtn" type="submit" value="Send">
     <div id="editor" contenteditable="true" value="secret-attr" aria-valuetext="secret-vt" aria-valuenow="42" role="textbox">Typed secret text</div>
+    <a id="resetLink" href="https://user:pass@app.example/reset?token=supersecret#access_token=jwt123" data-csrf="csrf-val" hx-headers='{"X-Auth":"secret"}' data-testid="reset-link">Reset</a>
+    <a id="skipLink" href="#main">Skip to main</a>
     <img id="dataImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" alt="">
     <div id="host"></div>
     <div id="outerHost"></div>
@@ -268,7 +270,21 @@ async function run() {
               make(shadowBtn, 'button-name', 'fail', 'Name button.', 'Shadow save'),
               make(deepBtn, 'button-name', 'fail', 'Name button.', 'Deep'),
               make(frameBtn, 'button-name', 'fail', 'Name button.', 'Frame edit'),
-              make(frameShadowBtn, 'button-name', 'fail', 'Name button.', 'Frame shadow')
+              make(frameShadowBtn, 'button-name', 'fail', 'Name button.', 'Frame shadow'),
+              make(
+                document.getElementById('resetLink'),
+                'link-name',
+                'fail',
+                'Name link.',
+                'Reset link'
+              ),
+              make(
+                document.getElementById('skipLink'),
+                'link-name',
+                'review',
+                'Check link.',
+                'Skip link'
+              )
             ]
           }
         ]
@@ -288,8 +304,21 @@ async function run() {
     // Privacy sanitization
     const emailLoc = locFor(domAudit.firstRun, 'Email');
     assert.ok(!emailLoc.html.includes('alice@secret.test'), 'email value omitted');
+    assert.ok(!emailLoc.html.includes('typed-secret'), 'editable data-initial-value omitted');
     assert.ok(!emailLoc.html.includes('value='), 'email value attribute omitted');
     assert.match(emailLoc.html, /data-testid="email-input"/);
+
+    const resetLoc = locFor(domAudit.firstRun, 'Reset link');
+    assert.ok(!resetLoc.html.includes('supersecret'), 'URL query token redacted');
+    assert.ok(!resetLoc.html.includes('jwt123'), 'URL hash token redacted');
+    assert.ok(!resetLoc.html.includes('user:pass'), 'URL credentials redacted');
+    assert.ok(!resetLoc.html.includes('csrf-val'), 'data-csrf attribute omitted');
+    assert.ok(!resetLoc.html.includes('X-Auth'), 'hx-headers attribute omitted');
+    assert.match(resetLoc.html, /href="https:\/\/app\.example\/reset\?…"/);
+    assert.match(resetLoc.html, /data-testid="reset-link"/);
+
+    const skipLoc = locFor(domAudit.firstRun, 'Skip link');
+    assert.match(skipLoc.html, /href="#main"/, 'harmless same-page anchor fragment preserved');
 
     const pwLoc = locFor(domAudit.firstRun, 'Password');
     assert.ok(!pwLoc.html.includes('hunter2'), 'password value omitted');

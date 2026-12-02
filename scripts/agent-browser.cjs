@@ -117,33 +117,59 @@ function resolveProfileDir(profileDir) {
   if (resolved === path.parse(resolved).root || resolved === os.homedir())
     throw new Error('Use a dedicated subdirectory for --profile-dir, not root or home.');
   fs.mkdirSync(resolved, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') {
+    try {
+      fs.chmodSync(resolved, 0o700);
+    } catch {}
+  }
   return resolved;
 }
 
-// Apply a Playwright storageState object (cookies + per-origin localStorage) to an
-// existing CDP browser context and page before navigating.
-async function applyStorageState(context, page, storageState) {
-  if (!storageState) return;
+// Validate a Playwright storageState object (cookies + per-origin localStorage).
+function assertStorageState(storageState) {
   if (typeof storageState !== 'object' || Array.isArray(storageState))
     throw new Error('Invalid storage state: expected a Playwright storageState JSON object.');
   if (storageState.cookies !== undefined && !Array.isArray(storageState.cookies))
     throw new Error('Invalid storage state: cookies must be an array.');
   if (storageState.origins !== undefined && !Array.isArray(storageState.origins))
     throw new Error('Invalid storage state: origins must be an array.');
+}
+
+// Apply only the cookies from a Playwright storageState object to a browser context.
+async function applyStorageCookies(context, storageState) {
+  if (!storageState) return;
+  assertStorageState(storageState);
   if (storageState.cookies?.length) await context.addCookies(storageState.cookies);
-  if (storageState.origins?.length) {
-    await page.addInitScript(origins => {
-      for (const entry of origins) {
-        if (!entry || location.origin !== entry.origin) continue;
-        for (const item of entry.localStorage || []) {
-          try {
-            if (localStorage.getItem(item.name) === null)
-              localStorage.setItem(item.name, String(item.value));
-          } catch {}
-        }
+}
+
+// Apply localStorage entries from a storageState object, scoped to allowedOrigin when given,
+// so secrets for one origin are never serialized into init scripts for other origins.
+async function applyOriginStorage(page, storageState, allowedOrigin = null) {
+  if (!storageState) return;
+  assertStorageState(storageState);
+  const matching = (storageState.origins || []).filter(
+    entry => entry && (!allowedOrigin || entry.origin === allowedOrigin)
+  );
+  if (!matching.length) return;
+  await page.addInitScript(origins => {
+    for (const entry of origins) {
+      if (!entry || location.origin !== entry.origin) continue;
+      for (const item of entry.localStorage || []) {
+        try {
+          if (localStorage.getItem(item.name) === null)
+            localStorage.setItem(item.name, String(item.value));
+        } catch {}
       }
-    }, storageState.origins);
-  }
+    }
+  }, matching);
+}
+
+// Apply a Playwright storageState object (cookies + per-origin localStorage) to an
+// existing CDP browser context and page before navigating.
+async function applyStorageState(context, page, storageState, allowedOrigin = null) {
+  if (!storageState) return;
+  await applyStorageCookies(context, storageState);
+  await applyOriginStorage(page, storageState, allowedOrigin);
 }
 
 async function withBrowser(
@@ -335,6 +361,8 @@ module.exports = {
   toolbar,
   withBrowser,
   resolveProfileDir,
+  applyStorageCookies,
+  applyOriginStorage,
   applyStorageState,
   readDocumentReport,
   readDocumentResults,

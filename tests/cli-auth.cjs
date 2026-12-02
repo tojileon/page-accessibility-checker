@@ -146,8 +146,9 @@ async function run() {
     assert.equal(authedScan.summary.fail, 1);
     assert.equal(authedScan.findings[0].locations[0].selector, '#memberAction');
 
-    // 5. page-a11y login --profile-dir persists session across separate CLI scans.
+    // 5. page-a11y login --profile-dir persists session across separate CLI scans and enforces 0700.
     const profileDir = path.join(cwd, 'test-profile');
+    fs.mkdirSync(profileDir, { mode: 0o755 });
     await execute(
       process.execPath,
       [
@@ -163,6 +164,10 @@ async function run() {
       { cwd }
     );
     assert.ok(fs.existsSync(profileDir), 'persistent profile directory kept on disk');
+    if (process.platform !== 'win32') {
+      const dirMode = fs.statSync(profileDir).mode & 0o777;
+      assert.equal(dirMode, 0o700, 'pre-existing profile directory tightened to 0700');
+    }
 
     const profileScan = JSON.parse(
       (

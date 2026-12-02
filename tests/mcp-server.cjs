@@ -216,6 +216,68 @@ async function run() {
     assert.equal(outsidePath.result.isError, true);
     assert.match(outsidePath.result.content[0].text, /current workspace or temp directory/);
 
+    const outsideProfile = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: {
+        url: base + '/broken',
+        profileDir: path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome')
+      }
+    });
+    assert.equal(outsideProfile.result.isError, true);
+    assert.match(outsideProfile.result.content[0].text, /current workspace or temp directory/);
+
+    const rootProfile = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: { url: base + '/broken', profileDir: cwd }
+    });
+    assert.equal(rootProfile.result.isError, true);
+    assert.match(rootProfile.result.content[0].text, /dedicated subdirectory/);
+
+    const outsideStorage = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: {
+        url: base + '/broken',
+        storageState: path.join(os.homedir(), 'outside-auth.json')
+      }
+    });
+    assert.equal(outsideStorage.result.isError, true);
+    assert.match(outsideStorage.result.content[0].text, /current workspace or temp directory/);
+
+    const outsideRead = await client.request('tools/call', {
+      name: 'summarize_report',
+      arguments: { reportPath: path.join(os.homedir(), 'nonexistent-secret.json') }
+    });
+    assert.equal(outsideRead.result.isError, true);
+    assert.match(outsideRead.result.content[0].text, /current workspace or temp directory/);
+
+    const metadataUrl = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: { url: 'http://169.254.169.254/latest/meta-data/' }
+    });
+    assert.equal(metadataUrl.result.isError, true);
+    assert.match(metadataUrl.result.content[0].text, /metadata URLs are blocked/);
+
+    const batchMetadata = await client.request('tools/call', {
+      name: 'batch_scan',
+      arguments: { targets: [{ url: 'http://metadata.google.internal/computeMetadata/v1/' }] }
+    });
+    assert.equal(batchMetadata.result.isError, true);
+    assert.match(batchMetadata.result.content[0].text, /metadata URLs are blocked/);
+
+    const batchOutsideReport = await client.request('tools/call', {
+      name: 'batch_scan',
+      arguments: {
+        targets: [
+          {
+            url: base + '/broken',
+            reportPath: path.join(os.homedir(), 'outside-batch.json')
+          }
+        ]
+      }
+    });
+    assert.equal(batchOutsideReport.result.isError, true);
+    assert.match(batchOutsideReport.result.content[0].text, /current workspace or temp directory/);
+
     const badArgs = await client.request('tools/call', {
       name: 'scan_page',
       arguments: { url: 'ftp://example.com' }

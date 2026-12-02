@@ -185,21 +185,31 @@
     const docWidth = Math.round(document.documentElement.scrollWidth);
     const overflowPx = Math.max(0, docWidth - viewport);
     const offenders = [];
+    const maxElements = 5000;
+    let truncated = false;
     const root = document.body || document.documentElement;
     if (root) {
+      const overflowCache = new Map();
+      const clipsAncestor = el => {
+        for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+          let clips = overflowCache.get(a);
+          if (clips === undefined) {
+            const ox = getComputedStyle(a).overflowX;
+            clips = ox === 'hidden' || ox === 'clip' || ox === 'auto' || ox === 'scroll';
+            overflowCache.set(a, clips);
+          }
+          if (clips) return true;
+        }
+        return false;
+      };
       const all = root.querySelectorAll('*');
-      for (const el of all) {
+      if (all.length > maxElements) truncated = true;
+      const limit = Math.min(all.length, maxElements);
+      for (let i = 0; i < limit; i++) {
+        const el = all[i];
         if (el.closest('script,style,noscript,[data-wcag-audit-ui]') || !visible(el)) continue;
         // Skip elements clipped or scrolled inside an ancestor scrollport.
-        let clippedByAncestor = false;
-        for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
-          const ox = getComputedStyle(a).overflowX;
-          if (['hidden', 'clip', 'auto', 'scroll'].includes(ox)) {
-            clippedByAncestor = true;
-            break;
-          }
-        }
-        if (clippedByAncestor) continue;
+        if (clipsAncestor(el)) continue;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
         const rightOver = Math.round(r.right - viewport);
@@ -210,8 +220,14 @@
     }
     // Prefer leaf-most offenders (omit ancestors that merely wrap another offender).
     const offenderSet = new Set(offenders.map(o => o.el));
+    const hasOffendingDescendant = new Set();
+    for (const { el } of offenders) {
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+        if (offenderSet.has(a)) hasOffendingDescendant.add(a);
+      }
+    }
     const specific = offenders
-      .filter(({ el }) => ![...el.querySelectorAll('*')].some(child => offenderSet.has(child)))
+      .filter(({ el }) => !hasOffendingDescendant.has(el))
       .sort((a, b) => b.excess - a.excess)
       .slice(0, 12);
     const lines = [`Viewport width: ${viewport}px · Document scroll width: ${docWidth}px.`];
@@ -233,6 +249,7 @@
         );
       }
     }
+    if (truncated) lines.push(`Sampled the first ${maxElements} elements in this document.`);
     lines.push(
       'Test at 320 CSS px width (or 1280px at 400% zoom). Two-dimensional content such as data tables or maps may be exempt.'
     );

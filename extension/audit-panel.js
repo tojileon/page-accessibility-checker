@@ -345,8 +345,19 @@
       checks.length +
       ' automatic check' +
       (checks.length === 1 ? '' : 's');
+    const recentIds = new Set((state.selection || []).filter(id => checks.some(c => c.id === id)));
+    const hasEarlierChecks = recentIds.size > 0 && checks.some(c => !recentIds.has(c.id));
+    const recentChecks = checks.filter(c => recentIds.has(c.id));
+    const recentLabel =
+      recentChecks.length <= 2
+        ? recentChecks.map(c => c.label).join(', ')
+        : `${recentChecks.length} checks`;
     const restored = checks.filter(check => check.restored);
     const notices = [];
+    if (hasEarlierChecks)
+      notices.push(
+        `Showing the most recent run (${recentLabel}). Switch the check filter to All checks to view earlier checks kept in this state.`
+      );
     if (restored.length)
       notices.push(
         'Saved before the page reloaded: ' +
@@ -391,8 +402,9 @@
     const filters = root.querySelector('#statusFilters');
     const empty = root.querySelector('#empty');
     let activeStatus = 'all';
-    let activeCheck = 'all';
+    let activeCheck = hasEarlierChecks ? 'recent' : 'all';
     let searchTerm = '';
+    const statusChips = [];
 
     function searchBlob(group) {
       if (group.searchText !== undefined) return group.searchText;
@@ -410,16 +422,24 @@
       return group.searchText;
     }
 
+    function matchesCheck(group) {
+      if (activeCheck === 'all') return true;
+      if (activeCheck === 'recent') return Boolean(group.check && recentIds.has(group.check.id));
+      if (activeCheck === 'manual') return Boolean(group.manualResult);
+      return group.check?.id === activeCheck;
+    }
+
     function applyFilters() {
       const needle = searchTerm.trim().toLowerCase();
+      const inScope = groups.filter(matchesCheck);
+      for (const { value, name, chip } of statusChips) {
+        const count = inScope.filter(group => matchesStatus(value, group.finding.status)).length;
+        chip.textContent = name + ' ' + count;
+      }
       let visibleCount = 0;
       for (const group of groups) {
         const statusOk = matchesStatus(activeStatus, group.finding.status);
-        const checkOk =
-          activeCheck === 'all' ||
-          (activeCheck === 'manual'
-            ? Boolean(group.manualResult)
-            : group.check?.id === activeCheck);
+        const checkOk = matchesCheck(group);
         const searchOk = !needle || searchBlob(group).includes(needle);
         group.visible = statusOk && checkOk && searchOk;
         group.row.hidden = !group.visible;
@@ -441,9 +461,10 @@
       chip.dataset.status = value;
       chip.setAttribute('aria-pressed', String(value === 'all'));
       filters.append(chip);
+      statusChips.push({ value, name, chip });
     }
 
-    if (groups.length > 1) {
+    if (groups.length > 1 || hasEarlierChecks) {
       const filterRow = node('div');
       filterRow.className = 'panel-filters';
       const distinctChecks = new Map();
@@ -451,30 +472,35 @@
         if (group.manualResult) distinctChecks.set('manual', 'Manual checks');
         else if (group.check) distinctChecks.set(group.check.id, group.check.label);
       }
-      if (distinctChecks.size > 1) {
+      if (distinctChecks.size > 1 || hasEarlierChecks) {
         const select = node('select');
         select.id = 'checkFilter';
         select.setAttribute('aria-label', 'Filter findings by check');
+        if (hasEarlierChecks) select.add(new Option(`Most recent run (${recentLabel})`, 'recent'));
         select.add(new Option('All checks', 'all'));
         for (const [id, label] of distinctChecks) select.add(new Option(label, id));
+        select.value = activeCheck;
         select.onchange = () => {
           activeCheck = select.value;
           applyFilters();
         };
         filterRow.append(select);
       }
-      const search = node('input');
-      search.type = 'search';
-      search.id = 'findingSearch';
-      search.placeholder = 'Search findings…';
-      search.setAttribute('aria-label', 'Search findings');
-      search.oninput = () => {
-        searchTerm = search.value;
-        applyFilters();
-      };
-      filterRow.append(search);
-      filters.after(filterRow);
+      if (groups.length > 1) {
+        const search = node('input');
+        search.type = 'search';
+        search.id = 'findingSearch';
+        search.placeholder = 'Search findings…';
+        search.setAttribute('aria-label', 'Search findings');
+        search.oninput = () => {
+          searchTerm = search.value;
+          applyFilters();
+        };
+        filterRow.append(search);
+      }
+      if (filterRow.childElementCount) filters.after(filterRow);
     }
+    if (hasEarlierChecks) applyFilters();
 
     const tabOrderBtn = button('Show tab order', () => {
       if (tabOrderLayer) {

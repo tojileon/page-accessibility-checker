@@ -205,7 +205,45 @@ async function run() {
       'panel fits 320px at 200% font size with new controls open'
     );
 
-    // 8. Guided Reflow Horizontal Overflow tool detects wideOverflow at 320px and clears once fixed.
+    // 8. Subset rerun (Scan contrast after an earlier broader scan) auto-focuses Most recent run
+    // so earlier ARIA/button findings are hidden until switched to All checks.
+    await page.evaluate(() => {
+      globalThis.wcagAudit.begin(['text', 'graphic'], 'Enhancements', 'AA', false);
+      globalThis.pageContrast = {
+        ...globalThis.pageContrast,
+        scanInput: {
+          options: { mode: 'scan', level: 'AA', reuse: false, auditChecks: ['text', 'graphic'] }
+        }
+      };
+    });
+    await page.evaluate(source);
+    await page.evaluate(() => {
+      globalThis.wcagAudit.finish(['text', 'graphic'], 'Enhancements');
+    });
+    await panel
+      .getByText(/Showing the most recent run \(Text contrast, Icon and control contrast\)/)
+      .waitFor();
+    const subsetFilter = panel.getByLabel('Filter findings by check');
+    assert.equal(await subsetFilter.inputValue(), 'recent');
+    assert.equal(
+      await panel
+        .locator('.finding:visible')
+        .filter({ hasText: 'Buttons must have discernible text' })
+        .count(),
+      0,
+      'earlier button/ARIA findings are hidden during contrast-only rerun'
+    );
+    await subsetFilter.selectOption('all');
+    assert.equal(
+      await panel
+        .locator('.finding:visible')
+        .filter({ hasText: 'Buttons must have discernible text' })
+        .count(),
+      1,
+      'switching to All checks restores earlier findings'
+    );
+
+    // 9. Guided Reflow Horizontal Overflow tool detects wideOverflow at 320px and clears once fixed.
     await panel.getByRole('button', { name: 'Close accessibility results' }).click();
     const overflowMsg = await page.evaluate(() => globalThis.wcagAudit.manualTool('reflow'));
     assert.match(overflowMsg, /Viewport width: 320px/);

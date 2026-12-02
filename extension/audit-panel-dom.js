@@ -292,10 +292,11 @@
       ['button', 'submit', 'reset'].includes((element.getAttribute('type') || '').toLowerCase());
     const omitValue =
       !isButtonInput && (element.matches(valueControls) || Boolean(element.isContentEditable));
+    const sensitiveAttrs = new Set(['value', 'aria-valuetext', 'aria-valuenow']);
     let out = '<' + tag;
     for (const attr of element.attributes) {
       const name = attr.name;
-      if (omitValue && name.toLowerCase() === 'value') continue;
+      if (omitValue && sensitiveAttrs.has(name.toLowerCase())) continue;
       let val = String(attr.value).replace(/\s+/g, ' ').trim();
       if (/^data:/i.test(val) && val.length > 32) val = val.slice(0, 24) + '…';
       else if (val.length > 80) val = val.slice(0, 77) + '…';

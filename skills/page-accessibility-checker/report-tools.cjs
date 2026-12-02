@@ -269,23 +269,54 @@ function diffReports(before, after, { statuses = [] } = {}) {
     if (!beforeMap.has(key)) added.push(next);
   }
 
+  // Diff recorded manual verdicts when present in either report.
+  const manualKey = m => `${m.label || ''}|${m.criterion || ''}`;
+  const beforeManual = new Map((before.manual || []).map(m => [manualKey(m), m]));
+  const afterManual = new Map((after.manual || []).map(m => [manualKey(m), m]));
+  const manualChanged = [];
+  for (const key of new Set([...beforeManual.keys(), ...afterManual.keys()])) {
+    const prev = beforeManual.get(key);
+    const next = afterManual.get(key);
+    const beforeStatus = prev?.status || 'untested';
+    const afterStatus = next?.status || 'untested';
+    if (beforeStatus !== afterStatus) {
+      manualChanged.push({
+        label: next?.label || prev?.label || '',
+        criterion: next?.criterion || prev?.criterion || '',
+        beforeStatus,
+        afterStatus,
+        note: next?.note || prev?.note
+      });
+    }
+  }
+  const manualFixedFail = manualChanged.filter(
+    m => m.beforeStatus === 'fail' && m.afterStatus !== 'fail'
+  ).length;
+  const manualNewFail = manualChanged.filter(
+    m => m.beforeStatus !== 'fail' && m.afterStatus === 'fail'
+  ).length;
+  const manualRemainingFail = [...afterManual.values()].filter(m => m.status === 'fail').length;
+
   const fixedFail =
     fixed.filter(item => item.status === 'fail').length +
-    changed.filter(item => item.beforeStatus === 'fail' && item.afterStatus !== 'fail').length;
+    changed.filter(item => item.beforeStatus === 'fail' && item.afterStatus !== 'fail').length +
+    manualFixedFail;
   const fixedReview =
     fixed.filter(item => item.status === 'review').length +
     changed.filter(item => item.beforeStatus === 'review' && item.afterStatus === 'untested')
       .length;
   const newFail =
     added.filter(item => item.status === 'fail').length +
-    changed.filter(item => item.beforeStatus !== 'fail' && item.afterStatus === 'fail').length;
+    changed.filter(item => item.beforeStatus !== 'fail' && item.afterStatus === 'fail').length +
+    manualNewFail;
   const newReview =
     added.filter(item => item.status === 'review').length +
     changed.filter(item => item.beforeStatus === 'untested' && item.afterStatus === 'review')
       .length;
   const unchangedFail = unchanged.filter(item => item.status === 'fail').length;
   const unchangedReview = unchanged.filter(item => item.status === 'review').length;
-  const remainingFail = [...afterMap.values()].filter(item => item.status === 'fail').length;
+  const remainingFail =
+    [...afterMap.values()].filter(item => item.status === 'fail').length + manualRemainingFail;
   const remainingReview = [...afterMap.values()].filter(item => item.status === 'review').length;
 
   const statusSet = statuses.length ? new Set(statuses) : null;
@@ -327,7 +358,8 @@ function diffReports(before, after, { statuses = [] } = {}) {
     fixed: fixed.filter(keepItem),
     new: added.filter(keepItem),
     changed: changed.filter(keepChange),
-    unchanged: unchanged.filter(keepItem)
+    unchanged: unchanged.filter(keepItem),
+    ...(manualChanged.length ? { manualChanged: manualChanged.filter(keepChange) } : {})
   };
 }
 
@@ -394,7 +426,21 @@ function formatDiff(diff, compact = false) {
     }
   }
 
-  if (!diff.new.length && !diff.changed.length && !diff.fixed.length) {
+  if (diff.manualChanged?.length) {
+    lines.push('', `MANUAL CHANGES (${diff.manualChanged.length})`);
+    for (const m of diff.manualChanged) {
+      lines.push(
+        `- [${m.beforeStatus} -> ${m.afterStatus}] ${m.label}${m.criterion ? ` (${m.criterion})` : ''}${m.note ? ` — ${m.note}` : ''}`
+      );
+    }
+  }
+
+  if (
+    !diff.new.length &&
+    !diff.changed.length &&
+    !diff.fixed.length &&
+    !diff.manualChanged?.length
+  ) {
     lines.push('', 'No changes detected in compared checks.');
   }
   return lines.join('\n') + '\n';
@@ -489,6 +535,7 @@ function formatBatch(batch, format = 'summary', rawTexts = []) {
 
 module.exports = {
   validStatuses,
+  locationTarget,
   parseList,
   parseViewport,
   parseHeaders,

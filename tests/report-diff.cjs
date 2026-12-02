@@ -328,7 +328,44 @@ async function run() {
       error => error.code === 2
     );
 
-    // 4. Error validation (exit code 1).
+    // 4. Manual verdict diffing reflects fixed and regressed manual failures.
+    const manualBefore = makeReport({ checks: ['title'], findings: [] });
+    manualBefore.manual = [
+      { label: 'Keyboard trap', criterion: '2.1.2 A', status: 'fail', note: 'Stuck in modal' },
+      { label: 'Reflow', criterion: '1.4.10 AA', status: 'pass' }
+    ];
+    const manualAfter = makeReport({ checks: ['title'], findings: [] });
+    manualAfter.manual = [
+      { label: 'Keyboard trap', criterion: '2.1.2 A', status: 'pass' },
+      {
+        label: 'Reflow',
+        criterion: '1.4.10 AA',
+        status: 'fail',
+        note: 'Horizontal scroll at 320px'
+      }
+    ];
+    const mbPath = path.join(cwd, 'manual-before.json');
+    const maPath = path.join(cwd, 'manual-after.json');
+    fs.writeFileSync(mbPath, JSON.stringify(manualBefore));
+    fs.writeFileSync(maPath, JSON.stringify(manualAfter));
+    await assert.rejects(
+      execute(
+        process.execPath,
+        [cli, 'diff', mbPath, maPath, '--format', 'json', '--fail-on', 'regression'],
+        { cwd }
+      ),
+      error => {
+        assert.equal(error.code, 2);
+        const diff = JSON.parse(error.stdout);
+        assert.equal(diff.summary.fixedFail, 1);
+        assert.equal(diff.summary.newFail, 1);
+        assert.equal(diff.summary.remainingFail, 1);
+        assert.equal(diff.manualChanged.length, 2);
+        return true;
+      }
+    );
+
+    // 5. Error validation (exit code 1).
     const badFile = path.join(cwd, 'bad.json');
     fs.writeFileSync(badFile, '{"schema":"other@1"}');
     await assert.rejects(

@@ -263,21 +263,15 @@ async function scanDocument(
     `globalThis.contrastSettings?.level === ${JSON.stringify(standard)} && globalThis.contrastSettings?.reuse === ${JSON.stringify(reuse)}`,
     'contrast settings'
   );
-  await popup.evaluate(`(() => {
-    const field = document.getElementById('pageState');
-    field.value = ${JSON.stringify(state)};
-    field.dispatchEvent(new Event('change', {bubbles:true}));
-  })()`);
-  await popup.click('automaticTab');
   const contrastPair = ids.length === 2 && ids.includes('text') && ids.includes('graphic');
-  if (standard === 'AAA' && contrastPair) {
-    await popup.evaluate(`(() => {
-      const btn = document.getElementById('scan');
-      const section = btn.closest('details');
-      if (section) section.open = true;
-      btn.click();
+  if (standard === 'AAA' && !contrastPair) {
+    await popup.evaluate(`(async () => {
+      await chrome.scripting.executeScript({
+        target: ${JSON.stringify(target)},
+        func: name => globalThis.wcagAudit.changeState(name),
+        args: [${JSON.stringify(state)}]
+      });
     })()`);
-  } else if (standard === 'AAA') {
     await popup.evaluate(`(() => {
       const runIds = ${JSON.stringify(ids)}.length
         ? ${JSON.stringify(ids)}
@@ -294,18 +288,35 @@ async function scanDocument(
         })
         .then(result => {
           if (result?.ok) window.close();
-          else document.getElementById('auditStatus').textContent = result?.error || 'The scan did not finish.';
+          else
+            document.getElementById('auditStatus').textContent =
+              result?.error || 'The scan did not finish.';
         });
     })()`);
-  } else if (ids.length) {
-    await popup.click('chooseChecks');
-    // The popup remembers the last selection, so set each box rather than toggle it.
-    await popup.evaluate(`Array.from(document.querySelectorAll('#auditChoices input'))
-      .filter(input => input.checked !== ${JSON.stringify(ids)}.includes(input.value))
-      .forEach(input => input.click())`);
-    await popup.click('runSelected');
   } else {
-    await popup.click('scanAll');
+    await popup.evaluate(`(() => {
+      const field = document.getElementById('pageState');
+      field.value = ${JSON.stringify(state)};
+      field.dispatchEvent(new Event('change', {bubbles:true}));
+    })()`);
+    await popup.click('automaticTab');
+    if (standard === 'AAA' && contrastPair) {
+      await popup.evaluate(`(() => {
+        const btn = document.getElementById('scan');
+        const section = btn.closest('details');
+        if (section) section.open = true;
+        btn.click();
+      })()`);
+    } else if (ids.length) {
+      await popup.click('chooseChecks');
+      // The popup remembers the last selection, so set each box rather than toggle it.
+      await popup.evaluate(`Array.from(document.querySelectorAll('#auditChoices input'))
+        .filter(input => input.checked !== ${JSON.stringify(ids)}.includes(input.value))
+        .forEach(input => input.click())`);
+      await popup.click('runSelected');
+    } else {
+      await popup.click('scanAll');
+    }
   }
   await popup.closed(120000);
   const reader = await openToolbar();

@@ -65,3 +65,8 @@ Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibi
 - `explain_report` — generate a plain-language developer guide (`markdown` or `explain@1` JSON) with user impact, priority order, shared root-cause quick wins, exact fixes and retest commands.
 
 For pages requiring interactive SSO/2FA login, ask the user to run `page-a11y login <URL> --save-auth .a11y-auth.json` (or `--profile-dir <DIR>`) once, then pass `storageState` or `profileDir` to `scan_page` / `batch_scan`.
+
+## 6. Security Defaults
+
+- `prepare` hooks (`require()` of local `.cjs` files) are **disabled by default** in MCP mode to guard against prompt injection from untrusted pages. Only pass `"args": ["<CLI_PATH>", "mcp", "--allow-prepare"]` if you trust every page the server scans.
+- `reportPath` writes in MCP mode are restricted to `.json`, `.txt`, and `.md` files inside the current workspace or OS temp directory.

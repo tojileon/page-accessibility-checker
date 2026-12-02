@@ -21,7 +21,7 @@ const markup = `<!doctype html><html lang="en"><title>JSON Metadata</title>
     <input id="email" type="email" value="alice@secret.test" class="field" data-testid="email-input">
     <input id="pw" type="password" value="hunter2">
     <input id="submitBtn" type="submit" value="Send">
-    <div id="editor" contenteditable="true" value="secret-attr" role="textbox">Typed secret text</div>
+    <div id="editor" contenteditable="true" value="secret-attr" aria-valuetext="secret-vt" aria-valuenow="42" role="textbox">Typed secret text</div>
     <img id="dataImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" alt="">
     <div id="host"></div>
     <div id="outerHost"></div>
@@ -303,6 +303,8 @@ async function run() {
     assert.equal(editorLoc.role, 'textbox');
     assert.ok(!editorLoc.html.includes('Typed secret text'), 'contenteditable text omitted');
     assert.ok(!editorLoc.html.includes('secret-attr'), 'contenteditable value attr omitted');
+    assert.ok(!editorLoc.html.includes('secret-vt'), 'editable aria-valuetext omitted');
+    assert.ok(!editorLoc.html.includes('aria-valuenow'), 'editable aria-valuenow omitted');
 
     const imgLoc = locFor(domAudit.firstRun, 'Data image');
     assert.match(imgLoc.html, /src="data:image\/png;base64,iV…"/);

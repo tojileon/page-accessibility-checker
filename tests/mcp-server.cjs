@@ -193,7 +193,29 @@ async function run() {
     assert.equal(diff.summary.newFail, 0);
     assert.equal(diff.summary.remainingFail, 0);
 
-    // 8. Error handling: bad args return isError: true; unknown tool/method return JSON-RPC errors.
+    // 8. Security & error handling: prepare blocked by default, unsafe reportPath rejected,
+    // bad args return isError: true; unknown tool/method return JSON-RPC errors.
+    const blockedPrepare = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: { url: base + '/broken', prepare: './anything.cjs' }
+    });
+    assert.equal(blockedPrepare.result.isError, true);
+    assert.match(blockedPrepare.result.content[0].text, /--allow-prepare/);
+
+    const badExtPath = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: { url: base + '/broken', reportPath: path.join(cwd, 'evil.cjs') }
+    });
+    assert.equal(badExtPath.result.isError, true);
+    assert.match(badExtPath.result.content[0].text, /\.json, \.txt, or \.md/);
+
+    const outsidePath = await client.request('tools/call', {
+      name: 'scan_page',
+      arguments: { url: base + '/broken', reportPath: path.join(os.homedir(), 'outside.json') }
+    });
+    assert.equal(outsidePath.result.isError, true);
+    assert.match(outsidePath.result.content[0].text, /current workspace or temp directory/);
+
     const badArgs = await client.request('tools/call', {
       name: 'scan_page',
       arguments: { url: 'ftp://example.com' }

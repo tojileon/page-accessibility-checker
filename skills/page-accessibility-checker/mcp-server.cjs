@@ -3,6 +3,7 @@
 
 // Local stdio MCP server (JSON-RPC 2.0, newline-delimited JSON) for Page Accessibility Checker.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 const { version } = require('../../package.json');
@@ -24,17 +25,44 @@ const {
   scanChecks,
   themeWorkflow,
   practiceURL,
-  defaultViewport,
   readJsonFile,
   parseCheckIds,
   loadPrepare,
   loadStorageState,
   normalizeBatchTargets,
   runTarget,
+  runBatch,
   save
 } = require('./page-a11y.cjs');
 
 const supportedVersions = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const allowedReportExts = new Set(['.json', '.txt', '.md']);
+const prepareDisabledMessage =
+  'prepare hooks are disabled in MCP mode by default for safety. Start the server with "page-a11y mcp --allow-prepare" only if you trust all scanned pages.';
+
+function safeReportPath(rawPath) {
+  if (rawPath === undefined || rawPath === null) return null;
+  if (typeof rawPath !== 'string' || !rawPath.trim())
+    throw new Error('reportPath must be a non-empty file path.');
+  const ext = path.extname(rawPath).toLowerCase();
+  if (!allowedReportExts.has(ext)) {
+    throw new Error('reportPath in MCP mode must end with .json, .txt, or .md.');
+  }
+  const resolved = path.resolve(rawPath);
+  const parentReal = fs.realpathSync(path.dirname(resolved));
+  fs.accessSync(parentReal, fs.constants.W_OK);
+  const allowedRoots = [fs.realpathSync(process.cwd()), fs.realpathSync(os.tmpdir())];
+  const inside = allowedRoots.some(root => {
+    const rel = path.relative(root, parentReal);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  });
+  if (!inside) {
+    throw new Error(
+      'reportPath in MCP mode must be inside the current workspace or temp directory.'
+    );
+  }
+  return path.join(parentReal, path.basename(resolved));
+}
 
 const tools = [
   {
@@ -285,7 +313,7 @@ function parseFormat(raw, fallback) {
   return format;
 }
 
-async function callTool(name, args = {}) {
+async function callTool(name, args = {}, { allowPrepare = false } = {}) {
   if (name === 'list_checks') {
     return JSON.stringify(
       {
@@ -360,6 +388,9 @@ async function callTool(name, args = {}) {
     if (waitFor !== null && (typeof waitFor !== 'string' || !waitFor.trim()))
       throw new Error('waitFor must be a non-empty selector string.');
     const headers = parseHeaders(args.headers);
+    if (args.prepare !== undefined && args.prepare !== null && !allowPrepare) {
+      throw new Error(prepareDisabledMessage);
+    }
     const prepare = loadPrepare(args.prepare);
     const storageState = loadStorageState(args.storageState);
     const profileDir =
@@ -368,8 +399,7 @@ async function callTool(name, args = {}) {
         : path.resolve(args.profileDir);
     const statuses = parseStatusArray(args.status);
     const format = parseFormat(args.format, 'json');
-    const reportPath = args.reportPath ? path.resolve(args.reportPath) : null;
-    if (reportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
+    const reportPath = safeReportPath(args.reportPath);
 
     const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
     const outcome = await withBrowser(
@@ -409,83 +439,29 @@ async function callTool(name, args = {}) {
   if (name === 'batch_scan') {
     const format = parseFormat(args.format, 'json');
     const statuses = parseStatusArray(args.status);
-    const reportPath = args.reportPath ? path.resolve(args.reportPath) : null;
-    if (reportPath) fs.accessSync(path.dirname(reportPath), fs.constants.W_OK);
+    const reportPath = safeReportPath(args.reportPath);
+    const usesPrepare =
+      Boolean(args.defaults?.prepare) ||
+      (Array.isArray(args.targets) && args.targets.some(t => Boolean(t?.prepare)));
+    if (usesPrepare && !allowPrepare) throw new Error(prepareDisabledMessage);
     const targets = normalizeBatchTargets(
       { defaults: args.defaults || {}, targets: args.targets },
       process.cwd()
     );
+    for (const spec of targets) {
+      if (spec.reportPath) spec.reportPath = safeReportPath(spec.reportPath);
+    }
     const storageState = loadStorageState(args.storageState ?? args.defaults?.storageState);
     const rawProfile = args.profileDir ?? args.defaults?.profileDir;
     const profileDir = rawProfile ? path.resolve(rawProfile) : null;
-    const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
-    const rawTexts = [];
-    const unfilteredSummaries = [];
-    const results = await withBrowser(
-      async (browser, extension) => {
-        const context = browser.contexts()[0];
-        const page = context.pages()[0] || (await context.newPage());
-        if (storageState) await applyStorageState(context, page, storageState);
-        const items = [];
-        for (let i = 0; i < targets.length; i++) {
-          const spec = targets[i];
-          if (i > 0) await page.goto('about:blank');
-          const viewportLabel =
-            (spec.viewport || defaultViewport).label ||
-            `${defaultViewport.width}x${defaultViewport.height}`;
-          try {
-            const outcome = await runTarget(browser, extension, page, spec, { reset: i > 0 });
-            const filtered = filterReport(outcome.results, { statuses });
-            rawTexts.push(statuses.length ? formatFilteredText(filtered) : outcome.text);
-            unfilteredSummaries.push(outcome.results.summary);
-            if (spec.reportPath) {
-              const targetContent = spec.reportPath.endsWith('.json')
-                ? JSON.stringify(outcome.results, null, 2) + '\n'
-                : outcome.text;
-              save(spec.reportPath, targetContent, 'silent');
-            }
-            items.push({
-              index: i,
-              url: outcome.results.url,
-              pageState: spec.state,
-              viewport: viewportLabel,
-              standard: spec.standard,
-              reuse: spec.reuse,
-              report: filtered
-            });
-          } catch (error) {
-            rawTexts.push('');
-            unfilteredSummaries.push(null);
-            items.push({
-              index: i,
-              url: spec.url.href,
-              pageState: spec.state,
-              viewport: viewportLabel,
-              standard: spec.standard,
-              reuse: spec.reuse,
-              error: error.message
-            });
-          }
-        }
-        return items;
-      },
-      undefined,
-      { profileDir }
-    );
-    const summary = {
-      targets: results.length,
-      failedTargets: unfilteredSummaries.filter(s => s?.fail > 0).length,
-      errors: results.filter(r => Boolean(r.error)).length,
-      fail: unfilteredSummaries.reduce((sum, s) => sum + (s?.fail || 0), 0),
-      review: unfilteredSummaries.reduce((sum, s) => sum + (s?.review || 0), 0),
-      untested: unfilteredSummaries.reduce((sum, s) => sum + (s?.untested || 0), 0)
-    };
-    const batch = {
-      schema: 'page-accessibility-checker/batch@1',
-      ...(statuses.length ? { filter: { status: statuses } } : {}),
-      summary,
-      results
-    };
+    const { batch, rawTexts } = await runBatch({
+      targets,
+      storageState,
+      profileDir,
+      statuses,
+      format,
+      saveMode: 'silent'
+    });
     const output =
       format === 'json'
         ? JSON.stringify(batch, null, 2)
@@ -497,7 +473,7 @@ async function callTool(name, args = {}) {
   throw Object.assign(new Error(`Unknown tool: ${name}`), { jsonRpcCode: -32602 });
 }
 
-async function handleMessage(message) {
+async function handleMessage(message, options = {}) {
   if (!message || typeof message !== 'object' || message.jsonrpc !== '2.0') {
     return {
       jsonrpc: '2.0',
@@ -544,7 +520,7 @@ async function handleMessage(message) {
       };
     }
     try {
-      const text = await callTool(toolName, toolArgs);
+      const text = await callTool(toolName, toolArgs, options);
       return {
         jsonrpc: '2.0',
         id,
@@ -571,7 +547,7 @@ async function handleMessage(message) {
   };
 }
 
-function startServer() {
+function startServer(options = {}) {
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
   let queue = Promise.resolve();
   const write = response => {
@@ -592,7 +568,7 @@ function startServer() {
         });
         return;
       }
-      const response = await handleMessage(parsed);
+      const response = await handleMessage(parsed, options);
       write(response);
     });
   });
@@ -605,12 +581,14 @@ function startServer() {
 
 module.exports = {
   tools,
+  safeReportPath,
   handleMessage,
   startServer
 };
 
 if (require.main === module) {
-  startServer().catch(error => {
+  const allowPrepare = process.argv.includes('--allow-prepare');
+  startServer({ allowPrepare }).catch(error => {
     console.error(error.message);
     process.exitCode = 1;
   });

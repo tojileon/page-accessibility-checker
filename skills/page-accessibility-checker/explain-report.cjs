@@ -1,6 +1,6 @@
 'use strict';
 
-const { validateReport, filterReport } = require('./report-tools.cjs');
+const { locationTarget, validateReport, filterReport } = require('./report-tools.cjs');
 
 const checkMeta = {
   text: {
@@ -133,14 +133,8 @@ function shellQuote(value) {
   return "'" + text.replace(/'/g, "'\\''") + "'";
 }
 
-function locationTarget(loc) {
-  if (loc.selector) return loc.selector;
-  if (loc.framePath && loc.frameSelector)
-    return `${loc.framePath.join(' >> ')} >> ${loc.frameSelector}`;
-  if (loc.framePath && loc.shadowPath)
-    return `${loc.framePath.join(' >> ')} >> ${loc.shadowPath.join(' >>> ')}`;
-  if (loc.shadowPath) return loc.shadowPath.join(' >>> ');
-  return loc.label || '';
+function isAAAFinding(finding) {
+  return finding.contrast?.level === 'AAA' || /\b1\.4\.6\b/.test(finding.criterion || '');
 }
 
 function buildWhy(finding, meta) {
@@ -190,12 +184,13 @@ function buildWhatToChange(finding) {
   return 'Inspect this area manually in the browser.';
 }
 
-function recheckCommand(report, checkIds) {
+function recheckCommand(report, checkIds, aaa = false) {
   const url = report.url || 'http://localhost:3000';
   const state = report.pageState && report.pageState !== 'Default state' ? report.pageState : null;
   const parts = ['page-a11y', 'scan', shellQuote(url)];
   if (state) parts.push('--state', shellQuote(state));
   if (checkIds.length) parts.push('--checks', checkIds.join(','));
+  if (aaa) parts.push('--standard', 'aaa');
   parts.push('--format', 'summary', '--fail-on', 'fail');
   return parts.join(' ');
 }
@@ -294,7 +289,7 @@ function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
         target: locationTarget(loc),
         html: loc.html
       })),
-      recheckCommand: recheckCommand(rawReport, [finding.check])
+      recheckCommand: recheckCommand(rawReport, [finding.check], isAAAFinding(finding))
     };
   });
 
@@ -309,7 +304,11 @@ function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
       note: m.note
     }));
 
-  const failingChecks = [...new Set(items.filter(i => i.status === 'fail').map(i => i.check))];
+  const failingItems = items.filter(i => i.status === 'fail');
+  const failingChecks = [...new Set(failingItems.map(i => i.check))];
+  const hasAAA =
+    failingItems.some(isAAAFinding) ||
+    (rawReport.checks || []).some(c => /\b1\.4\.6\b/.test(c.criterion || ''));
   const counts = {
     high: items.filter(i => i.priority === 'high').length,
     medium: items.filter(i => i.priority === 'medium').length,
@@ -332,7 +331,9 @@ function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
     items,
     manualFailures,
     notTested: rawReport.notTested || [],
-    recheckAllCommand: failingChecks.length ? recheckCommand(rawReport, failingChecks) : null
+    recheckAllCommand: failingChecks.length
+      ? recheckCommand(rawReport, failingChecks, hasAAA)
+      : null
   };
 }
 

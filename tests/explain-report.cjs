@@ -216,7 +216,30 @@ async function run() {
     assert.ok(json.patterns.some(p => p.type === 'shared-contrast-pair'));
     assert.ok(json.patterns.some(p => p.type === 'repeated-check' && p.check === 'text'));
 
-    // 3. Invalid flag check (exit code 1).
+    // 3. AAA report preserves --standard aaa in retest commands.
+    const aaaReport = {
+      ...sample,
+      findings: [
+        {
+          ...sample.findings[2],
+          criterion: '1.4.6 AAA',
+          contrast: { ...sample.findings[2].contrast, level: 'AAA', required: 7 }
+        }
+      ],
+      checks: [
+        { id: 'text', label: 'Text contrast', criterion: '1.4.6 AAA', run: 'complete', passed: 0 }
+      ]
+    };
+    const aaaPath = path.join(cwd, 'aaa.json');
+    fs.writeFileSync(aaaPath, JSON.stringify(aaaReport, null, 2));
+    const aaaExplain = JSON.parse(
+      (await execute(process.execPath, [cli, 'explain', aaaPath, '--format', 'json'], { cwd }))
+        .stdout
+    );
+    assert.match(aaaExplain.items[0].recheckCommand, /--standard aaa/);
+    assert.match(aaaExplain.recheckAllCommand, /--standard aaa/);
+
+    // 4. Invalid flag check (exit code 1).
     await assert.rejects(
       execute(process.execPath, [cli, 'explain', reportPath, '--format', 'xml'], { cwd }),
       error => error.code === 1 && /Use --format markdown or --format json/.test(error.stderr)

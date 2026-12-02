@@ -49,7 +49,7 @@ const usage = `Usage:
                               [--format markdown|json] [--report FILE]
   page-a11y diff BEFORE.json AFTER.json [--format text|json|summary] [--status fail,review,untested]
                                         [--fail-on regression|fail|review] [--report FILE]
-  page-a11y mcp
+  page-a11y mcp [--allow-prepare]
 
 Scans the prepared page in an isolated Chrome for Testing profile (or a dedicated
 --profile-dir). All checks listed by page-a11y checks run by default. ${themeWorkflow}
@@ -214,6 +214,91 @@ async function runTarget(browser, extension, page, spec, { reset = false } = {})
   }
 }
 
+async function runBatch({
+  targets,
+  storageState = null,
+  profileDir = null,
+  headed = false,
+  statuses = [],
+  format = 'summary',
+  saveMode = false
+}) {
+  const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
+  const rawTexts = [];
+  const unfilteredSummaries = [];
+  const results = await withBrowser(
+    async (browser, extension) => {
+      const context = browser.contexts()[0];
+      const page = context.pages()[0] || (await context.newPage());
+      if (storageState) await applyStorageState(context, page, storageState);
+      const items = [];
+      for (let i = 0; i < targets.length; i++) {
+        const spec = targets[i];
+        if (i > 0) await page.goto('about:blank');
+        const viewportLabel =
+          (spec.viewport || defaultViewport).label ||
+          `${defaultViewport.width}x${defaultViewport.height}`;
+        try {
+          const outcome = await runTarget(browser, extension, page, spec, { reset: i > 0 });
+          const filtered = filterReport(outcome.results, { statuses });
+          rawTexts.push(statuses.length ? formatFilteredText(filtered) : outcome.text);
+          unfilteredSummaries.push(outcome.results.summary);
+          if (spec.reportPath) {
+            // Always persist full unfiltered results@1 for .json so diff works reliably.
+            const targetContent = spec.reportPath.endsWith('.json')
+              ? JSON.stringify(outcome.results, null, 2) + '\n'
+              : format === 'summary'
+                ? formatSummary(filtered)
+                : statuses.length
+                  ? formatFilteredText(filtered)
+                  : outcome.text;
+            save(spec.reportPath, targetContent, saveMode);
+          }
+          items.push({
+            index: i,
+            url: outcome.results.url,
+            pageState: spec.state,
+            viewport: viewportLabel,
+            standard: spec.standard,
+            reuse: spec.reuse,
+            report: filtered
+          });
+        } catch (error) {
+          rawTexts.push('');
+          unfilteredSummaries.push(null);
+          items.push({
+            index: i,
+            url: spec.url.href,
+            pageState: spec.state,
+            viewport: viewportLabel,
+            standard: spec.standard,
+            reuse: spec.reuse,
+            error: error.message
+          });
+        }
+      }
+      return items;
+    },
+    undefined,
+    { headed, profileDir }
+  );
+  const summary = {
+    targets: results.length,
+    failedTargets: unfilteredSummaries.filter(s => s?.fail > 0).length,
+    errors: results.filter(r => Boolean(r.error)).length,
+    fail: unfilteredSummaries.reduce((sum, s) => sum + (s?.fail || 0), 0),
+    review: unfilteredSummaries.reduce((sum, s) => sum + (s?.review || 0), 0),
+    untested: unfilteredSummaries.reduce((sum, s) => sum + (s?.untested || 0), 0)
+  };
+  const batch = {
+    schema: 'page-accessibility-checker/batch@1',
+    ...(statuses.length ? { filter: { status: statuses } } : {}),
+    summary,
+    results
+  };
+  return { batch, rawTexts };
+}
+
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -237,6 +322,7 @@ async function main() {
       'save-auth': { type: 'string' },
       timeout: { type: 'string' },
       headless: { type: 'boolean' },
+      'allow-prepare': { type: 'boolean' },
       'fail-on': { type: 'string' }
     }
   });
@@ -249,10 +335,14 @@ async function main() {
     );
   }
   if (command === 'mcp') {
-    if (positionals.length !== 1 || Object.keys(values).length)
-      throw new Error('Use page-a11y mcp (communicates over stdio).');
-    return require('./mcp-server.cjs').startServer();
+    const allowedKeys = Object.keys(values).filter(k => k !== 'allow-prepare');
+    if (positionals.length !== 1 || allowedKeys.length)
+      throw new Error('Use page-a11y mcp [--allow-prepare] (communicates over stdio).');
+    return require('./mcp-server.cjs').startServer({
+      allowPrepare: Boolean(values['allow-prepare'])
+    });
   }
+  if (values['allow-prepare']) throw new Error('--allow-prepare applies only to mcp.');
   const hasLoginOnlyFlags =
     values['save-auth'] !== undefined || values.timeout !== undefined || Boolean(values.headless);
   const hasAuthFlags = values['storage-state'] !== undefined || values['profile-dir'] !== undefined;
@@ -510,78 +600,16 @@ async function main() {
         : config.storageState;
     const profileDir =
       values['profile-dir'] !== undefined ? path.resolve(values['profile-dir']) : config.profileDir;
-    const { withBrowser, applyStorageState } = require('../../scripts/agent-browser.cjs');
-    const rawTexts = [];
-    const unfilteredSummaries = [];
-    const results = await withBrowser(
-      async (browser, extension) => {
-        const context = browser.contexts()[0];
-        const page = context.pages()[0] || (await context.newPage());
-        if (storageState) await applyStorageState(context, page, storageState);
-        const items = [];
-        for (let i = 0; i < targets.length; i++) {
-          const spec = targets[i];
-          if (i > 0) await page.goto('about:blank');
-          const viewportLabel =
-            (spec.viewport || defaultViewport).label ||
-            `${defaultViewport.width}x${defaultViewport.height}`;
-          try {
-            const outcome = await runTarget(browser, extension, page, spec, { reset: i > 0 });
-            const filtered = filterReport(outcome.results, { statuses });
-            rawTexts.push(statuses.length ? formatFilteredText(filtered) : outcome.text);
-            unfilteredSummaries.push(outcome.results.summary);
-            if (spec.reportPath) {
-              const targetContent = spec.reportPath.endsWith('.json')
-                ? JSON.stringify(filtered, null, 2) + '\n'
-                : format === 'summary'
-                  ? formatSummary(filtered)
-                  : statuses.length
-                    ? formatFilteredText(filtered)
-                    : outcome.text;
-              save(spec.reportPath, targetContent, !destination);
-            }
-            items.push({
-              index: i,
-              url: outcome.results.url,
-              pageState: spec.state,
-              viewport: viewportLabel,
-              standard: spec.standard,
-              reuse: spec.reuse,
-              report: filtered
-            });
-          } catch (error) {
-            rawTexts.push('');
-            unfilteredSummaries.push(null);
-            items.push({
-              index: i,
-              url: spec.url.href,
-              pageState: spec.state,
-              viewport: viewportLabel,
-              standard: spec.standard,
-              reuse: spec.reuse,
-              error: error.message
-            });
-          }
-        }
-        return items;
-      },
-      undefined,
-      { headed: values.headed, profileDir }
-    );
-    const summary = {
-      targets: results.length,
-      failedTargets: unfilteredSummaries.filter(s => s?.fail > 0).length,
-      errors: results.filter(r => Boolean(r.error)).length,
-      fail: unfilteredSummaries.reduce((sum, s) => sum + (s?.fail || 0), 0),
-      review: unfilteredSummaries.reduce((sum, s) => sum + (s?.review || 0), 0),
-      untested: unfilteredSummaries.reduce((sum, s) => sum + (s?.untested || 0), 0)
-    };
-    const batch = {
-      schema: 'page-accessibility-checker/batch@1',
-      ...(statuses.length ? { filter: { status: statuses } } : {}),
-      summary,
-      results
-    };
+    const { batch, rawTexts } = await runBatch({
+      targets,
+      storageState,
+      profileDir,
+      headed: values.headed,
+      statuses,
+      format,
+      saveMode: !destination
+    });
+    const { summary } = batch;
     const output =
       format === 'json'
         ? JSON.stringify(batch, null, 2) + '\n'
@@ -742,6 +770,7 @@ module.exports = {
   loadStorageState,
   normalizeBatchTargets,
   runTarget,
+  runBatch,
   save
 };
 

@@ -6,6 +6,10 @@ Using an AI agent? Follow the [agent setup and first scan instructions](#use-wit
 
 ## Install in Chrome
 
+Install directly from the **[Chrome Web Store](https://chrome.google.com/webstore/detail/emfnapdaocfgjaneklnkoiacoocbdjdn)** (recommended).
+
+Or load the extension manually from a ZIP release:
+
 1. [Download Page Accessibility Checker 2.9.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.9.0/Page-Accessibility-Checker-2.9.0.zip).
 2. Extract the ZIP to a folder you can keep on your computer.
 3. Open `chrome://extensions` in Chrome and turn on **Developer mode**.

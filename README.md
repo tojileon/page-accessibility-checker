@@ -4,11 +4,19 @@ A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page
 
 Using an AI agent? Follow the [agent setup and first scan instructions](#use-with-an-ai-agent).
 
+## Install in Chrome
+
+1. [Download Page Accessibility Checker 2.8.1 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.8.1/Page-Accessibility-Checker-2.8.1.zip).
+2. Extract the ZIP to a folder you can keep on your computer.
+3. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+4. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. **Page Accessibility Checker** will appear in your extensions list.
+
+If you already cloned this repository, select its `extension` folder in step 4.
+
 ## Run your first scan in Chrome
 
-1. Open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked**. Choose the `extension` folder from this checkout or the folder extracted from the ZIP.
-2. Open the web page you want to inspect. Select the extension in Chrome's toolbar, then choose **Check this page** to run all 23 automatic checks.
-3. Select a numbered box to read the evidence beside the element. Page-level findings appear in the results list. Choose **Copy report** to share the findings with a developer.
+1. Open the web page you want to inspect. In Chrome's toolbar, open **Extensions** and select **Page Accessibility Checker**. Choose **Check this page** to run all 23 automatic checks.
+2. Select a numbered box to read the evidence beside the element. Page-level findings appear in the results list. Choose **Copy report** to share the findings with a developer.
 
 ## Read and retest findings
 

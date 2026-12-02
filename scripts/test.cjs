@@ -14,10 +14,25 @@ if (!vendoredAxe.equals(installedAxe)) {
 }
 
 const env = { ...process.env, CHROME_BIN: process.env.CHROME_BIN || chromium.executablePath() };
-const tests = fs
+const allTests = fs
   .readdirSync(path.join(root, 'tests'))
   .filter(name => name.endsWith('.cjs'))
   .sort();
+const args = process.argv.slice(2).filter(arg => arg !== '--');
+if (args.includes('--list') || args.includes('-l')) {
+  console.log(allTests.join('\n'));
+  process.exit(0);
+}
+const filters = args.map(arg => arg.toLowerCase());
+const tests = filters.length
+  ? allTests.filter(name => filters.some(filter => name.toLowerCase().includes(filter)))
+  : allTests;
+if (!tests.length) {
+  console.error(
+    'No tests matched: ' + args.join(', ') + '. Run npm test -- --list to see available tests.'
+  );
+  process.exit(1);
+}
 for (const test of tests) {
   console.log('\nRunning ' + test);
   const run = spawnSync(process.execPath, [path.join(root, 'tests', test)], {

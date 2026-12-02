@@ -7,8 +7,120 @@
   let host, root, panel, compact, notice, previousFocus, selectedButton;
   let savedState, rerun, selectionLabel, listeners;
   let openedURL, scrollArea, activeBadge;
+  const activePreviews = new Map();
 
-  let stopFrameFocus, pageBoxes, view;
+  function restorePreviewKey(key) {
+    const entries = activePreviews.get(key);
+    if (!entries) return;
+    for (const { el, prop, value, priority } of entries) {
+      if (!el?.isConnected) continue;
+      if (value) el.style.setProperty(prop, value, priority);
+      else el.style.removeProperty(prop);
+    }
+    activePreviews.delete(key);
+  }
+
+  function restoreAllPreviews() {
+    for (const key of [...activePreviews.keys()]) restorePreviewKey(key);
+  }
+
+  function togglePreview(key, elements, prop, color) {
+    if (activePreviews.has(key)) {
+      restorePreviewKey(key);
+      announce('Original page color restored.');
+      return false;
+    }
+    const saved = [];
+    for (const el of elements) {
+      if (!el?.isConnected) continue;
+      saved.push({
+        el,
+        prop,
+        value: el.style.getPropertyValue(prop),
+        priority: el.style.getPropertyPriority(prop)
+      });
+      el.style.setProperty(prop, color, 'important');
+    }
+    if (!saved.length) {
+      announce('Element is no longer visible on the page.');
+      return false;
+    }
+    activePreviews.set(key, saved);
+    announce(`Previewing ${color} on ${saved.length} location${saved.length === 1 ? '' : 's'}.`);
+    return true;
+  }
+
+  let stopFrameFocus, pageBoxes, view, tabOrderLayer, tabOrderFrame;
+
+  function fallbackTabOrder() {
+    const sel =
+      'a[href],area[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex],[contenteditable]:not([contenteditable=false])';
+    const items = [...document.querySelectorAll(sel)].filter(
+      el =>
+        !el.closest('[data-wcag-audit-ui],[inert]') &&
+        !el.matches(':disabled') &&
+        (el.tabIndex >= 0 || (el.isContentEditable && !el.hasAttribute('tabindex'))) &&
+        el.checkVisibility?.({ visibilityProperty: true })
+    );
+    return items
+      .map((el, i) => ({ el, i, order: el.tabIndex > 0 ? el.tabIndex : 0 }))
+      .sort((a, b) =>
+        a.order > 0 && b.order > 0
+          ? a.order - b.order || a.i - b.i
+          : a.order > 0
+            ? -1
+            : b.order > 0
+              ? 1
+              : a.i - b.i
+      )
+      .map(item => item.el);
+  }
+
+  function clearTabOrder() {
+    if (tabOrderFrame) cancelAnimationFrame(tabOrderFrame);
+    tabOrderFrame = 0;
+    tabOrderLayer?.remove();
+    tabOrderLayer = null;
+  }
+
+  function drawTabOrder() {
+    tabOrderFrame = 0;
+    if (!tabOrderLayer || !root) return;
+    const controls = (globalThis.wcagFocus?.tabOrder?.() || fallbackTabOrder()).slice(0, 150);
+    const points = [];
+    const pills = [];
+    controls.forEach((el, index) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+      const x = Math.max(12, Math.min(innerWidth - 12, r.left + 8));
+      const y = Math.max(12, Math.min(innerHeight - 12, r.top + 8));
+      points.push(`${Math.round(x)},${Math.round(y)}`);
+      const pill = node('span', String(index + 1));
+      pill.className = 'tab-order-pill';
+      pill.style.left = `${x}px`;
+      pill.style.top = `${y}px`;
+      pills.push(pill);
+    });
+    tabOrderLayer.replaceChildren();
+    if (points.length > 1) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      line.setAttribute('points', points.join(' '));
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', '#0066cc');
+      line.setAttribute('stroke-width', '2');
+      line.setAttribute('stroke-dasharray', '4 3');
+      line.setAttribute('opacity', '0.75');
+      svg.append(line);
+      tabOrderLayer.append(svg);
+    }
+    tabOrderLayer.append(...pills);
+  }
+
+  function queueTabOrder() {
+    if (tabOrderLayer && !tabOrderFrame) tabOrderFrame = requestAnimationFrame(drawTabOrder);
+  }
   // Page boxes read the panel's current elements and can select a badge.
   const pageBoxState = {
     get host() {
@@ -49,7 +161,8 @@
     showResults: (...args) => showResults(...args),
     announce: (...args) => announce(...args),
     closeBadgeCard: (...args) => closeBadgeCard(...args),
-    showLocation: (...args) => view.showLocation(...args)
+    showLocation: (...args) => view.showLocation(...args),
+    togglePreview: (...args) => togglePreview(...args)
   };
   const rows = globalThis.wcagUi.addFindingRows(panelState);
 
@@ -60,7 +173,28 @@
     .compact#localResult{right:auto;bottom:auto}
     .compact:not(#localResult) .local-head,.compact:not(#localResult) .local-evidence{display:none}
     .compact.from-box>.back,.compact:not(.from-box) .local-head button{display:none}
-    .compact button,aside button,aside select{max-width:100%}
+    .compact button,aside button,aside select,aside input[type=search]{max-width:100%}
+    .panel-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 9px}
+    .panel-filters select,.panel-filters input[type=search]{flex:1 1 120px;min-width:0;font:inherit;font-size:13px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;min-height:32px}
+    .panel-filters input[type=search]::placeholder{color:var(--muted)}
+    .contrast-tools{display:grid;gap:6px;margin:6px 0 8px;padding:8px;background:var(--sunken);border-radius:5px;font-size:13px}
+    .contrast-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    .swatch{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px;border:1px solid var(--border);flex:none;forced-color-adjust:none}
+    .swatch i{display:block;width:10px;height:10px;border-radius:2px;forced-color-adjust:none}
+    .contrast-tools button{font-size:12px;padding:3px 8px;min-height:28px}
+    .contrast-tools button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+    .tab-order-layer{position:fixed;inset:0;pointer-events:none;z-index:1}
+    .tab-order-layer svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    .tab-order-pill{position:absolute;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#0066cc;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;font:700 11px/18px system-ui;text-align:center;transform:translate(-50%,-50%);forced-color-adjust:none}
+    @media(forced-colors:active){.tab-order-pill{background:Highlight;color:HighlightText;border-color:Canvas}}
+    .tools button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+    #pageOutline{margin:0 0 12px;border-bottom:1px solid var(--divider)}
+    #pageOutline>summary{padding:8px 0;font-weight:600}
+    .outline-body{padding-bottom:10px;display:grid;gap:6px;font-size:13px}
+    .outline-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+    .outline-item button{width:100%;text-align:left;display:flex;align-items:baseline;gap:6px;font-size:13px;padding:4px 8px;min-height:30px}
+    .outline-tag{font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--sunken);color:var(--text);border:1px solid var(--frame);flex:none}
+    .outline-skip{font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--review-bg);color:var(--review);flex:none}
     #scopeCount{overflow-wrap:anywhere;margin:0 0 4px}.panel-head>div{min-width:0}
     .finding details,.unmarked details{min-width:0}.unmarked{border-bottom:1px solid var(--divider)}
     .finding label{display:grid;gap:3px;font-size:13px}.finding select{width:100%}
@@ -99,28 +233,29 @@
     return true;
   }
 
-  async function copy(state) {
+  async function copyContent(state, text, label, successMessage) {
     if (openedURL !== location.href) {
       announce('The page address changed. Scan the current page before copying its report.');
       return;
     }
-    const report = format(state);
     try {
-      await navigator.clipboard.writeText(report);
-      announce('Report copied.');
+      await navigator.clipboard.writeText(text);
+      announce(successMessage);
     } catch {
       if (!host || savedState !== state) return;
       // Clipboard access varies by embedding policy. Give a keyboard/screen-reader accessible fallback.
       let field = root.querySelector('#copy-text');
       if (!field) {
-        const label = node('label', 'Developer report');
+        const heading = node('label', label);
         field = node('textarea');
         field.id = 'copy-text';
         field.readOnly = true;
-        label.append(field);
-        scrollArea.prepend(label);
+        heading.append(field);
+        scrollArea.prepend(heading);
+      } else {
+        field.parentElement.firstChild.textContent = label;
       }
-      field.value = report;
+      field.value = text;
       field.focus();
       field.select();
       announce(
@@ -129,7 +264,22 @@
     }
   }
 
+  function copy(state) {
+    return copyContent(state, format(state), 'Developer report', 'Report copied.');
+  }
+
+  function copyJson(state) {
+    return copyContent(
+      state,
+      JSON.stringify(data(state), null, 2) + '\n',
+      'JSON report',
+      'JSON report copied.'
+    );
+  }
+
   function close(restoreFocus = true) {
+    restoreAllPreviews();
+    clearTabOrder();
     if (!host) return;
     view.hideMarker();
     pageBoxes?.stop();
@@ -240,30 +390,235 @@
     }
     const filters = root.querySelector('#statusFilters');
     const empty = root.querySelector('#empty');
+    let activeStatus = 'all';
+    let activeCheck = 'all';
+    let searchTerm = '';
+
+    function searchBlob(group) {
+      if (group.searchText !== undefined) return group.searchText;
+      const f = group.finding;
+      const parts = [
+        f.title,
+        f.rule,
+        f.criterion,
+        f.evidence,
+        group.check?.label,
+        group.check?.id,
+        ...(group.locations || []).flatMap(loc => [loc.label, loc.selector])
+      ];
+      group.searchText = parts.filter(Boolean).join(' ').toLowerCase();
+      return group.searchText;
+    }
+
+    function applyFilters() {
+      const needle = searchTerm.trim().toLowerCase();
+      let visibleCount = 0;
+      for (const group of groups) {
+        const statusOk = matchesStatus(activeStatus, group.finding.status);
+        const checkOk =
+          activeCheck === 'all' ||
+          (activeCheck === 'manual'
+            ? Boolean(group.manualResult)
+            : group.check?.id === activeCheck);
+        const searchOk = !needle || searchBlob(group).includes(needle);
+        group.visible = statusOk && checkOk && searchOk;
+        group.row.hidden = !group.visible;
+        if (group.visible) visibleCount++;
+      }
+      empty.hidden = visibleCount > 0;
+      pageBoxes.update(activeStatus);
+    }
+
     for (const [value, name] of Object.entries(filterOptions)) {
       const count = groups.filter(group => matchesStatus(value, group.finding.status)).length;
       if (value === 'exempt' && !count) continue;
       const chip = button(name + ' ' + count, () => {
+        activeStatus = value;
         for (const control of filters.children)
           control.setAttribute('aria-pressed', String(control === chip));
-        for (const group of groups) group.row.hidden = !matchesStatus(value, group.finding.status);
-        empty.hidden = count > 0;
-        pageBoxes.update(value);
+        applyFilters();
       });
       chip.dataset.status = value;
       chip.setAttribute('aria-pressed', String(value === 'all'));
       filters.append(chip);
     }
+
+    if (groups.length > 1) {
+      const filterRow = node('div');
+      filterRow.className = 'panel-filters';
+      const distinctChecks = new Map();
+      for (const group of groups) {
+        if (group.manualResult) distinctChecks.set('manual', 'Manual checks');
+        else if (group.check) distinctChecks.set(group.check.id, group.check.label);
+      }
+      if (distinctChecks.size > 1) {
+        const select = node('select');
+        select.id = 'checkFilter';
+        select.setAttribute('aria-label', 'Filter findings by check');
+        select.add(new Option('All checks', 'all'));
+        for (const [id, label] of distinctChecks) select.add(new Option(label, id));
+        select.onchange = () => {
+          activeCheck = select.value;
+          applyFilters();
+        };
+        filterRow.append(select);
+      }
+      const search = node('input');
+      search.type = 'search';
+      search.id = 'findingSearch';
+      search.placeholder = 'Search findings…';
+      search.setAttribute('aria-label', 'Search findings');
+      search.oninput = () => {
+        searchTerm = search.value;
+        applyFilters();
+      };
+      filterRow.append(search);
+      filters.after(filterRow);
+    }
+
+    const tabOrderBtn = button('Show tab order', () => {
+      if (tabOrderLayer) {
+        clearTabOrder();
+        tabOrderBtn.textContent = 'Show tab order';
+        announce('Tab order overlay hidden.');
+      } else {
+        tabOrderLayer = node('div');
+        tabOrderLayer.className = 'tab-order-layer';
+        tabOrderLayer.setAttribute('aria-hidden', 'true');
+        root.append(tabOrderLayer);
+        drawTabOrder();
+        tabOrderBtn.textContent = 'Hide tab order';
+        announce('Tab order overlay shown.');
+      }
+    });
+    tabOrderBtn.id = 'toggleTabOrder';
+    root.querySelector('.tools')?.append(tabOrderBtn);
     empty.hidden = groups.length > 0;
     const settings = root.querySelector('#settings');
     for (const line of scanLines(state)) settings.append(node('div', line));
     settings.append(node('strong', 'Manual checks'));
     if (!manual.length) settings.append(node('div', 'Not tested'));
     for (const result of manual) settings.append(node('div', manualLine(result)));
+
+    const outlineDetails = node('details');
+    outlineDetails.id = 'pageOutline';
+    outlineDetails.append(node('summary', 'Page outline (headings and landmarks)'));
+    const outlineBody = node('div');
+    outlineBody.className = 'outline-body';
+    outlineDetails.append(outlineBody);
+    outlineDetails.addEventListener('toggle', () => {
+      if (!outlineDetails.open || outlineBody.childElementCount) return;
+      const { authoredText } = globalThis.wcagUi.dom;
+      const jumpTo = (el, text) => {
+        if (!el?.isConnected) {
+          announce('This element is no longer on the page.');
+          return;
+        }
+        el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+        announce(`Scrolled to ${text}.`);
+      };
+      const headingEls = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')].filter(
+        el =>
+          !el.closest('[data-wcag-audit-ui]') && el.checkVisibility?.({ visibilityProperty: true })
+      );
+      outlineBody.append(node('strong', `Headings (${headingEls.length})`));
+      if (!headingEls.length) {
+        outlineBody.append(node('div', 'No visible headings found.'));
+      } else {
+        const list = node('ul');
+        list.className = 'outline-list';
+        let prevLevel = 0;
+        for (const el of headingEls.slice(0, 60)) {
+          const level = /^h([1-6])$/.test(el.localName)
+            ? Number(el.localName[1])
+            : Math.max(1, Math.min(6, Number(el.getAttribute('aria-level')) || 2));
+          const skipped = prevLevel > 0 && level > prevLevel + 1;
+          prevLevel = level;
+          const text =
+            (el.getAttribute('aria-label') || authoredText(el, true) || '')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 90) || '(Empty heading)';
+          const li = node('li');
+          li.className = 'outline-item';
+          li.style.paddingLeft = `${Math.min(level - 1, 5) * 10}px`;
+          const jump = button('', () => jumpTo(el, `H${level} ${text}`));
+          const tag = node('span', `H${level}`);
+          tag.className = 'outline-tag';
+          jump.append(tag, node('span', text));
+          if (skipped) {
+            const warn = node('span', 'Skipped');
+            warn.className = 'outline-skip';
+            jump.append(warn);
+          }
+          li.append(jump);
+          list.append(li);
+        }
+        outlineBody.append(list);
+      }
+
+      const landmarkSel =
+        'main,nav,aside,header,footer,[role=main],[role=navigation],[role=complementary],[role=banner],[role=contentinfo],[role=search],[role=region][aria-label],[role=region][aria-labelledby]';
+      const landmarkEls = [...document.querySelectorAll(landmarkSel)].filter(el => {
+        if (
+          el.closest('[data-wcag-audit-ui]') ||
+          !el.checkVisibility?.({ visibilityProperty: true })
+        )
+          return false;
+        if (
+          (el.localName === 'header' || el.localName === 'footer') &&
+          !el.hasAttribute('role') &&
+          el.closest('article,aside,main,nav,section')
+        )
+          return false;
+        return true;
+      });
+      outlineBody.append(node('strong', `Landmarks (${landmarkEls.length})`));
+      if (!landmarkEls.length) {
+        outlineBody.append(node('div', 'No visible landmarks found.'));
+      } else {
+        const list = node('ul');
+        list.className = 'outline-list';
+        const roleNames = {
+          header: 'banner',
+          footer: 'contentinfo',
+          nav: 'navigation',
+          aside: 'complementary',
+          main: 'main'
+        };
+        for (const el of landmarkEls.slice(0, 40)) {
+          const role = el.getAttribute('role')?.trim() || roleNames[el.localName] || el.localName;
+          const labelledBy = (el.getAttribute('aria-labelledby') || '')
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(id => authoredText(document.getElementById(id)))
+            .join(' ')
+            .trim();
+          const name = (el.getAttribute('aria-label') || labelledBy || '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 70);
+          const li = node('li');
+          li.className = 'outline-item';
+          const jump = button('', () => jumpTo(el, name ? `${role} ${name}` : role));
+          const tag = node('span', role);
+          tag.className = 'outline-tag';
+          jump.append(tag, node('span', name || '(unnamed)'));
+          li.append(jump);
+          list.append(li);
+        }
+        outlineBody.append(list);
+      }
+    });
+    root.querySelector('#options')?.after(outlineDetails);
     notice = root.querySelector('#copyFeedback');
     const copyReport = root.querySelector('#copy');
     copyReport.textContent = 'Copy report';
     copyReport.onclick = () => copy(state);
+    const copyJsonBtn = button('Copy JSON', () => copyJson(state));
+    copyJsonBtn.id = 'copyJson';
+    copyReport.after(copyJsonBtn);
     if (onRerun) {
       const again = button('Run same checks again', async () => {
         if (again.getAttribute('aria-disabled') === 'true') return;
@@ -290,10 +645,13 @@
       if (openedURL !== location.href) reset();
     };
     window.addEventListener('popstate', clearStaleResults, options);
+    window.addEventListener('pagehide', restoreAllPreviews, options);
     window.addEventListener('hashchange', clearStaleResults, options);
     window.navigation?.addEventListener('currententrychange', clearStaleResults, options);
     window.addEventListener('scroll', view.queuePosition, options);
     window.addEventListener('resize', view.queuePosition, options);
+    window.addEventListener('scroll', queueTabOrder, options);
+    window.addEventListener('resize', queueTabOrder, options);
     document.addEventListener(
       'pointerdown',
       event => {

@@ -20,7 +20,9 @@ If you already cloned this repository, select its `extension` folder in step 4.
 
 ## Read and retest findings
 
-Select a status to filter the results and page boxes. Each button counts findings. **Fail + Review needed** shows both groups. A box's number matches its row. An element can pass one check and fail another. Use a row's checkbox to show or hide its boxes. **Hide boxes** and **Show boxes** preserve the current selections.
+Select a status to filter the results and page boxes. Each button counts findings. **Fail + Review needed** shows both groups. You can also filter by check type or search findings by text, selector or rule. A box's number matches its row. An element can pass one check and fail another. Use a row's checkbox to show or hide its boxes. **Hide boxes** and **Show boxes** preserve the current selections. **Show tab order** draws numbered sequential focus badges (`2.4.3`) over visible controls, and **Page outline (headings and landmarks)** lets you inspect skipped heading levels and jump directly to headings or landmarks.
+
+Expanded contrast findings show measured and suggested color swatches with one-click hex copy and a temporary **Preview on page** toggle (restored automatically when toggled off or when the panel closes). Beside **Copy report** (plain text), **Copy JSON** copies the structured `page-accessibility-checker/results@1` payload directly for AI coding agents.
 
 Opening a box keeps the panel and other boxes visible. **Close result** or Escape returns focus to its badge. To inspect one occurrence of a grouped finding, expand the finding and select **Show on page**. **Back to results** returns to that finding.
 

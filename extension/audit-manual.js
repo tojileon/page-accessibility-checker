@@ -520,28 +520,30 @@
       });
 
       const draft = (state.drafts[check.id] ||= { ...state.answers[check.id] });
-      if (tool && ['chart-alternative', 'chart-colour', 'spacing'].includes(check.id)) {
-        const spacing = check.id === 'spacing';
-        const control = button(
-          content,
-          spacing ? 'Apply WCAG text spacing' : 'Find possible alternatives',
-          async () => {
-            control.disabled = true;
-            try {
-              const evidence = await tool(spacing ? 'spacing' : 'alternatives');
-              if (!current()) return;
-              draft.evidence = evidence;
-              output.textContent = evidence;
-              await persist();
-            } catch {
-              if (current())
-                output.textContent =
-                  'Could not inspect this document. Reopen the extension and try again.';
-            } finally {
-              control.disabled = false;
-            }
+      const guidedTools = {
+        spacing: ['Apply WCAG text spacing', 'spacing'],
+        reflow: ['Check horizontal overflow', 'reflow'],
+        'chart-alternative': ['Find possible alternatives', 'alternatives'],
+        'chart-colour': ['Find possible alternatives', 'alternatives']
+      };
+      if (tool && Object.hasOwn(guidedTools, check.id)) {
+        const [buttonLabel, action] = guidedTools[check.id];
+        const control = button(content, buttonLabel, async () => {
+          control.disabled = true;
+          try {
+            const evidence = await tool(action);
+            if (!current()) return;
+            draft.evidence = evidence;
+            output.textContent = evidence;
+            await persist();
+          } catch {
+            if (current())
+              output.textContent =
+                'Could not inspect this document. Reopen the extension and try again.';
+          } finally {
+            control.disabled = false;
           }
-        );
+        });
         const output = node('p', draft.evidence || '', content);
         output.style.whiteSpace = 'pre-line';
         output.setAttribute('role', 'status');

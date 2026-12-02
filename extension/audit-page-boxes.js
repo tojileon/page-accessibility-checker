@@ -194,7 +194,8 @@
       elements.clear();
       for (const [element, available] of targets) {
         const shown = available.filter(
-          ({ group }) => group.checked && matchesStatus(filter, group.finding.status)
+          ({ group }) =>
+            group.checked && group.visible !== false && matchesStatus(filter, group.finding.status)
         );
         if (shown.length) elements.set(element, shown);
       }

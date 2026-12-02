@@ -54,7 +54,7 @@ globalThis.wcagChecks = [
     rules: ['scrollable-region-focusable']
   },
   // Moves focus to each control in turn, so it runs after the other checks.
-  { id: 'focus', label: 'Focus indicators', criterion: '2.4.7 AA', rules: [] },
+  { id: 'focus', label: 'Focus indicators', criterion: '2.4.7 AA, 2.4.11 AA', rules: [] },
   { id: 'zoom', label: 'Zoom not blocked', criterion: '1.4.4 AA', rules: ['meta-viewport'] },
   {
     id: 'timing',

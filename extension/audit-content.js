@@ -685,7 +685,13 @@
               ? '1.3.1 A'
               : rule === 'invalid-header-sort' || rule === 'verify-header-sort'
                 ? '4.1.2 A'
-                : entry.criterion
+                : rule === 'focus-not-obscured' || rule === 'focus-partially-obscured'
+                  ? '2.4.11 AA'
+                  : rule === 'focus-indicator' ||
+                      rule === 'focus-indicator-missing' ||
+                      rule === 'focus-indicator-unverified'
+                    ? '2.4.7 AA'
+                    : entry.criterion
       });
     };
     const { treeScope, labelPairs, fieldPairs } = globalThis.wcagStructure.inspect(

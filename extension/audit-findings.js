@@ -121,6 +121,98 @@ globalThis.wcagUi ??= {};
         evidence.className = 'evidence';
         box.append(evidence);
       }
+      const c = finding.contrast;
+      if (c?.foreground && c?.background) {
+        const tools = node('div');
+        tools.className = 'contrast-tools';
+        const swatch = (fg, bg) => {
+          const outer = node('span');
+          outer.className = 'swatch';
+          outer.setAttribute('aria-hidden', 'true');
+          outer.style.backgroundColor = bg;
+          const inner = node('i');
+          inner.style.backgroundColor = fg;
+          outer.append(inner);
+          return outer;
+        };
+        const copyHex = hex =>
+          button(`Copy ${hex}`, async () => {
+            try {
+              await navigator.clipboard.writeText(hex);
+              ui.announce?.(`Copied ${hex}.`);
+            } catch {
+              ui.announce?.(`Color value: ${hex}`);
+            }
+          });
+        const liveElements = () =>
+          locations.map(item => globalThis.wcagUi.dom.target(item)).filter(Boolean);
+        const currentRow = node('div');
+        currentRow.className = 'contrast-row';
+        currentRow.append(
+          swatch(c.foreground, c.background),
+          node(
+            'span',
+            `Measured: ${c.foreground} on ${c.background}` +
+              (c.ratio !== undefined ? ` (${c.ratio}:1)` : '')
+          )
+        );
+        tools.append(currentRow);
+        if (c.suggestedForeground) {
+          const fgRow = node('div');
+          fgRow.className = 'contrast-row';
+          fgRow.append(
+            swatch(c.suggestedForeground.color, c.background),
+            node(
+              'span',
+              `Suggested text: ${c.suggestedForeground.color} (${c.suggestedForeground.ratio}:1)`
+            ),
+            copyHex(c.suggestedForeground.color)
+          );
+          if (check.id === 'text' && ui.togglePreview) {
+            const key = `fg-${group.number}`;
+            const preview = button('Preview on page', () => {
+              const on = ui.togglePreview(
+                key,
+                liveElements(),
+                'color',
+                c.suggestedForeground.color
+              );
+              preview.setAttribute('aria-pressed', String(on));
+            });
+            preview.setAttribute('aria-pressed', 'false');
+            fgRow.append(preview);
+          }
+          tools.append(fgRow);
+        }
+        if (c.suggestedBackground) {
+          const bgRow = node('div');
+          bgRow.className = 'contrast-row';
+          bgRow.append(
+            swatch(c.foreground, c.suggestedBackground.color),
+            node(
+              'span',
+              `Suggested background: ${c.suggestedBackground.color} (${c.suggestedBackground.ratio}:1)`
+            ),
+            copyHex(c.suggestedBackground.color)
+          );
+          if (check.id === 'text' && ui.togglePreview) {
+            const key = `bg-${group.number}`;
+            const preview = button('Preview background', () => {
+              const on = ui.togglePreview(
+                key,
+                liveElements(),
+                'background-color',
+                c.suggestedBackground.color
+              );
+              preview.setAttribute('aria-pressed', String(on));
+            });
+            preview.setAttribute('aria-pressed', 'false');
+            bgRow.append(preview);
+          }
+          tools.append(bgRow);
+        }
+        box.append(tools);
+      }
       if (finding.rule === 'inspect-table-headers') {
         const coordinate = name => {
           const label = node('label', name + ' ');

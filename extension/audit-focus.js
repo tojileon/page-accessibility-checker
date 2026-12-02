@@ -186,6 +186,92 @@
       .slice(0, 90);
   }
 
+  function deepElementFromPoint(x, y) {
+    let hit = document.elementFromPoint(x, y);
+    while (hit?.shadowRoot?.elementFromPoint) {
+      const inner = hit.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === hit) break;
+      hit = inner;
+    }
+    return hit;
+  }
+
+  function fixedOrStickyOverlay(el, hit) {
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return null;
+    if (hit.closest?.('[data-wcag-audit-ui]')) return null;
+    for (let node = hit; node && node !== document.documentElement; node = composedParent(node)) {
+      if (node === el || node.contains(el)) return null;
+      const style = getComputedStyle(node);
+      if (
+        (style.position === 'fixed' || style.position === 'sticky') &&
+        style.visibility !== 'hidden' &&
+        parseFloat(style.opacity) > 0
+      ) {
+        return node;
+      }
+    }
+    return null;
+  }
+
+  // WCAG 2.4.11 Focus Not Obscured (Minimum): check whether a fixed or sticky
+  // overlay covers the focused control after scrolling it into view.
+  function checkObscured(el) {
+    let r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const offscreen = r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth;
+    if (offscreen) {
+      el.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+      r = el.getBoundingClientRect();
+    }
+    const dx = Math.min(4, r.width / 4);
+    const dy = Math.min(4, r.height / 4);
+    const points = [
+      [(r.left + r.right) / 2, (r.top + r.bottom) / 2],
+      [r.left + dx, r.top + dy],
+      [r.right - dx, r.top + dy],
+      [r.left + dx, r.bottom - dy],
+      [r.right - dx, r.bottom - dy]
+    ].filter(([x, y]) => x >= 0 && x < innerWidth && y >= 0 && y < innerHeight);
+    if (!points.length) return null;
+    let covered = 0;
+    let coverEl = null;
+    for (const [x, y] of points) {
+      const hit = deepElementFromPoint(x, y);
+      const overlay = fixedOrStickyOverlay(el, hit);
+      if (overlay) {
+        covered++;
+        if (!coverEl) coverEl = overlay;
+      }
+    }
+    if (!covered) return null;
+    const coverLabel =
+      coverEl.getAttribute('aria-label') ||
+      coverEl.id ||
+      coverEl.getAttribute('role') ||
+      coverEl.localName;
+    return {
+      full: covered === points.length,
+      coverLabel
+    };
+  }
+
+  // Sequential keyboard focus order: positive tabindex ascending, then DOM order.
+  function tabOrder() {
+    const list = candidates();
+    const indexed = list.map((el, domIndex) => ({
+      el,
+      domIndex,
+      order: el.tabIndex > 0 ? el.tabIndex : 0
+    }));
+    indexed.sort((a, b) => {
+      if (a.order > 0 && b.order > 0) return a.order - b.order || a.domIndex - b.domIndex;
+      if (a.order > 0) return -1;
+      if (b.order > 0) return 1;
+      return a.domIndex - b.domIndex;
+    });
+    return indexed.map(item => item.el);
+  }
+
   async function inspect(ids, emit, incomplete) {
     if (!ids.includes('focus')) return;
     const controls = candidates();
@@ -204,6 +290,7 @@
         const visible = el.matches(':focus-visible');
         const changed = differences(before, snapshot(el));
         const outline = getComputedStyle(el).outlineStyle;
+        const obscured = checkObscured(el);
         el.blur();
         const label = focusLabel(el);
         if (changed.length)
@@ -240,6 +327,26 @@
             label,
             'Show a visible change on :focus-visible, such as a 2px outline with at least 3:1 contrast against the adjacent colours.'
           );
+        if (obscured) {
+          emit(
+            'focus',
+            el,
+            obscured.full ? 'fail' : 'review',
+            obscured.full ? 'focus-not-obscured' : 'focus-partially-obscured',
+            obscured.full
+              ? 'Focused control is hidden behind a fixed or sticky overlay'
+              : 'Focused control is partially covered by a fixed or sticky overlay',
+            (obscured.full
+              ? 'When focused, this control is completely covered by a fixed or sticky element ('
+              : 'When focused, part of this control is covered by a fixed or sticky element (') +
+              obscured.coverLabel +
+              ').',
+            label,
+            obscured.full
+              ? 'Add CSS scroll-margin-top or scroll-margin-bottom, or adjust the fixed/sticky element, so keyboard focus is not completely hidden.'
+              : 'If the fixed or sticky overlay hides the focus indicator or makes the control hard to identify, increase scroll-margin or adjust the overlay.'
+          );
+        }
       }
     } finally {
       if (previous && previous !== document.body && previous.isConnected)
@@ -258,6 +365,6 @@
         controls[limit]
       );
   }
-  globalThis.wcagFocus = { inspect };
+  globalThis.wcagFocus = { inspect, tabOrder };
 })();
 void 0;

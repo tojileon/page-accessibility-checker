@@ -179,8 +179,69 @@
       clearTimeout(timer);
     }
   }
+  // Measure horizontal overflow at the current viewport (WCAG 1.4.10 Reflow).
+  function reflowOverflow(selector) {
+    const viewport = Math.round(document.documentElement.clientWidth || innerWidth);
+    const docWidth = Math.round(document.documentElement.scrollWidth);
+    const overflowPx = Math.max(0, docWidth - viewport);
+    const offenders = [];
+    const root = document.body || document.documentElement;
+    if (root) {
+      const all = root.querySelectorAll('*');
+      for (const el of all) {
+        if (el.closest('script,style,noscript,[data-wcag-audit-ui]') || !visible(el)) continue;
+        // Skip elements clipped or scrolled inside an ancestor scrollport.
+        let clippedByAncestor = false;
+        for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+          const ox = getComputedStyle(a).overflowX;
+          if (['hidden', 'clip', 'auto', 'scroll'].includes(ox)) {
+            clippedByAncestor = true;
+            break;
+          }
+        }
+        if (clippedByAncestor) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const rightOver = Math.round(r.right - viewport);
+        const leftOver = Math.round(-r.left);
+        const excess = Math.max(rightOver, leftOver);
+        if (excess > 1) offenders.push({ el, excess });
+      }
+    }
+    // Prefer leaf-most offenders (omit ancestors that merely wrap another offender).
+    const offenderSet = new Set(offenders.map(o => o.el));
+    const specific = offenders
+      .filter(({ el }) => ![...el.querySelectorAll('*')].some(child => offenderSet.has(child)))
+      .sort((a, b) => b.excess - a.excess)
+      .slice(0, 12);
+    const lines = [`Viewport width: ${viewport}px · Document scroll width: ${docWidth}px.`];
+    if (overflowPx <= 1 && !specific.length) {
+      lines.push(
+        `No horizontal overflow detected at ${viewport}px. Inspect content visually for clipped text or hidden controls.`
+      );
+    } else {
+      lines.push(
+        `Horizontal overflow of ${overflowPx}px detected` +
+          (specific.length
+            ? ` (${specific.length} overflowing element${specific.length === 1 ? '' : 's'}, up to 12 shown):`
+            : '.')
+      );
+      for (const { el, excess } of specific) {
+        const sel = selector(el);
+        lines.push(
+          `${el.localName}: ${label(el)}${sel ? ` (${sel})` : ''} — extends ${excess}px past viewport`
+        );
+      }
+    }
+    lines.push(
+      'Test at 320 CSS px width (or 1280px at 400% zoom). Two-dimensional content such as data tables or maps may be exempt.'
+    );
+    return lines.join('\n');
+  }
+
   async function tool(action, selector) {
     if (action === 'alternatives') return alternatives(selector);
+    if (action === 'reflow') return reflowOverflow(selector);
     if (action === 'restore') {
       restore();
       return (await settleSpacing())

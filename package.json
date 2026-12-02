@@ -4,6 +4,9 @@
   "private": true,
   "description": "Local Chrome accessibility checks, contrast measurements and developer reports.",
   "license": "MIT",
+  "bin": {
+    "page-a11y": "skills/page-accessibility-checker/page-a11y.cjs"
+  },
   "scripts": {
     "format": "biome format --write .",
     "format:check": "biome format .",

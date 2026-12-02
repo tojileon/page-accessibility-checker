@@ -123,22 +123,77 @@ async function run() {
     assert.equal(copiedJson.pageState, 'Enhancements');
     assert.ok(copiedJson.findings.some(f => f.rule === 'focus-not-obscured'));
 
-    // 3. Check filter and quick search narrow visible findings (and combine with status chips).
+    // 3. Check filter, quick search, and Copy filtered only checkbox.
     const checkFilter = panel.getByLabel('Filter findings by check');
+    const copyFiltered = panel.getByLabel('Copy filtered only');
+    assert.equal(
+      await copyFiltered.isVisible(),
+      false,
+      'Copy filtered only hidden when unfiltered'
+    );
     const allVisibleBefore = await panel.locator('.finding:visible').count();
     await checkFilter.selectOption('button');
     const buttonVisible = await panel.locator('.finding:visible').count();
     assert.ok(buttonVisible > 0 && buttonVisible < allVisibleBefore, 'check filter narrows rows');
+    assert.equal(await copyFiltered.isVisible(), true, 'Copy filtered only shown when filtered');
+    assert.equal(await copyFiltered.isChecked(), false, 'Copy filtered only defaults to unchecked');
     await panel.locator('#statusFilters button[data-status=fail]').click();
     assert.equal(await panel.locator('.finding:visible').count(), 1);
-    await panel.locator('#statusFilters button[data-status=all]').click();
+
+    // Unchecked still copies the full report.
+    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await page.getByText('Report copied.').waitFor();
+    const fullWhileFiltered = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(fullWhileFiltered, /Low contrast text sample/);
+    assert.doesNotMatch(fullWhileFiltered, /^Filtered view:/m);
+
+    // Checked copies only the filtered text and JSON reports.
+    await copyFiltered.check();
+    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await page.getByText('Filtered report copied.').waitFor();
+    const filteredText = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(filteredText, /^Filtered view: Status: Fail · Check: Button names$/m);
+    assert.match(filteredText, /Buttons must have discernible text/);
+    assert.doesNotMatch(filteredText, /Low contrast text sample/);
+    assert.doesNotMatch(filteredText, /focus-not-obscured/);
+
+    await panel.getByRole('button', { name: 'Copy JSON', exact: true }).click();
+    await page.getByText('Filtered JSON report copied.').waitFor();
+    const filteredJson = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(filteredJson.schema, 'page-accessibility-checker/results@1');
+    assert.equal(filteredJson.filter.status, 'fail');
+    assert.equal(filteredJson.filter.check, 'button');
+    assert.equal(filteredJson.findings.length, 1);
+    assert.equal(filteredJson.findings[0].check, 'button');
+    assert.equal(filteredJson.summary.fail, 1);
+
+    // Filtering to Pass copies passing observations without a misleading CONFIRMED FAILURES (0).
     await checkFilter.selectOption('all');
+    await panel.locator('#statusFilters button[data-status=pass]').click();
+    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await page.getByText('Filtered report copied.').waitFor();
+    const passText = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(passText, /^Filtered view: Status: Pass$/m);
+    assert.match(passText, /^PASSING OBSERVATIONS \(\d+\)$/m);
+    assert.doesNotMatch(passText, /^CONFIRMED FAILURES/m);
+
+    await panel.locator('#statusFilters button[data-status=all]').click();
+    assert.equal(await copyFiltered.isVisible(), false, 'Copy filtered only hides when cleared');
+    assert.equal(await copyFiltered.isChecked(), false, 'Copy filtered only resets when cleared');
+
     const search = panel.getByLabel('Search findings');
     await search.fill('low contrast');
     assert.ok((await panel.locator('.finding:visible').count()) >= 1);
+    assert.equal(await copyFiltered.isVisible(), true, 'Copy filtered only shown for search');
     await search.fill('no-such-finding-xyz');
     assert.equal(await panel.locator('.finding:visible').count(), 0);
     await panel.getByText('No findings match this filter.').waitFor();
+    await copyFiltered.check();
+    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await page.getByText('Filtered report copied.').waitFor();
+    const emptySearchText = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(emptySearchText, /Filtered view: Search: "no-such-finding-xyz"/);
+    assert.match(emptySearchText, /No findings match this filter\./);
     await search.fill('');
 
     // 4. Contrast swatches, Copy hex & live Preview on page toggle + restore on close.
@@ -225,6 +280,32 @@ async function run() {
       .waitFor();
     const subsetFilter = panel.getByLabel('Filter findings by check');
     assert.equal(await subsetFilter.inputValue(), 'recent');
+    const subsetCopyFiltered = panel.getByLabel('Copy filtered only');
+    assert.equal(
+      await subsetCopyFiltered.isVisible(),
+      true,
+      'Copy filtered only is immediately visible on Most recent run subset view'
+    );
+    assert.ok(
+      await panel.evaluate(e => e.scrollWidth <= e.clientWidth),
+      'panel still fits 320px at 200% font size with Copy filtered only visible'
+    );
+    const subsetAxeFailures = await page.evaluate(async () => {
+      const result = await window.axe.run(document.querySelector('[data-wcag-audit-ui]'), {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }
+      });
+      return result.violations.map(issue => [issue.id, issue.nodes.map(n => n.failureSummary)]);
+    });
+    assert.deepEqual(subsetAxeFailures, [], 'Copy filtered only checkbox passes axe WCAG 2.2 AA');
+    await subsetCopyFiltered.check();
+    await panel.getByRole('button', { name: 'Copy JSON', exact: true }).click();
+    await page.getByText('Filtered JSON report copied.').waitFor();
+    const subsetJson = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(subsetJson.filter.check, 'recent');
+    assert.ok(
+      subsetJson.findings.every(f => f.check === 'text' || f.check === 'graphic'),
+      'filtered Most recent run JSON excludes earlier button/focus findings'
+    );
     assert.equal(
       await panel
         .locator('.finding:visible')

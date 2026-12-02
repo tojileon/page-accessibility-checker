@@ -7,6 +7,10 @@
     review: 'Needs review',
     untested: 'Not tested'
   };
+  const extraStatusNames = {
+    pass: 'Passing observations',
+    exempt: 'Exempt observations'
+  };
 
   // WCAG 2.2 Level A and AA success criteria (4.1.1 was removed in 2.2).
   const criteria = (
@@ -168,7 +172,13 @@
       for (const finding of check.findings || []) {
         // The panel also lists passes and exemptions; the report counts them in scan details.
         const listedOnlyInPanel = finding.status === 'pass' || finding.status === 'exempt';
-        if (!statusNames[finding.status] && !(includePass && listedOnlyInPanel)) continue;
+        const allowPanelStatus =
+          includePass === true
+            ? listedOnlyInPanel
+            : includePass instanceof Set
+              ? includePass.has(finding.status)
+              : false;
+        if (!statusNames[finding.status] && !allowPanelStatus) continue;
         // A saved result may contain the issue title in place of a remedy.
         const fix = finding.fix === finding.title ? undefined : finding.fix;
         const key = JSON.stringify([
@@ -340,7 +350,8 @@
   // The same findings as format, as plain data for scripts and CI. Locations
   // carry a selector only when it resolves to the same element in this document.
   function data(state) {
-    const groups = collect(state);
+    const extraStatuses = new Set(state.filter?.includeStatuses || []);
+    const groups = collect(state, extraStatuses.size ? extraStatuses : false);
     const manual = state.manual || [];
     const manualFailures = manual.filter(r => manualStatus(r) === 'fail').length;
     const count = status => groups.filter(g => g.finding.status === status).length;
@@ -353,10 +364,13 @@
       title: state.title || '',
       url: state.url,
       pageState: state.pageState,
+      ...(state.filter?.meta ? { filter: state.filter.meta } : {}),
       summary: {
         fail: count('fail') + manualFailures,
         review: count('review'),
-        untested: count('untested')
+        untested: count('untested'),
+        ...(extraStatuses.has('pass') ? { pass: count('pass') } : {}),
+        ...(extraStatuses.has('exempt') ? { exempt: count('exempt') } : {})
       },
       findings: groups.map(({ check, finding, locations }) => {
         const id = uniqueId(seenFindings, check.id, [
@@ -411,14 +425,29 @@
   }
 
   function format(state) {
-    const groups = collect(state);
+    const extraStatuses = new Set(state.filter?.includeStatuses || []);
+    const groups = collect(state, extraStatuses.size ? extraStatuses : false);
     const manual = state.manual || [];
-    const lines = [state.title || 'Accessibility report', state.url, state.pageState, ''];
-    for (const [status, heading] of Object.entries(statusNames)) {
+    const lines = [state.title || 'Accessibility report', state.url, state.pageState];
+    if (state.filter?.description) lines.push(`Filtered view: ${state.filter.description}`);
+    lines.push('');
+    const sections = Object.entries({
+      ...statusNames,
+      ...(extraStatuses.has('pass') ? { pass: extraStatusNames.pass } : {}),
+      ...(extraStatuses.has('exempt') ? { exempt: extraStatusNames.exempt } : {})
+    });
+    let printedSection = false;
+    for (const [status, heading] of sections) {
       const matches = groups.filter(group => group.finding.status === status);
       const manualFailures =
         status === 'fail' ? manual.filter(r => manualStatus(r) === 'fail') : [];
-      if (!matches.length && !manualFailures.length && status !== 'fail') continue;
+      const keepEmptyFail =
+        status === 'fail' &&
+        (!state.filter ||
+          (!state.filter.meta?.search &&
+            ['all', 'action', 'fail'].includes(state.filter.meta?.status)));
+      if (!matches.length && !manualFailures.length && !keepEmptyFail) continue;
+      printedSection = true;
       lines.push(`${heading.toUpperCase()} (${matches.length + manualFailures.length})`);
       for (const { check, finding, locations } of matches) {
         lines.push(
@@ -451,6 +480,7 @@
       }
       lines.push('');
     }
+    if (state.filter && !printedSection) lines.push('No findings match this filter.', '');
     lines.push(
       'SCAN DETAILS',
       ...scanLines(state),

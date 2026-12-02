@@ -204,6 +204,8 @@
     .marker{pointer-events:none;cursor:default}.marker .badge{pointer-events:none;white-space:nowrap}
     :host([data-frame-focus]) .marker{display:none}
     .notice{font-size:13px;margin:8px 0 0;padding:8px;background:var(--sunken);border-radius:5px}
+    .copy-bar .copy-scope{flex:1 0 100%;grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text);cursor:pointer;min-height:24px}
+    .copy-bar .copy-scope input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent)}
     textarea{display:block;width:100%;min-height:7em;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px}
   `;
 
@@ -264,16 +266,21 @@
     }
   }
 
-  function copy(state) {
-    return copyContent(state, format(state), 'Developer report', 'Report copied.');
-  }
-
-  function copyJson(state) {
+  function copy(state, reportState = state, filtered = false) {
     return copyContent(
       state,
-      JSON.stringify(data(state), null, 2) + '\n',
-      'JSON report',
-      'JSON report copied.'
+      format(reportState),
+      filtered ? 'Filtered developer report' : 'Developer report',
+      filtered ? 'Filtered report copied.' : 'Report copied.'
+    );
+  }
+
+  function copyJson(state, reportState = state, filtered = false) {
+    return copyContent(
+      state,
+      JSON.stringify(data(reportState), null, 2) + '\n',
+      filtered ? 'Filtered JSON report' : 'JSON report',
+      filtered ? 'Filtered JSON report copied.' : 'JSON report copied.'
     );
   }
 
@@ -405,6 +412,93 @@
     let activeCheck = hasEarlierChecks ? 'recent' : 'all';
     let searchTerm = '';
     const statusChips = [];
+    let copyScope, copyFilteredInput;
+
+    function isFiltered() {
+      return activeStatus !== 'all' || activeCheck !== 'all' || searchTerm.trim() !== '';
+    }
+
+    function syncCopyScope() {
+      if (!copyScope || !copyFilteredInput) return;
+      const filtered = isFiltered();
+      copyScope.hidden = !filtered;
+      if (!filtered) copyFilteredInput.checked = false;
+    }
+
+    function activeCheckLabel() {
+      if (activeCheck === 'all') return 'All checks';
+      if (activeCheck === 'recent') return `Most recent run (${recentLabel})`;
+      if (activeCheck === 'manual') return 'Manual checks';
+      return checks.find(c => c.id === activeCheck)?.label || activeCheck;
+    }
+
+    function filterDescription() {
+      const parts = [];
+      if (activeStatus !== 'all')
+        parts.push(`Status: ${filterOptions[activeStatus] || activeStatus}`);
+      if (activeCheck !== 'all') parts.push(`Check: ${activeCheckLabel()}`);
+      const trimmed = searchTerm.trim();
+      if (trimmed) parts.push(`Search: "${trimmed}"`);
+      return parts.join(' · ');
+    }
+
+    function buildFilteredState() {
+      const visibleGroups = groups.filter(g => g.visible);
+      const visibleFindings = new Set(
+        visibleGroups.flatMap(g => (g.manualResult ? [] : g.locations))
+      );
+      const visibleManual = new Set(visibleGroups.map(g => g.manualResult).filter(Boolean));
+      const trimmed = searchTerm.trim();
+      const narrowedByFinding = activeStatus !== 'all' || Boolean(trimmed);
+      const scopedChecks =
+        activeCheck === 'manual'
+          ? []
+          : checks
+              .filter(c =>
+                activeCheck === 'all'
+                  ? true
+                  : activeCheck === 'recent'
+                    ? recentIds.has(c.id)
+                    : c.id === activeCheck
+              )
+              .map(check => {
+                const matched = (check.findings || []).filter(f => visibleFindings.has(f));
+                if (narrowedByFinding && !matched.length) return null;
+                return {
+                  ...check,
+                  findings: matched,
+                  ...(narrowedByFinding
+                    ? { passed: matched.filter(f => f.status === 'pass').length }
+                    : {})
+                };
+              })
+              .filter(Boolean);
+      const scopedManual =
+        !narrowedByFinding && (activeCheck === 'all' || activeCheck === 'manual')
+          ? manual
+          : manual.filter(r => visibleManual.has(r));
+      const includeStatuses =
+        activeStatus === 'pass' || activeStatus === 'exempt' ? [activeStatus] : [];
+      const description = filterDescription();
+      return {
+        ...state,
+        checks: scopedChecks,
+        manual: scopedManual,
+        notTested: [],
+        filter: {
+          description,
+          includeStatuses,
+          meta: {
+            status: activeStatus,
+            statusLabel: filterOptions[activeStatus] || activeStatus,
+            check: activeCheck,
+            checkLabel: activeCheckLabel(),
+            ...(trimmed ? { search: trimmed } : {}),
+            description
+          }
+        }
+      };
+    }
 
     function searchBlob(group) {
       if (group.searchText !== undefined) return group.searchText;
@@ -447,6 +541,7 @@
       }
       empty.hidden = visibleCount > 0;
       pageBoxes.update(activeStatus);
+      syncCopyScope();
     }
 
     for (const [value, name] of Object.entries(filterOptions)) {
@@ -639,10 +734,30 @@
     });
     root.querySelector('#options')?.after(outlineDetails);
     notice = root.querySelector('#copyFeedback');
+    const copyBar = root.querySelector('.copy-bar');
+    copyScope = node('label');
+    copyScope.className = 'copy-scope';
+    copyScope.hidden = true;
+    copyFilteredInput = node('input');
+    copyFilteredInput.type = 'checkbox';
+    copyFilteredInput.id = 'copyFiltered';
+    copyScope.append(copyFilteredInput, 'Copy filtered only');
+    copyBar.prepend(copyScope);
+    syncCopyScope();
+    const copyTarget = () => {
+      const filtered = isFiltered() && copyFilteredInput.checked;
+      return [filtered ? buildFilteredState() : state, filtered];
+    };
     const copyReport = root.querySelector('#copy');
     copyReport.textContent = 'Copy report';
-    copyReport.onclick = () => copy(state);
-    const copyJsonBtn = button('Copy JSON', () => copyJson(state));
+    copyReport.onclick = () => {
+      const [reportState, filtered] = copyTarget();
+      return copy(state, reportState, filtered);
+    };
+    const copyJsonBtn = button('Copy JSON', () => {
+      const [reportState, filtered] = copyTarget();
+      return copyJson(state, reportState, filtered);
+    });
     copyJsonBtn.id = 'copyJson';
     copyReport.after(copyJsonBtn);
     if (onRerun) {

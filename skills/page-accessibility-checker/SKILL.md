@@ -21,8 +21,8 @@ module.exports = async function (page) {
 
 Each invocation creates a fresh Chrome for Testing profile unless `--profile-dir DIR` is passed. For sites requiring login:
 
-- **Token/cookie headers:** pass `--header "Authorization: Bearer ..."` or `--header "Cookie: ..."`.
-- **Interactive SSO, 2FA or passkey login:** ask the user to sign in once with `page-a11y login https://app.example.com/login --save-auth .a11y-auth.json` (or `--profile-dir ~/.cache/page-a11y-profile` for IndexedDB/complex SSO sessions), then reuse it on `scan`, `batch`, `interact` (`--storage-state .a11y-auth.json` / `--profile-dir ...`) or MCP `scan_page` / `batch_scan` (`storageState` / `profileDir`). Keep saved auth files and profile directories private and out of Git.
+- **Token/cookie headers:** pass `--header "Authorization: Bearer ..."` or `--header "Cookie: ..."` (headers are scoped strictly to the target's origin so they never leak to third-party subresources).
+- **Interactive SSO, 2FA or passkey login:** ask the user to sign in once with `page-a11y login https://app.example.com/login --save-auth .a11y-auth.json` (or `--profile-dir .a11y-profile` inside the workspace/temp directory when using MCP, or `~/.cache/page-a11y-profile` for CLI-only use), then reuse it on `scan`, `batch`, `interact` (`--storage-state .a11y-auth.json` / `--profile-dir ...`) or MCP `scan_page` / `batch_scan` (`storageState` / `profileDir`). `localStorage` entries are scoped to each target's origin. Keep saved auth files and profile directories private and out of Git.
 - **Test account form login:** use the project's authorised test login in a `--prepare` hook (in `batch`, logging in on target 1 stays logged in for subsequent targets).
 
 Read the report header to confirm the final URL and page state. Read the individual checks, every grouped location, and the manual coverage at the end. Report confirmed failures, unresolved reviews and untested checks with their original meanings. Exit 0 means the report was produced, including when it contains failures.

@@ -1,6 +1,6 @@
-# Chrome Web Store listing — Page Accessibility Checker 2.8.1
+# Chrome Web Store listing — Page Accessibility Checker 2.9.0
 
-Draft copy for the Chrome Web Store developer dashboard, field by field. Upload `dist/Page-Accessibility-Checker-2.8.1.zip`.
+Draft copy for the Chrome Web Store developer dashboard, field by field. Upload `dist/Page-Accessibility-Checker-2.9.0.zip`.
 
 ## Store listing tab
 
@@ -26,23 +26,23 @@ Select "Check this page" to run all 23 automatic checks, or choose a subset:
 • Text contrast and icon and control contrast, measured from rendered pixels when styles alone cannot settle it
 • Names for buttons, links, form fields, images, frames, regions and chart series
 • Page title, page language and language of parts, bypass blocks
-• Focus indicators, keyboard access to scrolling content, target size and spacing
+• Focus indicators and Focus Not Obscured (2.4.7, 2.4.11), keyboard access to scrolling content, target size and spacing
 • Headings, lists, trees, tables and table sorting, widget roles and states
 • Zoom not blocked, page refresh and moving text, input purpose, links distinguishable without colour, and visible labels in accessible names
 
-Every finding is marked Fail, Review needed, Pass, Exempt or Not tested. Numbered boxes on the page match the rows in the results list. Select a box to read the evidence beside the element, or filter the list and the boxes by status.
+Every finding is marked Fail, Review needed, Pass, Exempt or Not tested. Numbered boxes on the page match the rows in the results list. Select a box to read the evidence beside the element, or filter the list and the boxes by status, check type or search text. Toggle "Show tab order" to view sequential keyboard focus badges (2.4.3), or open "Page outline (headings and landmarks)" to spot skipped heading levels and jump to sections.
 
 CONTRAST TOOLS
-• Scan contrast at WCAG 2.2 AA or AAA
+• Scan contrast at WCAG 2.2 AA or AAA, with colour swatches, one-click hex copy and a temporary "Preview on page" toggle for suggested text and background fixes
 • Measure any two colours by sampling a capture of the page or entering hex values
 • Measure text and icons over images and gradients from screenshots of the page
 • Compare a page in Windows Night sky contrast theme with a saved baseline in normal colours
 
 MANUAL TESTING
-A 51-item checklist, grouped under Perceivable, Operable, Understandable and Robust, records your verdict, steps and observations for one success criterion at a time. Together with the automatic checks it covers every WCAG 2.2 A and AA success criterion. A text spacing tool applies the WCAG spacing values and lists text that becomes clipped or overlaps.
+A 51-item checklist, grouped under Perceivable, Operable, Understandable and Robust, records your verdict, steps and observations for one success criterion at a time. Together with the automatic checks it covers every WCAG 2.2 A and AA success criterion. Guided tools help test WCAG text spacing (1.4.12) and horizontal overflow for Reflow (1.4.10).
 
-DEVELOPER REPORTS
-"Copy report" gives each finding with its location, evidence and steps to reproduce, followed by a WCAG 2.2 A/AA coverage summary. The summary shows which criteria were checked automatically, which were only partly tested, which have a manual verdict and which have no evidence yet. Name page states such as "Billing dialog open" to test several states of the same page.
+DEVELOPER REPORTS & AI AGENTS
+"Copy report" (plain text) and "Copy JSON" (structured results@1 schema) give each finding with its location, evidence, steps to reproduce and a WCAG 2.2 A/AA coverage summary. Tick "Copy filtered only" whenever a filter is active to copy only the visible findings. Name page states such as "Billing dialog open" to test several states of the same page.
 
 PRIVATE BY DESIGN
 • Runs only on the tab where you open it. No access to other tabs or your browsing history.
@@ -55,7 +55,7 @@ KNOW THE LIMITS
 Automated checks find some accessibility barriers, not all of them. Results describe the elements and page state you checked, and the report is not a conformance statement. Use it alongside manual testing with a keyboard and a screen reader.
 
 OPEN SOURCE
-MIT licence. The source code, a command-line runner for CI and AI agents, and results against the W3C ACT Rules test cases are at https://github.com/tojileon/page-accessibility-checker
+MIT licence. The source code, a command-line runner and local MCP server for CI and AI coding agents, and results against the W3C ACT Rules test cases are at https://github.com/tojileon/page-accessibility-checker
 ```
 
 **Category:** Developer Tools. (The store's Accessibility category is meant for extensions that make Chrome easier to use, not for testing tools.)
@@ -138,7 +138,7 @@ Tick all three certifications:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-Use the public [2.8.1 privacy policy](https://github.com/tojileon/page-accessibility-checker/blob/main/PRIVACY.md) as the privacy policy URL in the dashboard.
+Use the public [2.9.0 privacy policy](https://github.com/tojileon/page-accessibility-checker/blob/main/PRIVACY.md) as the privacy policy URL in the dashboard.
 
 ## Distribution and review
 
@@ -151,9 +151,9 @@ No account or setup is needed. Open any web page, for example https://www.w3.org
 
 ## Before submitting
 
-- [ ] Open the policy URL while signed out and verify that it shows the 2.8.1 policy.
+- [ ] Open the policy URL while signed out and verify that it shows the 2.9.0 policy.
 - [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.8.1.zip` (SHA-256 `0f43cf035c0e4b07b354d50d045acc2605cfb54c04193150e9276cf37c836d21`).
+- [ ] Upload `dist/Page-Accessibility-Checker-2.9.0.zip` (SHA-256 `8d41ab62849080affa70b709a05a85bf7a6ffdd876d06da7293ac3ec71c60ab3`).
 - [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.

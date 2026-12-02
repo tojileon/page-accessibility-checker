@@ -6,7 +6,7 @@ Using an AI agent? Follow the [agent setup and first scan instructions](#use-wit
 
 ## Install in Chrome
 
-1. [Download Page Accessibility Checker 2.8.1 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.8.1/Page-Accessibility-Checker-2.8.1.zip).
+1. [Download Page Accessibility Checker 2.9.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.9.0/Page-Accessibility-Checker-2.9.0.zip).
 2. Extract the ZIP to a folder you can keep on your computer.
 3. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 4. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. **Page Accessibility Checker** will appear in your extensions list.
@@ -22,7 +22,7 @@ If you already cloned this repository, select its `extension` folder in step 4.
 
 Select a status to filter the results and page boxes. Each button counts findings. **Fail + Review needed** shows both groups. You can also filter by check type or search findings by text, selector or rule. A box's number matches its row. An element can pass one check and fail another. Use a row's checkbox to show or hide its boxes. **Hide boxes** and **Show boxes** preserve the current selections. **Show tab order** draws numbered sequential focus badges (`2.4.3`) over visible controls, and **Page outline (headings and landmarks)** lets you inspect skipped heading levels and jump directly to headings or landmarks.
 
-Expanded contrast findings show measured and suggested color swatches with one-click hex copy and a temporary **Preview on page** toggle (restored automatically when toggled off or when the panel closes). Beside **Copy report** (plain text), **Copy JSON** copies the structured `page-accessibility-checker/results@1` payload directly for AI coding agents.
+Expanded contrast findings show measured and suggested color swatches with one-click hex copy and a temporary **Preview on page** toggle (restored automatically when toggled off or when the panel closes). Beside **Copy report** (plain text), **Copy JSON** copies the structured `page-accessibility-checker/results@1` payload directly for AI coding agents. When you run a subset or contrast-only scan in a page state that already has earlier checks, the check filter defaults to **Most recent run** so you see only the new scan first (switch to **All checks** to view earlier checks kept in that state).
 
 Opening a box keeps the panel and other boxes visible. **Close result** or Escape returns focus to its badge. To inspect one occurrence of a grouped finding, expand the finding and select **Show on page**. **Back to results** returns to that finding.
 
@@ -30,13 +30,13 @@ To scan a subset, open **Choose checks**, select the checks and press **Run sele
 
 ### What the report covers
 
-**Copy report** includes all findings and manual observations, even when the list is filtered. Its **WCAG 2.2 A/AA coverage** section identifies criteria checked automatically, partial checks (such as a skipped embedded document), recorded manual verdicts and criteria with no evidence. A check that could not finish gives no evidence. An AAA text contrast scan also counts toward 1.4.3. Use the report alongside keyboard and screen-reader testing when assessing conformance.
+By default, **Copy report** and **Copy JSON** include all findings and manual observations, even when the list is filtered. Whenever a status, check or search filter is active, a **Copy filtered only** checkbox appears in the footer so you can optionally copy only the currently visible findings (marked with a `Filtered view:` header in text reports and a `filter` object in JSON). Its **WCAG 2.2 A/AA coverage** section identifies criteria checked automatically, partial checks (such as a skipped embedded document), recorded manual verdicts and criteria with no evidence. A check that could not finish gives no evidence. An AAA text contrast scan also counts toward 1.4.3. Use the report alongside keyboard and screen-reader testing when assessing conformance.
 
 ## Automatic checks
 
 An expanded finding and **Copy report** give a **Fix** and a **Verify** step where the scan can suggest one, with a **Reference** link to the W3C Understanding page for each WCAG criterion the finding names. Every axe rule the checks use has a fix for its failures, or for its review findings when axe marks the rule best practice or experimental. Advice for a finding that needs review is conditional, such as “If the element is a heading…”, because the scan cannot confirm the problem. Fixes describe the observed condition and never include text entered in a field.
 
-The automatic checks cover text contrast, non-text contrast, button and menu item names, link names, field names, image and object alternatives, document title, frame titles, bypass blocks, page language and language of parts, input purpose, links distinguishable without colour, keyboard access to scrolling content, focus indicators, zoom blocked by the viewport, page refresh and moving text, pointer target size/spacing, heading semantics, tree, list and description list relationships, region and chart series names, table headers and sorting, widget roles and states, and visible labels in accessible names. A region with no accessible name is listed under **Needs review** as **Best practice**, because without a name it is not exposed as a landmark. **Focus indicators** (2.4.7) moves focus to each keyboard-focusable control in turn, as Tab would, and compares its styles, its labels, the next two elements and three ancestors before and after focus. A control with no visible change fails when its outline is removed and needs review otherwise. Focus and blur handlers on the page run, so this check runs after the others and returns focus and the scroll position to where they were. It checks up to 400 controls in the main document, including controls inside open shadow roots and slotted controls. Findings identify editable fields by an authored label or a fallback such as “Password field”. Indicator contrast still needs a separate measurement. Heading scans include an outline. Possible visual headings, ambiguous tree branches and peer regions sharing a name need human review. Chart series are checked when exposed as regions. The semantic and geometry checks use the bundled [axe-core 4.12.1](https://github.com/dequelabs/axe-core/tree/v4.12.1) under its [included MPL licence](extension/vendor/AXE-LICENSE.txt). The bundled checks work offline. An icon check may request an uncached SVG from the inspected site. Embedded documents excluded from a semantic scan are listed as **Not tested**. Target sizes needing an exception decision are listed under **Needs review**.
+The automatic checks cover text contrast, non-text contrast, button and menu item names, link names, field names, image and object alternatives, document title, frame titles, bypass blocks, page language and language of parts, input purpose, links distinguishable without colour, keyboard access to scrolling content, focus indicators, zoom blocked by the viewport, page refresh and moving text, pointer target size/spacing, heading semantics, tree, list and description list relationships, region and chart series names, table headers and sorting, widget roles and states, and visible labels in accessible names. A region with no accessible name is listed under **Needs review** as **Best practice**, because without a name it is not exposed as a landmark. **Focus indicators** (2.4.7, 2.4.11) moves focus to each keyboard-focusable control in turn, as Tab would, and compares its styles, its labels, the next two elements and three ancestors before and after focus, while also checking whether fixed or sticky overlays completely hide (**Fail**, `focus-not-obscured`) or partially cover (**Needs review**, `focus-partially-obscured`) the focused control. A control with no visible change fails when its outline is removed and needs review otherwise. Focus and blur handlers on the page run, so this check runs after the others and returns focus and the scroll position to where they were. It checks up to 400 controls in the main document, including controls inside open shadow roots and slotted controls. Findings identify editable fields by an authored label or a fallback such as “Password field”. Indicator contrast still needs a separate measurement. Heading scans include an outline. Possible visual headings, ambiguous tree branches and peer regions sharing a name need human review. Chart series are checked when exposed as regions. The semantic and geometry checks use the bundled [axe-core 4.12.1](https://github.com/dequelabs/axe-core/tree/v4.12.1) under its [included MPL licence](extension/vendor/AXE-LICENSE.txt). The bundled checks work offline. An icon check may request an uncached SVG from the inspected site. Embedded documents excluded from a semantic scan are listed as **Not tested**. Target sizes needing an exception decision are listed under **Needs review**.
 
 In an ARIA grid or table, a column header with no cell in its column in any other row fails 1.3.1; headers with spanning cells are left to review. For a native data table, open **Inspect data cell headers** in the results, enter a row and column (both start at 1), and choose **Inspect cell**. The inspector reads the current table. For sorting or a widget state change, scan, close the results, operate the control and rerun the same checks in the same named page state. Open **Display options and scan details** to read the recorded states. A before/after comparison requires the same live element. Check the visible indicator and screen-reader announcement against the recorded state. An interactive header may serve another purpose, so missing sort direction needs review.
 
@@ -55,6 +55,8 @@ Open **Manual**, expand a group and select the tests you want. Each group shows 
 Under **Manual**, select **Chart or map information without sight** and **Chart or map without colour alone** to record independent results. Use **Find possible alternatives** to locate candidate graphics, descriptions and tables. Compare a value or trend using the same filters, then record which visible cues distinguish the series or regions.
 
 For **Text spacing**, choose **Apply WCAG text spacing**, hide the popup and operate the page. It sets line height to 1.5, paragraph spacing to 2em, letter spacing to 0.12em and word spacing to 0.16em. The check lists newly clipped text and possible overlap with controls in the viewport. Rerun it after scrolling or opening controls. Inspect any loss before assigning a verdict. **Restore original spacing** removes the test stylesheet without reloading the page. The tool reports coverage limits for author style overrides and samples the main document.
+
+For **Reflow (1.4.10)**, resize the viewport to 320 CSS px (or 1280 px at 400% zoom) and choose **Check horizontal overflow** to measure document overflow and list up to 12 overflowing leaf elements with their selectors.
 
 ## Saved results
 
@@ -113,7 +115,7 @@ The runner opens the extension in a fresh Chrome for Testing profile. Read the s
 
 The `checks` command lists the IDs accepted by `--checks`. On Windows, use **Compare Night sky** in the toolbar for the separate theme comparison.
 
-To use a scan in CI or an AI coding loop, add `--format json` for the same results as data (schema `page-accessibility-checker/results@1`, with deterministic finding and location IDs, `fixConfidence`, structured `contrast` metrics and suggestions, sanitized element opening-tag `html` snippets, `shadowPath` / `framePath` locators, `rect`, verification steps, WCAG references, checks run and WCAG coverage) and `--fail-on fail` or `--fail-on review`. The runner writes the report, then exits with code 2 when it contains confirmed failures, or with `review` also findings that need review. Exit code 1 means the scan did not complete.
+To use a scan in CI or an AI coding loop, add `--format json` for the same results as data (schema `page-accessibility-checker/results@1`, with deterministic finding and location IDs, `fixConfidence`, structured `contrast` metrics and suggestions, privacy-redacted element opening-tag `html` snippets, `shadowPath` / `framePath` locators, `rect`, verification steps, WCAG references, checks run and WCAG coverage) and `--fail-on fail` or `--fail-on review`. The runner writes the report, then exits with code 2 when it contains confirmed failures, or with `review` also findings that need review. Exit code 1 means the scan did not complete.
 
 ```sh
 page-a11y scan http://localhost:3000 --format json --fail-on fail --report home-audit.json
@@ -122,13 +124,26 @@ page-a11y explain home-audit.json --report handoff.md
 page-a11y diff before.json after.json --fail-on regression
 ```
 
-Use `--format summary` or `--status fail,review` on `scan`, `practice`, `summary`, `batch` and `diff` for compact, filtered output. On `scan` and `practice`, add `--viewport 375x812`, `--standard aaa`, `--no-reuse`, `--wait-for SELECTOR`, or `--header "Name: Value"` without writing a custom hook. Use `page-a11y batch plan.json --format json --fail-on fail` to scan multiple URLs, viewports or states in one Chrome session (`page-accessibility-checker/batch@1`). `page-a11y diff` compares only checks present in both reports (so partial reruns never report unrun checks as fixed) and exits with code 2 under `--fail-on regression` if new confirmed failures appear (`--format json` writes `page-accessibility-checker/diff@1`).
+### CLI commands for agents and developers
 
-For a menu or dialog, prepare the page in the runner's browser with `--prepare ./open-dialog.cjs`. For sites requiring SSO or 2FA login, sign in once with `page-a11y login URL --save-auth auth.json` (or `--profile-dir DIR`) and reuse the session via `--storage-state auth.json` or `--profile-dir DIR` on `scan`, `batch`, `interact` and MCP scans (keep auth files and profile directories out of Git). For direct access to the toolbar, use `page-a11y interact URL --workflow ./inspect.cjs`. The [skill guide](skills/page-accessibility-checker/SKILL.md) includes a preparation example, selected checks, a runnable colour measurement and the manual workflows.
+| Command | Purpose |
+| --- | --- |
+| `page-a11y checks` | List all 23 automatic check IDs, labels and WCAG criteria. |
+| `page-a11y scan URL` | Audit a page (`--state`, `--checks`, `--viewport WIDTHxHEIGHT`, `--standard aa\|aaa`, `--no-reuse`, `--wait-for SELECTOR`, repeatable `--header "Name: Value"`, `--prepare FILE.cjs`, `--storage-state`, `--profile-dir`, `--format text\|json\|summary`, `--status fail,review,untested`, `--fail-on fail\|review`, `--report FILE`). |
+| `page-a11y practice` | Audit the bundled local Account settings practice page with the same options as `scan`. |
+| `page-a11y batch CONFIG.json` | Scan multiple URLs, viewports, standards or prepared states in one Chrome session (`page-accessibility-checker/batch@1`). |
+| `page-a11y login URL` | Open a visible browser for interactive SSO/2FA/passkey sign-in and save `--save-auth FILE.json` (`0600`) and/or a dedicated `--profile-dir DIR` (`0700`). |
+| `page-a11y summary FILE.json` | Filter and summarize a saved `results@1` JSON report without launching Chrome (`--status`, `--checks`, `--format`, `--fail-on`). |
+| `page-a11y explain FILE.json` | Generate a plain-language developer guide (`markdown` or `explain@1` JSON) with user impact, priority order, shared contrast root-cause quick wins, exact fixes and copy-paste retest commands. |
+| `page-a11y diff BEFORE.json AFTER.json` | Compare two `results@1` reports (`diff@1`), scoping comparisons to checks present in both reports so partial reruns never report unrun checks as fixed (`--fail-on regression\|fail\|review`). |
+| `page-a11y interact URL --workflow FILE.cjs` | Drive the page and real toolbar popup directly with a trusted local Playwright workflow module. |
+| `page-a11y mcp [--allow-prepare]` | Run the local stdio MCP server for AI clients. |
+
+Custom `--header` values and saved `storageState` `localStorage` entries are scoped strictly to each target's origin so credentials are never sent to third-party subresources or unrelated batch targets. Keep saved auth files and profile directories private and out of Git. The [skill guide](skills/page-accessibility-checker/SKILL.md) includes a preparation example, selected checks, a runnable colour measurement and the manual workflows.
 
 ### MCP server (optional)
 
-To expose `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summarize_report` directly as MCP tools without shelling out, register `page-a11y mcp` in your MCP client config (the client starts and stops the stdio server automatically). See [MCP-SETUP.md](skills/page-accessibility-checker/MCP-SETUP.md) for per-client paths (Antigravity, Cursor, Claude Code, Codex, Claude Desktop) so an AI agent can configure and verify it for you:
+To expose `list_checks`, `scan_page`, `batch_scan`, `diff_reports`, `summarize_report` and `explain_report` directly as MCP tools without shelling out, register `page-a11y mcp` in your MCP client config (the client starts and stops the stdio server automatically). See [MCP-SETUP.md](skills/page-accessibility-checker/MCP-SETUP.md) for per-client paths (Antigravity, Cursor, Claude Code, Codex, Claude Desktop) so an AI agent can configure and verify it for you:
 
 ```json
 {
@@ -140,6 +155,8 @@ To expose `list_checks`, `scan_page`, `batch_scan`, `diff_reports` and `summariz
   }
 }
 ```
+
+In MCP mode, `prepare` hooks are disabled by default (opt in with `--allow-prepare` only when you trust every scanned page), file reads/writes and `profileDir` are confined to the current workspace or OS temp directory (blocking personal browser profiles), and link-local / cloud metadata URLs are blocked.
 
 ## Test
 

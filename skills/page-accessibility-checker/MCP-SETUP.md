@@ -53,7 +53,7 @@ Confirm the server starts, answers `initialize` and `tools/list`, and exits clea
 printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"verify","version":"1.0"}}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' | "<NODE_BIN>" "<CLI_PATH>" mcp
 ```
 
-Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibility-checker"`, the second listing `list_checks`, `scan_page`, `batch_scan`, `diff_reports`, and `summarize_report` — followed by exit code `0`.
+Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibility-checker"`, the second listing `list_checks`, `scan_page`, `batch_scan`, `diff_reports`, `summarize_report`, and `explain_report` — followed by exit code `0`.
 
 ## 5. Available Tools
 
@@ -69,4 +69,6 @@ For pages requiring interactive SSO/2FA login, ask the user to run `page-a11y lo
 ## 6. Security Defaults
 
 - `prepare` hooks (`require()` of local `.cjs` files) are **disabled by default** in MCP mode to guard against prompt injection from untrusted pages. Only pass `"args": ["<CLI_PATH>", "mcp", "--allow-prepare"]` if you trust every page the server scans.
-- `reportPath` writes in MCP mode are restricted to `.json`, `.txt`, and `.md` files inside the current workspace or OS temp directory.
+- `reportPath` writes (`.json`, `.txt`, `.md`), JSON reads (`reportPath`, `beforePath`, `afterPath`, `storageState`), and `profileDir` subdirectories in MCP mode are restricted to the current workspace or OS temp directory, and personal browser profile directories are rejected.
+- Link-local and cloud metadata URLs (`169.254.x.x`, `metadata.google.internal`, `metadata.goog`, `fd00:ec2::254`, `fe80::`) are blocked in MCP mode.
+- Custom `headers` and `storageState` `localStorage` entries are scoped strictly to each target's origin so credentials are never leaked to third-party subresources or other batch origins.

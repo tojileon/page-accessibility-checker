@@ -1,6 +1,6 @@
 # Privacy policy
 
-Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes version 2.8.1.
+Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes version 2.9.0.
 
 ## Summary
 
@@ -41,9 +41,9 @@ The extension copies the selected report, saved measurements or AI agent prompt 
 
 The extension requests no host permissions and cannot read other tabs or browsing history.
 
-## Command-line runner
+## Command-line runner and local MCP server
 
-The optional `page-a11y` runner in the source repository opens the page you specify in a separate local browser. It prints the report to standard output or saves it to the file you name with `--report`. The browser can make the page and image requests described above. Any preparation or workflow script you supply runs locally with your user permissions.
+The optional `page-a11y` runner and local stdio MCP server (`page-a11y mcp`) in the source repository open the page you specify in a separate local browser. They print reports to standard output or save them to the file you name with `--report` / `reportPath`. If you use `page-a11y login`, cookies, `localStorage` or a dedicated browser profile are stored only at the local path you choose with owner-only permissions where supported. The browser can make the page and image requests described above. Any preparation or workflow script you supply runs locally with your user permissions.
 
 ## Changes and contact
 

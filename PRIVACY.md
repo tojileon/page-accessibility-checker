@@ -1,6 +1,6 @@
 # Privacy policy
 
-Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes version 2.9.0.
+Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes versions 2.9.0 and 2.10.0.
 
 ## Summary
 

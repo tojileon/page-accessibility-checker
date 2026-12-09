@@ -213,7 +213,20 @@
   `;
 
   function announce(message) {
-    if (notice) notice.textContent = message;
+    if (!notice) return;
+    notice.textContent = message;
+    const focused = root.activeElement;
+    if (focused && notice.parentElement.contains(focused)) {
+      // Reveal the feedback while keeping the active footer control in view at high zoom.
+      const nearest = {
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'instant',
+        container: 'nearest'
+      };
+      notice.scrollIntoView(nearest);
+      focused.scrollIntoView(nearest);
+    }
   }
 
   function closeBadgeCard(focus = false, returnTo = activeBadge) {

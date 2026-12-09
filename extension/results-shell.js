@@ -61,9 +61,19 @@ globalThis.pageContrast.createResultsPanel = function (root) {
       .copy-bar select{max-width:100%;font-size:13px}
       #copy{background:var(--fill);border-color:var(--fill-line);color:var(--on-fill);font-weight:400}#copy:hover:not(:disabled){background:var(--fill-hover)}
       #copyFeedback:empty{position:absolute}#copyFeedback:not(:empty){width:100%;font-size:13px}
-      @media(max-width:480px){aside{right:6px;bottom:6px;width:calc(100% - 12px);max-height:calc(100dvh - 12px)}.copy-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}.copy-bar label{min-width:0}.copy-bar select{width:100%}#copyFeedback{grid-column:1/-1}.panel-head,#panelBody,.copy-bar{padding-inline:10px}}
+      @media(max-width:480px){
+        /* Reserve reading space as text grows. A tall copy bar scrolls within its row. */
+        aside{right:6px;bottom:6px;width:calc(100% - 12px);max-height:calc(100dvh - 12px);
+          display:grid;grid-template-rows:auto minmax(min(4lh,30dvh),1fr) minmax(min(2lh,20dvh),max-content);
+          overflow:auto;overscroll-behavior:contain}
+        #close{flex:none;white-space:nowrap}
+        #close span{display:none}
+        .copy-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));overflow:auto}
+        .copy-bar label{min-width:0}.copy-bar select{width:100%}#copyFeedback{grid-column:1/-1}
+        .panel-head,#panelBody,.copy-bar{padding-inline:10px}
+      }
       @media(max-height:460px){aside{max-height:calc(100% - 16px)}.panel-head{padding-block:5px}.copy-bar{padding-block:4px}}
-      @media(max-height:256px){aside{display:block;overflow:auto;overscroll-behavior:contain}#panelBody{overflow:visible}}
+      @media(max-height:256px){aside{display:block;overflow:auto;overscroll-behavior:contain}#panelBody,.copy-bar{overflow:visible}}
       /* Status symbols repeat the status word visually; the empty alternative text keeps
          screen readers from announcing them twice. */
       .state::before,.badge::before,#statusFilters button[data-status]::before{font-weight:800;margin-right:.3em}

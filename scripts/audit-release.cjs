@@ -693,6 +693,35 @@ async function main() {
               dimensions.scrollWidth <= dimensions.width && dimensions.readingArea >= 32,
               JSON.stringify(dimensions)
             );
+            if (sample.double && sample.spacing) {
+              await legacyPanel.locator('#copy').press('Enter');
+              await legacyPanel.getByText('Report copied.', { exact: true }).waitFor();
+              const afterCopy = await legacyPanel.evaluate(el => {
+                const footer = el.querySelector('.copy-bar').getBoundingClientRect();
+                const visibleInFooter = element => {
+                  const rect = element.getBoundingClientRect();
+                  return rect.top >= footer.top && rect.bottom <= footer.bottom;
+                };
+                const copy = el.querySelector('#copy');
+                const body = el.querySelector('#panelBody');
+                return {
+                  readingArea: body.getBoundingClientRect().height,
+                  fitsWidth: body.scrollWidth <= body.clientWidth,
+                  copyFocused: el.getRootNode().activeElement === copy,
+                  copyVisible: visibleInFooter(copy),
+                  feedbackVisible: visibleInFooter(el.querySelector('#copyFeedback'))
+                };
+              });
+              evidence.narrowPanelAfterCopy = afterCopy;
+              assert.ok(
+                afterCopy.readingArea >= 32 && afterCopy.fitsWidth,
+                JSON.stringify(afterCopy)
+              );
+              assert.ok(
+                afterCopy.copyFocused && afterCopy.copyVisible && afterCopy.feedbackVisible,
+                JSON.stringify(afterCopy)
+              );
+            }
           } finally {
             await handle.evaluate(modified =>
               modified.forEach(([n, style]) =>

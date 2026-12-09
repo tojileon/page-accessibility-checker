@@ -1,6 +1,6 @@
 {
   "name": "page-accessibility-checker",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "private": true,
   "description": "Local Chrome accessibility checks, contrast measurements and developer reports.",
   "license": "MIT",

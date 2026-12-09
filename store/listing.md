@@ -1,6 +1,6 @@
-# Chrome Web Store listing — Page Accessibility Checker 2.9.0
+# Chrome Web Store listing — Page Accessibility Checker 2.10.0
 
-Draft copy for the Chrome Web Store developer dashboard, field by field. Upload `dist/Page-Accessibility-Checker-2.9.0.zip`.
+Draft copy for the Chrome Web Store developer dashboard, field by field. Upload `dist/Page-Accessibility-Checker-2.10.0.zip`.
 
 ## Store listing tab
 
@@ -43,6 +43,8 @@ A 51-item checklist, grouped under Perceivable, Operable, Understandable and Rob
 
 DEVELOPER REPORTS & AI AGENTS
 "Copy report" (plain text) and "Copy JSON" (structured results@1 schema) give each finding with its location, evidence, steps to reproduce and a WCAG 2.2 A/AA coverage summary. Tick "Copy filtered only" whenever a filter is active to copy only the visible findings. Name page states such as "Billing dialog open" to test several states of the same page.
+
+Related ARIA findings appear under the affected component. Each explanation describes the problem, who it may affect, how to fix it and how to verify the change.
 
 PRIVATE BY DESIGN
 • Runs only on the tab where you open it. No access to other tabs or your browsing history.
@@ -138,7 +140,7 @@ Tick all three certifications:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-Use the public [2.9.0 privacy policy](https://github.com/tojileon/page-accessibility-checker/blob/main/PRIVACY.md) as the privacy policy URL in the dashboard.
+Use the public [privacy policy](https://github.com/tojileon/page-accessibility-checker/blob/main/PRIVACY.md) as the privacy policy URL in the dashboard.
 
 ## Distribution and review
 
@@ -151,9 +153,9 @@ No account or setup is needed. Open any web page, for example https://www.w3.org
 
 ## Before submitting
 
-- [ ] Open the policy URL while signed out and verify that it shows the 2.9.0 policy.
+- [ ] Open the policy URL while signed out and verify that it shows the extension’s privacy policy.
 - [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.9.0.zip` (SHA-256 `8d41ab62849080affa70b709a05a85bf7a6ffdd876d06da7293ac3ec71c60ab3`).
+- [ ] Upload `dist/Page-Accessibility-Checker-2.10.0.zip` (SHA-256 `6c37b8b7cddbf89ff30755de2da7475c129824b2f1f858ee0060bb6a62debf77`).
 - [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.

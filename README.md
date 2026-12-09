@@ -1,6 +1,6 @@
 # Page Accessibility Checker
 
-A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page, recording keyboard and screen-reader tests, and copying reproducible findings for developers. Check results describe the inspected elements and the named page state. See the [release evidence](reports/README.md).
+A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page, recording keyboard and screen-reader tests, and copying reproducible findings for developers. Check results describe the inspected elements and the named page state. [What changed in 2.10.0](https://github.com/tojileon/page-accessibility-checker/releases/tag/v2.10.0).
 
 Using an AI agent? Follow the [agent setup and first scan instructions](#use-with-an-ai-agent).
 
@@ -8,14 +8,15 @@ Using an AI agent? Follow the [agent setup and first scan instructions](#use-wit
 
 Install directly from the **[Chrome Web Store](https://chrome.google.com/webstore/detail/emfnapdaocfgjaneklnkoiacoocbdjdn)** (recommended).
 
-Or load the extension manually from a ZIP release:
+You can also install the GitHub release manually.
 
-1. [Download Page Accessibility Checker 2.9.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.9.0/Page-Accessibility-Checker-2.9.0.zip).
+1. [Download Page Accessibility Checker 2.10.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0.zip) · [SHA-256 checksum](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0.zip.sha256)
 2. Extract the ZIP to a folder you can keep on your computer.
 3. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
-4. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. **Page Accessibility Checker** will appear in your extensions list.
+4. If an older unpacked version is installed from a different folder, copy any reports you want to keep and select **Remove** on that version.
+5. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. Check that the **Page Accessibility Checker** card shows **2.10.0**.
 
-If you already cloned this repository, select its `extension` folder in step 4.
+If you use a Git checkout, select its `extension` folder when you first load it. After updating that checkout, select **Reload** on the extension card.
 
 ## Run your first scan in Chrome
 
@@ -30,17 +31,21 @@ Expanded contrast findings show measured and suggested color swatches with one-c
 
 Opening a box keeps the panel and other boxes visible. **Close result** or Escape returns focus to its badge. To inspect one occurrence of a grouped finding, expand the finding and select **Show on page**. **Back to results** returns to that finding.
 
+On narrow screens, the copy controls can scroll within the footer so enlarged text still leaves room to read findings. When the viewport is very short, the whole panel scrolls.
+
 To scan a subset, open **Choose checks**, select the checks and press **Run selected**. **Run same checks again** repeats the last selection. When testing several states of one page, give each a descriptive **Page state** before scanning, such as “Billing dialog open”.
 
 ### What the report covers
 
 By default, **Copy report** and **Copy JSON** include all findings and manual observations, even when the list is filtered. Whenever a status, check or search filter is active, a **Copy filtered only** checkbox appears in the footer so you can optionally copy only the currently visible findings (marked with a `Filtered view:` header in text reports and a `filter` object in JSON). Its **WCAG 2.2 A/AA coverage** section identifies criteria checked automatically, partial checks (such as a skipped embedded document), recorded manual verdicts and criteria with no evidence. A check that could not finish gives no evidence. An AAA text contrast scan also counts toward 1.4.3. Use the report alongside keyboard and screen-reader testing when assessing conformance.
 
+ARIA findings appear under the affected component’s name, role and selector. When several rules point to the same markup problem, the panel and **Copy report** explain it once, describe who it affects and give a fix to verify. Expand the component to inspect each rule and location. **Copy JSON** links each explanation to the same finding and location IDs.
+
+In the library catalogue example, 39 rows in the **Collections** tree put `role="treeitem"` on an inner `<span>`. The report gives one fix for those rows and a separate explanation for the **Reading formats** listbox. [Previous report](reports/aria-components/before.txt) · [Updated report on the same page](reports/aria-components/after.txt) · [Rescan after repairing the markup](reports/aria-components/repaired.txt)
+
 ## Automatic checks
 
 An expanded finding and **Copy report** give a **Fix** and a **Verify** step where the scan can suggest one, with a **Reference** link to the W3C Understanding page for each WCAG criterion the finding names. Every axe rule the checks use has a fix for its failures, or for its review findings when axe marks the rule best practice or experimental. Advice for a finding that needs review is conditional, such as “If the element is a heading…”, because the scan cannot confirm the problem. Fixes describe the observed condition and never include text entered in a field.
-
-ARIA findings appear under the affected component’s name, role and selector. When several rules point to the same markup problem, the panel and **Copy report** explain it once, describe who it affects and give a fix to verify. Expand the component to inspect each rule and location. **Copy JSON** links each explanation to the same finding and location IDs. The library catalogue example includes the [previous report](reports/aria-components/before.txt), the [updated report on the same page](reports/aria-components/after.txt) and the [rescan after repairing the markup](reports/aria-components/repaired.txt).
 
 The automatic checks cover text contrast, non-text contrast, button and menu item names, link names, field names, image and object alternatives, document title, frame titles, bypass blocks, page language and language of parts, input purpose, links distinguishable without colour, keyboard access to scrolling content, focus indicators, zoom blocked by the viewport, page refresh and moving text, pointer target size/spacing, heading semantics, tree, list and description list relationships, region and chart series names, table headers and sorting, widget roles and states, and visible labels in accessible names. A region with no accessible name is listed under **Needs review** as **Best practice**, because without a name it is not exposed as a landmark. **Focus indicators** (2.4.7, 2.4.11) moves focus to each keyboard-focusable control in turn, as Tab would, and compares its styles, its labels, the next two elements and three ancestors before and after focus, while also checking whether fixed or sticky overlays completely hide (**Fail**, `focus-not-obscured`) or partially cover (**Needs review**, `focus-partially-obscured`) the focused control. A control with no visible change fails when its outline is removed and needs review otherwise. Focus and blur handlers on the page run, so this check runs after the others and returns focus and the scroll position to where they were. It checks up to 400 controls in the main document, including controls inside open shadow roots and slotted controls. Findings identify editable fields by an authored label or a fallback such as “Password field”. Indicator contrast still needs a separate measurement. Heading scans include an outline. Possible visual headings, ambiguous tree branches and peer regions sharing a name need human review. Chart series are checked when exposed as regions. The semantic and geometry checks use the bundled [axe-core 4.12.1](https://github.com/dequelabs/axe-core/tree/v4.12.1) under its [included MPL licence](extension/vendor/AXE-LICENSE.txt). The bundled checks work offline. An icon check may request an uncached SVG from the inspected site. Embedded documents excluded from a semantic scan are listed as **Not tested**. Target sizes needing an exception decision are listed under **Needs review**.
 
@@ -197,7 +202,9 @@ Known, deliberate differences from ACT are recorded in the baseline: a single sy
 
 Each ARIA case scores only findings for the requirement under test. When W3C reuses a fixture for several rules, each rule gets its own result. The guided text-spacing tool flags possible clipping, overlap and incomplete samples for human review. These warnings count as **review** on expected failures and **noise** on passing or inapplicable examples.
 
-The latest release audit is in [reports](reports/README.md).
+### Release verification
+
+All 43 regression test files passed on macOS for 2.10.0. In Chrome for Testing, the extracted ZIP passed 18 interaction checks, and axe reported zero violations across 21 sampled UI states. At 320 × 568 CSS pixels with doubled text and increased spacing, the panel left 168 pixels for findings before and after copying. At 400% browser zoom the focused **Copy report** button and its confirmation were both visible. [2.10.0 verification results (JSON)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0-verification.json) · [Earlier 2.8.1 audit](reports/README.md)
 
 ## Package
 

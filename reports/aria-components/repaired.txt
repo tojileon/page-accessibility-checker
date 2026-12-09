@@ -1,0 +1,21 @@
+Library catalogue
+http://localhost/library/catalogue
+Default state
+
+CONFIRMED FAILURES (0)
+
+SCAN DETAILS
+Most recent run: Tree and list relationships, Widget roles and states
+Tree and list relationships · 2026-12-09T04:03:00.740Z · Default state · 126 passing observations
+Widget roles and states · 2026-12-09T04:03:00.740Z · Default state · 67 passing observations
+  Periodicals Volume 1 Volume 2 Volume 3 Volume 4 Volume 5 Volume 6 Volume 7 Volume 8 Volume 9 Volume 10 Volume 11 Volume 12 Volume 13 Volume 14 Volume 15 Volume 16 Volume 17 Volume 18 Volume 19 Volume 20 Volume 21 Volume 22 Volume 23 Volume 24 Volume 25 Volume 26 Volume 27 Volume 28 Volume 29 Volume 30 Volume 31 Volume 32 Volume 33 Volume 34 Volume 35 Volume 36 Volume 37 Volume 38 — Observed: expanded=true.
+Not tested: Text contrast, Icon and control contrast, Button names, Link names, Form field names, Image alternatives, Page title, Frame titles, Bypass blocks, Page language, Input purpose, Links distinguishable without colour, Keyboard access to scrolling content, Focus indicators, Zoom not blocked, Page refresh and moving text, Target size and spacing, Heading semantics, Region and chart series names, Table headers and sorting, Visible label in accessible name
+
+MANUAL CHECKS
+Not tested
+
+WCAG 2.2 A/AA COVERAGE
+Automatic checks run (2 of 55): 1.3.1, 4.1.2
+Manual verdicts recorded (0 of 55): none
+No evidence in this report (53 of 55): 1.1.1, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.2, 1.3.3, 1.3.4, 1.3.5, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 2.1.1, 2.1.2, 2.1.4, 2.2.1, 2.2.2, 2.3.1, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.4.5, 2.4.6, 2.4.7, 2.4.11, 2.5.1, 2.5.2, 2.5.3, 2.5.4, 2.5.7, 2.5.8, 3.1.1, 3.1.2, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.2.6, 3.3.1, 3.3.2, 3.3.3, 3.3.4, 3.3.7, 3.3.8, 4.1.3
+Automatic checks find some failures of a criterion; a criterion without a failure still needs human review. This report is not a conformance statement.

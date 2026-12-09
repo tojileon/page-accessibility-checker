@@ -89,8 +89,21 @@ function filterReport(report, { statuses = [], checks = [] } = {}) {
   const activeFilter = {};
   if (statuses.length) activeFilter.status = statuses;
   if (checks.length) activeFilter.checks = checks;
+  const included = new Set(filtered.map(f => f.id));
+  const components = report.components
+    ?.map(component => ({
+      ...component,
+      issues: component.issues
+        .map(issue => ({
+          ...issue,
+          rules: issue.rules.filter(rule => included.has(rule.findingId))
+        }))
+        .filter(issue => issue.rules.length)
+    }))
+    .filter(component => component.issues.length);
   return {
     ...report,
+    ...(components ? { components } : {}),
     ...(Object.keys(activeFilter).length ? { filter: activeFilter } : {}),
     findings: filtered
   };

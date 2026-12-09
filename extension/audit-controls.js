@@ -29,10 +29,15 @@
         Array.from(el.selectedOptions, o => o.index + 1).join(', ') || 'none'
       );
     for (const attr of stateAttrs) {
+      if (
+        (attr === 'valuenow' || attr === 'valuetext') &&
+        globalThis.wcagUi.dom.hasEditableValue(el)
+      )
+        continue;
       if (el.hasAttribute('aria-' + attr)) values.set(attr, el.getAttribute('aria-' + attr));
     }
     if (!values.size) return;
-    const name = nameOf(el) || role || el.localName;
+    const name = globalThis.wcagUi.dom.widgetName(el, nameOf) || role || el.localName;
     observe(
       'widget',
       el,
@@ -81,7 +86,8 @@
           ' has a cell in column ' +
           index +
           '. Add the missing cells or remove the header.',
-        nameOf(el) || compact(el.innerText) || 'Column header'
+        nameOf(el) || compact(el.innerText) || 'Column header',
+        'Add the missing data cells in that column, or remove the header if the column has no data.'
       );
   }
 
@@ -133,7 +139,8 @@
         'verify-header-sort',
         'Check whether this header changes the sort order',
         'Interactive header with no aria-sort. If it sorts, operate it, rerun and compare the visible direction with the exposed header or control name and state.',
-        label
+        label,
+        'If this control sorts the table, set aria-sort on the active row or column header and update it when the order changes.'
       );
     else if (
       !['columnheader', 'rowheader'].includes(role) ||
@@ -149,7 +156,8 @@
           ' on ' +
           (role || el.localName) +
           '. Use a supported sort value on the relevant row or column header.',
-        label
+        label,
+        'Put aria-sort on the header that controls the current sort. Use ascending, descending, none or other to describe its actual order.'
       );
   }
 

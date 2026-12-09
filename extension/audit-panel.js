@@ -197,6 +197,9 @@
     .outline-skip{font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--review-bg);color:var(--review);flex:none}
     #scopeCount{overflow-wrap:anywhere;margin:0 0 4px}.panel-head>div{min-width:0}
     .finding details,.unmarked details{min-width:0}.unmarked{border-bottom:1px solid var(--divider)}
+    .aria-component{border-bottom:1px solid var(--divider);padding:6px 0;overflow-wrap:anywhere}
+    .aria-component>summary{padding:6px 0}.aria-component>summary>span{display:block;color:var(--muted);font-size:13px}
+    .aria-component>div{font-size:13px}.aria-component>div>p{margin:6px 0}
     .finding label{display:grid;gap:3px;font-size:13px}.finding select{width:100%}
     .finding .open-location{margin:4px 0 8px}.state[data-status="Not tested"]{background:var(--exempt-bg);color:var(--exempt)}.badge.untested,.badge.exempt{background:#e9edf0;color:#41535b}
     .outline.untested,.outline.exempt{--ink:#52636b}.finding-box:focus-within{z-index:1}
@@ -385,26 +388,39 @@
         return notice;
       })
     );
-    const groups = collect(state, true);
+    const ruleGroups = collect(state, true);
     const manual = state.manual || [];
     for (const result of manual.filter(r => manualStatus(r) === 'fail')) {
-      groups.push({
+      ruleGroups.push({
         finding: { status: 'fail', title: result.label },
         locations: [],
         manualResult: result
       });
     }
     const priority = ['fail', 'review', 'untested', 'pass', 'exempt'];
-    groups.sort((a, b) => priority.indexOf(a.finding.status) - priority.indexOf(b.finding.status));
+    ruleGroups.sort(
+      (a, b) => priority.indexOf(a.finding.status) - priority.indexOf(b.finding.status)
+    );
+    const components = globalThis.wcagUi.components;
+    const sections = components.sections(ruleGroups);
+    const groups = sections.flatMap(section => section.groups);
     groups.forEach((group, i) => {
       group.number = i + 1;
       group.checked = true;
+      group.visible = true;
     });
     pageBoxes = globalThis.wcagUi.addPageBoxes(pageBoxState, groups);
     const findings = root.querySelector('#findings');
-    for (const group of groups) {
-      group.row = rows.drawFinding(group);
-      findings.append(group.row);
+    for (const section of sections) {
+      const parent = section.component ? rows.drawComponent(section) : findings;
+      for (const group of section.groups) {
+        group.row = rows.drawFinding(group);
+        parent.append(group.row);
+      }
+      if (section.component) {
+        section.update();
+        findings.append(parent);
+      }
     }
     const filters = root.querySelector('#statusFilters');
     const empty = root.querySelector('#empty');
@@ -508,6 +524,12 @@
         f.rule,
         f.criterion,
         f.evidence,
+        ...(f.component
+          ? [
+              components.heading(f.component),
+              ...components.lines(components.issues([group])[0]).map(([, value]) => value)
+            ]
+          : []),
         group.check?.label,
         group.check?.id,
         ...(group.locations || []).flatMap(loc => [loc.label, loc.selector])
@@ -540,6 +562,7 @@
         if (group.visible) visibleCount++;
       }
       empty.hidden = visibleCount > 0;
+      for (const section of sections) section.update?.();
       pageBoxes.update(activeStatus);
       syncCopyScope();
     }

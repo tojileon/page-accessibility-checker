@@ -20,6 +20,12 @@
   // retain the authored text outside those controls.
   const valueControls =
     'input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=searchbox],[role=combobox],[role=spinbutton],[role=listbox]';
+  function hasEditableValue(el) {
+    return (
+      (el.isContentEditable || el.matches(valueControls)) &&
+      !el.matches('input[type=range],input[type=button],input[type=submit],input[type=reset]')
+    );
+  }
   function authoredText(node, visible = false) {
     if (!node || node.isContentEditable || node.closest(valueControls)) return '';
     if (!node.querySelector(valueControls))
@@ -30,6 +36,50 @@
       if (!walker.currentNode.parentElement.closest(valueControls))
         parts.push(walker.currentNode.data);
     return parts.join('');
+  }
+
+  function authoredLabelParts(el) {
+    const { quote, limit } = globalThis.wcagLanguage;
+    const compact = text => (text || '').replace(/\s+/g, ' ').trim();
+    // Use authored labels only. A container's descendants may be an entire tree or a user's input.
+    const root = el.getRootNode();
+    const parts = [];
+    for (const id of compact(el.getAttribute('aria-labelledby')).split(' ').filter(Boolean)) {
+      const ref = uniqueMatch('#' + CSS.escape(id), root);
+      const words = compact(
+        ref === el ? el.getAttribute('aria-label') : ref?.contains(el) ? '' : authoredText(ref)
+      );
+      if (!words) continue;
+      if (parts.length) parts.push(' ');
+      parts.push(...quote(words, ref, true));
+    }
+    if (!parts.length) parts.push(...quote(compact(el.getAttribute('aria-label')), el));
+    if (!parts.length) {
+      const label = el.labels?.[0] || el.querySelector(':scope > legend, :scope > caption');
+      parts.push(...quote(compact(authoredText(label)), label, true));
+    }
+    return limit(parts, 100);
+  }
+
+  // An accessible name can incorporate the current value of another field.
+  // Widget-state notes may quote a name only when its sources are safe.
+  function widgetName(el, nameOf) {
+    const refs = (el.getAttribute('aria-labelledby') || '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(id => el.getRootNode().getElementById(id));
+    if (
+      ![el, ...refs, ...(el.labels || [])].some(
+        n =>
+          n && (n.isContentEditable || n.closest(valueControls) || n.querySelector(valueControls))
+      )
+    )
+      return nameOf(el);
+    return (
+      globalThis.wcagLanguage.plain(authoredLabelParts(el)) ||
+      authoredText(el, true).trim() ||
+      el.getAttribute('title')
+    );
   }
 
   // Editable contents can contain a user's answer. Restore these controls using
@@ -379,6 +429,9 @@
     uniqueMatch,
     fieldIdentity,
     authoredText,
+    hasEditableValue,
+    authoredLabelParts,
+    widgetName,
     frameChain,
     inTopViewport,
     selectorInRoot,

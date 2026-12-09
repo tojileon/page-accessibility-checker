@@ -1,0 +1,197 @@
+Library catalogue
+http://localhost/library/catalogue
+Default state
+
+ARIA COMPONENTS (2)
+
+Collections · tree · #collections
+Confirmed failure · aria-required-children (1), aria-required-parent (39), listitem (39)
+What’s wrong: The affected <li> rows have the listitem role. The required role, "treeitem", is on an inner <span>. The intervening list item breaks the relationship with the tree.
+Who it affects: Screen reader users navigating the tree may lose track of which branch an item belongs to.
+Fix: Move role="treeitem" from the inner <span> to each affected <li>. Transfer the item’s ARIA state and update the widget’s focus handling to target that row. Place each branch’s children in a role="group" inside their parent treeitem. Keep aria-expanded in sync with the visible branch.
+Verify: Inspect a nested item’s parent and level in the accessibility tree. Use a screen reader and the arrow keys to navigate, expand and collapse a branch.
+Needs review · tree-group-owner (1)
+What to check: The child group sits beside the treeitem in the markup. The checker could not identify a treeitem that owns this branch.
+Example: The group beside “Periodicals” contains “Volume 1”.
+Who it affects: Screen reader users navigating the tree may lose track of which branch an item belongs to.
+Fix: If these items form a branch, place the group inside the treeitem that expands it, or establish that ownership with aria-owns.
+Verify: Expand and collapse the branch. In the accessibility tree, check which treeitem owns the group and whether its expanded state follows the visible branch.
+
+Reading formats · listbox · #formats
+Confirmed failure · listitem (2), aria-required-children (1), aria-required-parent (2)
+What’s wrong: The affected <li> rows have the listitem role. The required role, "option", is on an inner <span>. The intervening list item breaks the relationship with the listbox.
+Who it affects: Screen reader users choosing an option may miss which choices belong to the listbox.
+Fix: Move role="option" from the inner <span> to each affected <li>. Transfer the item’s ARIA state and update the widget’s focus handling to target that row.
+Verify: Inspect the item roles under the listbox in the accessibility tree. Use a screen reader to move between items and check how their state is announced.
+
+DETAILED FINDINGS
+Section totals count findings across the page. Locations for each finding are listed under their component.
+
+CONFIRMED FAILURES (5)
+
+Collections · tree · #collections
+
+Certain ARIA roles must contain particular children
+Tree and list relationships · 1.3.1 A · aria-required-children
+Element has children which are not allowed: li.
+Where (1)
+  Collections  #collections
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Tree and list relationships.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+Certain ARIA roles must be contained by particular parents
+Tree and list relationships · 1.3.1 A · aria-required-parent
+Required ARIA parents role not present: group, tree.
+Where (39)
+  Library catalogue → Periodicals  #collections > li:nth-child(1) > span:nth-child(1)
+  Library catalogue → Volume 1  #volumes > li:nth-child(1) > span:nth-child(1)
+  Library catalogue → Volume 2  #volumes > li:nth-child(2) > span:nth-child(1)
+  Library catalogue → Volume 3  #volumes > li:nth-child(3) > span:nth-child(1)
+  Library catalogue → Volume 4  #volumes > li:nth-child(4) > span:nth-child(1)
+  Library catalogue → Volume 5  #volumes > li:nth-child(5) > span:nth-child(1)
+  Library catalogue → Volume 6  #volumes > li:nth-child(6) > span:nth-child(1)
+  Library catalogue → Volume 7  #volumes > li:nth-child(7) > span:nth-child(1)
+  Library catalogue → Volume 8  #volumes > li:nth-child(8) > span:nth-child(1)
+  Library catalogue → Volume 9  #volumes > li:nth-child(9) > span:nth-child(1)
+  Library catalogue → Volume 10  #volumes > li:nth-child(10) > span:nth-child(1)
+  Library catalogue → Volume 11  #volumes > li:nth-child(11) > span:nth-child(1)
+  Library catalogue → Volume 12  #volumes > li:nth-child(12) > span:nth-child(1)
+  Library catalogue → Volume 13  #volumes > li:nth-child(13) > span:nth-child(1)
+  Library catalogue → Volume 14  #volumes > li:nth-child(14) > span:nth-child(1)
+  Library catalogue → Volume 15  #volumes > li:nth-child(15) > span:nth-child(1)
+  Library catalogue → Volume 16  #volumes > li:nth-child(16) > span:nth-child(1)
+  Library catalogue → Volume 17  #volumes > li:nth-child(17) > span:nth-child(1)
+  Library catalogue → Volume 18  #volumes > li:nth-child(18) > span:nth-child(1)
+  Library catalogue → Volume 19  #volumes > li:nth-child(19) > span:nth-child(1)
+  Library catalogue → Volume 20  #volumes > li:nth-child(20) > span:nth-child(1)
+  Library catalogue → Volume 21  #volumes > li:nth-child(21) > span:nth-child(1)
+  Library catalogue → Volume 22  #volumes > li:nth-child(22) > span:nth-child(1)
+  Library catalogue → Volume 23  #volumes > li:nth-child(23) > span:nth-child(1)
+  Library catalogue → Volume 24  #volumes > li:nth-child(24) > span:nth-child(1)
+  Library catalogue → Volume 25  #volumes > li:nth-child(25) > span:nth-child(1)
+  Library catalogue → Volume 26  #volumes > li:nth-child(26) > span:nth-child(1)
+  Library catalogue → Volume 27  #volumes > li:nth-child(27) > span:nth-child(1)
+  Library catalogue → Volume 28  #volumes > li:nth-child(28) > span:nth-child(1)
+  Library catalogue → Volume 29  #volumes > li:nth-child(29) > span:nth-child(1)
+  Library catalogue → Volume 30  #volumes > li:nth-child(30) > span:nth-child(1)
+  Library catalogue → Volume 31  #volumes > li:nth-child(31) > span:nth-child(1)
+  Library catalogue → Volume 32  #volumes > li:nth-child(32) > span:nth-child(1)
+  Library catalogue → Volume 33  #volumes > li:nth-child(33) > span:nth-child(1)
+  Library catalogue → Volume 34  #volumes > li:nth-child(34) > span:nth-child(1)
+  Library catalogue → Volume 35  #volumes > li:nth-child(35) > span:nth-child(1)
+  Library catalogue → Volume 36  #volumes > li:nth-child(36) > span:nth-child(1)
+  Library catalogue → Volume 37  #volumes > li:nth-child(37) > span:nth-child(1)
+  Library catalogue → Volume 38  #volumes > li:nth-child(38) > span:nth-child(1)
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Tree and list relationships.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+<li> elements must be contained in a <ul> or <ol>
+Tree and list relationships · 1.3.1 A · listitem
+List item parent element has a role that is not role="list".
+Where (39)
+  Library catalogue → Periodicals
+Volume 1
+Volume 2
+Volume 3
+Volume 4
+Volume 5
+Volume 6
+Volume 7
+Volume 8
+Volume  #collections > li:nth-child(1)
+  Library catalogue → Volume 1  #volumes > li:nth-child(1)
+  Library catalogue → Volume 2  #volumes > li:nth-child(2)
+  Library catalogue → Volume 3  #volumes > li:nth-child(3)
+  Library catalogue → Volume 4  #volumes > li:nth-child(4)
+  Library catalogue → Volume 5  #volumes > li:nth-child(5)
+  Library catalogue → Volume 6  #volumes > li:nth-child(6)
+  Library catalogue → Volume 7  #volumes > li:nth-child(7)
+  Library catalogue → Volume 8  #volumes > li:nth-child(8)
+  Library catalogue → Volume 9  #volumes > li:nth-child(9)
+  Library catalogue → Volume 10  #volumes > li:nth-child(10)
+  Library catalogue → Volume 11  #volumes > li:nth-child(11)
+  Library catalogue → Volume 12  #volumes > li:nth-child(12)
+  Library catalogue → Volume 13  #volumes > li:nth-child(13)
+  Library catalogue → Volume 14  #volumes > li:nth-child(14)
+  Library catalogue → Volume 15  #volumes > li:nth-child(15)
+  Library catalogue → Volume 16  #volumes > li:nth-child(16)
+  Library catalogue → Volume 17  #volumes > li:nth-child(17)
+  Library catalogue → Volume 18  #volumes > li:nth-child(18)
+  Library catalogue → Volume 19  #volumes > li:nth-child(19)
+  Library catalogue → Volume 20  #volumes > li:nth-child(20)
+  Library catalogue → Volume 21  #volumes > li:nth-child(21)
+  Library catalogue → Volume 22  #volumes > li:nth-child(22)
+  Library catalogue → Volume 23  #volumes > li:nth-child(23)
+  Library catalogue → Volume 24  #volumes > li:nth-child(24)
+  Library catalogue → Volume 25  #volumes > li:nth-child(25)
+  Library catalogue → Volume 26  #volumes > li:nth-child(26)
+  Library catalogue → Volume 27  #volumes > li:nth-child(27)
+  Library catalogue → Volume 28  #volumes > li:nth-child(28)
+  Library catalogue → Volume 29  #volumes > li:nth-child(29)
+  Library catalogue → Volume 30  #volumes > li:nth-child(30)
+  Library catalogue → Volume 31  #volumes > li:nth-child(31)
+  Library catalogue → Volume 32  #volumes > li:nth-child(32)
+  Library catalogue → Volume 33  #volumes > li:nth-child(33)
+  Library catalogue → Volume 34  #volumes > li:nth-child(34)
+  Library catalogue → Volume 35  #volumes > li:nth-child(35)
+  Library catalogue → Volume 36  #volumes > li:nth-child(36)
+  Library catalogue → Volume 37  #volumes > li:nth-child(37)
+  Library catalogue → Volume 38  #volumes > li:nth-child(38)
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Tree and list relationships.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+Reading formats · listbox · #formats
+
+<li> elements must be contained in a <ul> or <ol>
+Tree and list relationships · 1.3.1 A · listitem
+List item parent element has a role that is not role="list".
+Where (2)
+  Library catalogue → #formats > li:nth-child(1)  #formats > li:nth-child(1)
+  Library catalogue → #formats > li:nth-child(2)  #formats > li:nth-child(2)
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Tree and list relationships.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+Certain ARIA roles must contain particular children
+Widget roles and states · 1.3.1 A · aria-required-children
+Element has children which are not allowed: li.
+Where (1)
+  Reading formats  #formats
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Widget roles and states.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+Certain ARIA roles must be contained by particular parents
+Widget roles and states · 1.3.1 A · aria-required-parent
+Required ARIA parents role not present: group, listbox.
+Where (2)
+  Library catalogue → li:nth-child(1) > span[role="option"]  #formats > li:nth-child(1) > span:nth-child(1)
+  Library catalogue → li:nth-child(2) > span[role="option"]  #formats > li:nth-child(2) > span:nth-child(1)
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Widget roles and states.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+NEEDS REVIEW (1)
+
+Collections · tree · #collections
+
+Check the parent of this tree branch
+Tree and list relationships · 1.3.1 A · tree-group-owner
+This group contains tree items but has no containing or owning tree item. Verify which item expands this branch.
+Where (1)
+  Library catalogue → Tree branch  #volumes
+Reproduce: Open Library catalogue (http://localhost/library/catalogue). Default state. Run Tree and list relationships.
+Reference: WCAG 1.3.1 https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+
+SCAN DETAILS
+Most recent run: Tree and list relationships, Widget roles and states
+Tree and list relationships · 2026-12-09T04:02:35.982Z · Default state · 86 passing observations
+Widget roles and states · 2026-12-09T04:02:35.982Z · Default state · 64 passing observations
+  Periodicals — Observed: expanded=true.
+Not tested: Text contrast, Icon and control contrast, Button names, Link names, Form field names, Image alternatives, Page title, Frame titles, Bypass blocks, Page language, Input purpose, Links distinguishable without colour, Keyboard access to scrolling content, Focus indicators, Zoom not blocked, Page refresh and moving text, Target size and spacing, Heading semantics, Region and chart series names, Table headers and sorting, Visible label in accessible name
+
+MANUAL CHECKS
+Not tested
+
+WCAG 2.2 A/AA COVERAGE
+Automatic checks run (2 of 55): 1.3.1, 4.1.2
+Manual verdicts recorded (0 of 55): none
+No evidence in this report (53 of 55): 1.1.1, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.2, 1.3.3, 1.3.4, 1.3.5, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 2.1.1, 2.1.2, 2.1.4, 2.2.1, 2.2.2, 2.3.1, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.4.5, 2.4.6, 2.4.7, 2.4.11, 2.5.1, 2.5.2, 2.5.3, 2.5.4, 2.5.7, 2.5.8, 3.1.1, 3.1.2, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.2.6, 3.3.1, 3.3.2, 3.3.3, 3.3.4, 3.3.7, 3.3.8, 4.1.3
+Automatic checks find some failures of a criterion; a criterion without a failure still needs human review. This report is not a conformance statement.

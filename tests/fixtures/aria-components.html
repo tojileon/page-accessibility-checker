@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Library catalogue</title>
+  <main>
+    <h1>Library catalogue</h1>
+    <h2 id="collections-label">Collections</h2>
+    <ul id="collections" role="tree" aria-labelledby="collections-label">
+      <li>
+        <span role="treeitem" aria-expanded="true">Periodicals</span>
+        <ul role="group" id="volumes"></ul>
+      </li>
+    </ul>
+    <ul id="formats" role="listbox" aria-label="Reading formats">
+      <li><span role="option">Print</span></li>
+      <li><span role="option">Audio</span></li>
+    </ul>
+  </main>
+  <script>
+    for (let volume = 1; volume <= 38; volume++) {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      label.setAttribute('role', 'treeitem');
+      label.textContent = 'Volume ' + volume;
+      row.append(label);
+      document.getElementById('volumes').append(row);
+    }
+  </script>
+</html>

@@ -7,6 +7,49 @@ globalThis.wcagUi ??= {};
   globalThis.wcagUi.addFindingRows = ui => {
     const { node, button, filterOptions } = globalThis.wcagUi.dom;
     const { locationName, manualLine, references, verification } = globalThis.wcagUi.report;
+    const components = globalThis.wcagUi.components;
+
+    function drawComponent(section) {
+      const box = node('details');
+      box.className = 'aria-component';
+      const summary = node('summary');
+      const name = node('strong', components.headingParts(section.component));
+      const count = node('span');
+      const explanation = node('div');
+      summary.append(name, count);
+      box.append(summary, explanation);
+      let previous;
+      section.update = () => {
+        const visible = section.groups.filter(group => group.visible);
+        box.hidden = !visible.length;
+        const signature = visible.map(group => group.number).join(',');
+        if (signature === previous) return;
+        previous = signature;
+        const issues = components.issues(visible);
+        const failures = issues.filter(issue => issue.status === 'fail').length;
+        const reviews = issues.length - failures;
+        count.textContent = [
+          failures && `${failures} confirmed ${failures === 1 ? 'issue' : 'issues'}`,
+          reviews && `${reviews} to review`
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        explanation.replaceChildren();
+        for (const issue of issues) {
+          explanation.append(node('p', components.ruleLine(issue)));
+          for (const [label, value] of components.lines(issue, true)) {
+            const line = node('p');
+            line.append(
+              node('strong', label + ': '),
+              Array.isArray(value) ? node('span', value) : value
+            );
+            explanation.append(line);
+          }
+        }
+        if (visible.length) explanation.append(node('strong', 'Rule evidence'));
+      };
+      return box;
+    }
 
     function drawFinding(group) {
       const { check, finding } = group;
@@ -242,8 +285,8 @@ globalThis.wcagUi ??= {};
           result
         );
       }
-      if (finding.fix) box.append(node('p', 'Fix: ' + finding.fix));
-      if (finding.fix || finding.verify)
+      if (!finding.component && finding.fix) box.append(node('p', 'Fix: ' + finding.fix));
+      if (!finding.component && (finding.fix || finding.verify))
         box.append(node('p', 'Verify: ' + verification(check, finding)));
       const links = references(finding);
       if (links.length) {
@@ -260,6 +303,6 @@ globalThis.wcagUi ??= {};
       }
     }
 
-    return { drawFinding };
+    return { drawComponent, drawFinding };
   };
 })();

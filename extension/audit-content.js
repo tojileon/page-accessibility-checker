@@ -615,7 +615,13 @@
       };
     if (rule === 'label-content-name-mismatch') return labelNameGuidance(status);
     if (field?.fix) return { fix: field.fix, verify: fieldVerify };
-    const fix = (status === 'fail' ? semanticFixes : reviewFixes)[rule];
+    let fix = (status === 'fail' ? semanticFixes : reviewFixes)[rule];
+    if (status === 'review' && !fix && rule.startsWith('aria-') && semanticFixes[rule]) {
+      const direct = semanticFixes[rule];
+      fix = /^If\b/.test(direct)
+        ? direct
+        : 'If inspection confirms this issue, ' + direct[0].toLowerCase() + direct.slice(1);
+    }
     const verify = semanticVerify[rule];
     return { ...(fix ? { fix } : {}), ...(verify ? { verify } : {}) };
   }
@@ -709,6 +715,7 @@
           preload: false
         })
       : { violations: [], incomplete: [], passes: [] };
+    const invalidChildren = new Map();
     for (const [kind, status] of [
       ['violations', 'fail'],
       ['incomplete', 'review'],
@@ -827,6 +834,31 @@
               continue;
             }
             const verdict = targetReview || bestPractice || experimental ? 'review' : status;
+            let ruleEvidence = detail || node.failureSummary || rule.description;
+            if (
+              rule.id.startsWith('aria-') &&
+              element &&
+              globalThis.wcagUi.dom.hasEditableValue(element)
+            ) {
+              const valueAttrs = ['aria-valuetext', 'aria-valuenow'].filter(
+                attr => element.hasAttribute(attr) && ruleEvidence.includes(attr)
+              );
+              if (valueAttrs.length)
+                ruleEvidence =
+                  'Check ' +
+                  valueAttrs.join(' and ') +
+                  ' on this editable control. ' +
+                  rule.help +
+                  '.';
+            }
+            if (rule.id === 'aria-required-children' && verdict === 'fail') {
+              invalidChildren.set(
+                element,
+                [...node.any, ...node.all, ...node.none].flatMap(test =>
+                  (test.relatedNodes || []).map(child => child.element)
+                )
+              );
+            }
             entry.findings.push({
               ...where(element, fallback, fallbackParts, Boolean(namedField)),
               status: verdict,
@@ -836,7 +868,7 @@
               evidence: [
                 field?.evidence,
                 pair?.evidence,
-                detail || node.failureSummary || rule.description,
+                ruleEvidence,
                 related.length && 'Affected controls: ' + related.join(', '),
                 experimental && status === 'fail' && experimentalNote
               ]
@@ -866,6 +898,7 @@
         pair.label
       );
     }
+    globalThis.wcagUi.captureAriaContext(pending, invalidChildren);
     // Moving focus runs page handlers, so focus indicators are checked last.
     await globalThis.wcagFocus?.inspect(ids, emit, incomplete);
     // A frame's title is read from this document; only its contents are out of scope.

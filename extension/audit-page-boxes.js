@@ -61,6 +61,8 @@
             return;
           }
           ui.closeBadgeCard();
+          const component = group.details.closest('.aria-component');
+          if (component) component.open = true;
           group.details.open = true;
           group.populate();
           if (group.select) {

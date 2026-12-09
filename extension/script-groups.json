@@ -10,6 +10,8 @@
   ],
   "auditPanel": [
     "audit-panel-dom.js",
+    "audit-aria-context.js",
+    "audit-components.js",
     "audit-report.js",
     "audit-page-boxes.js",
     "audit-findings.js",

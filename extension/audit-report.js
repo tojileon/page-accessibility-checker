@@ -2,6 +2,7 @@
 (() => {
   const { uniqueMatch, target, markerTarget, locatorPaths, openingTag, viewportRect } =
     globalThis.wcagUi.dom;
+  const components = globalThis.wcagUi.components;
   const statusNames = {
     fail: 'Confirmed failures',
     review: 'Needs review',
@@ -359,6 +360,55 @@
     const sameDocument = state.url === location.href;
     const seenFindings = new Map();
     const seenLocations = new Map();
+    const evidenceIds = new Map();
+    const findings = groups.map(({ check, finding, locations }) => {
+      const id = uniqueId(seenFindings, check.id, [
+        check.id,
+        finding.rule || '',
+        finding.criterion || '',
+        finding.iconKey ? ['icon', finding.iconKey] : finding.title,
+        finding.evidence || ''
+      ]);
+      const confidence = fixConfidence(finding);
+      return {
+        id,
+        status: finding.status,
+        check: check.id,
+        checkLabel: check.label,
+        criterion: finding.criterion,
+        rule: text(finding.rule),
+        title: finding.title,
+        evidence: text(finding.evidence),
+        ...(finding.contrast ? { contrast: finding.contrast } : {}),
+        fix: text(finding.fix),
+        ...(confidence ? { fixConfidence: confidence } : {}),
+        verify: finding.fix ? verification(check, finding) : text(finding.verify),
+        references: references(finding),
+        locations: locations.map((f, i) => {
+          const entry = locationEntry(f, i, check, sameDocument, seenLocations);
+          if (f.component) evidenceIds.set(f, { finding: id, location: entry.id });
+          return entry;
+        })
+      };
+    });
+    const ariaComponents = components
+      .sections(groups)
+      .filter(s => s.component)
+      .map(({ component, groups }) => ({
+        role: component.role,
+        name: globalThis.wcagLanguage.plain(component.nameParts),
+        // Identifies the component at scan time, including frame and shadow boundaries.
+        locatorAtScan: component.paths,
+        issues: components.issues(groups).map(({ groups, example, ...issue }) => ({
+          ...issue,
+          ...(example ? { example: globalThis.wcagLanguage.plain(example) } : {}),
+          rules: groups.map(({ finding, locations }) => ({
+            rule: finding.rule,
+            findingId: evidenceIds.get(locations[0]).finding,
+            locationIds: locations.map(f => evidenceIds.get(f).location)
+          }))
+        }))
+      }));
     return {
       schema: 'page-accessibility-checker/results@1',
       title: state.title || '',
@@ -372,34 +422,8 @@
         ...(extraStatuses.has('pass') ? { pass: count('pass') } : {}),
         ...(extraStatuses.has('exempt') ? { exempt: count('exempt') } : {})
       },
-      findings: groups.map(({ check, finding, locations }) => {
-        const id = uniqueId(seenFindings, check.id, [
-          check.id,
-          finding.rule || '',
-          finding.criterion || '',
-          finding.iconKey ? ['icon', finding.iconKey] : finding.title,
-          finding.evidence || ''
-        ]);
-        const confidence = fixConfidence(finding);
-        return {
-          id,
-          status: finding.status,
-          check: check.id,
-          checkLabel: check.label,
-          criterion: finding.criterion,
-          rule: text(finding.rule),
-          title: finding.title,
-          evidence: text(finding.evidence),
-          ...(finding.contrast ? { contrast: finding.contrast } : {}),
-          fix: text(finding.fix),
-          ...(confidence ? { fixConfidence: confidence } : {}),
-          verify: finding.fix ? verification(check, finding) : text(finding.verify),
-          references: references(finding),
-          locations: locations.map((f, i) =>
-            locationEntry(f, i, check, sameDocument, seenLocations)
-          )
-        };
-      }),
+      findings,
+      ...(ariaComponents.length ? { components: ariaComponents } : {}),
       checks: (state.checks || []).map(check => ({
         id: check.id,
         label: check.label,
@@ -431,6 +455,24 @@
     const lines = [state.title || 'Accessibility report', state.url, state.pageState];
     if (state.filter?.description) lines.push(`Filtered view: ${state.filter.description}`);
     lines.push('');
+    const byComponent = components.sections(groups);
+    const withComponent = byComponent.filter(section => section.component);
+    if (withComponent.length) {
+      lines.push(`ARIA COMPONENTS (${withComponent.length})`);
+      for (const section of withComponent) {
+        lines.push('', components.heading(section.component));
+        for (const issue of components.issues(section.groups)) {
+          lines.push(components.ruleLine(issue));
+          for (const [label, value] of components.lines(issue)) lines.push(label + ': ' + value);
+        }
+      }
+      lines.push('', 'DETAILED FINDINGS');
+      if (byComponent.reduce((count, section) => count + section.groups.length, 0) > groups.length)
+        lines.push(
+          'Section totals count findings across the page. Locations for each finding are listed under their component.'
+        );
+      lines.push('');
+    }
     const sections = Object.entries({
       ...statusNames,
       ...(extraStatuses.has('pass') ? { pass: extraStatusNames.pass } : {}),
@@ -449,23 +491,30 @@
       if (!matches.length && !manualFailures.length && !keepEmptyFail) continue;
       printedSection = true;
       lines.push(`${heading.toUpperCase()} (${matches.length + manualFailures.length})`);
-      for (const { check, finding, locations } of matches) {
-        lines.push(
-          '',
-          finding.title,
-          [check.label, finding.criterion, finding.rule].filter(Boolean).join(' · ')
-        );
-        if (finding.evidence) lines.push(finding.evidence);
-        lines.push(`Where (${locations.length})`);
-        locations.forEach((f, i) => {
-          const selector = state.url === location.href ? verifiedSelector(f) : '';
-          lines.push(`  ${f.label || `Occurrence ${i + 1}`}${selector ? `  ${selector}` : ''}`);
-        });
-        lines.push(`Reproduce: ${reproduction(state, check)}`);
-        if (finding.fix) lines.push(`Fix: ${finding.fix}`);
-        lines.push(`Verify: ${verification(check, finding)}`);
-        for (const { criterion, url } of references(finding))
-          lines.push(`Reference: WCAG ${criterion} ${url}`);
+      for (const section of byComponent) {
+        const scoped = section.groups.filter(group => group.finding.status === status);
+        if (scoped.length && section.component)
+          lines.push('', components.heading(section.component));
+        for (const { check, finding, locations } of scoped) {
+          lines.push(
+            '',
+            finding.title,
+            [check.label, finding.criterion, finding.rule].filter(Boolean).join(' · ')
+          );
+          if (finding.evidence) lines.push(finding.evidence);
+          lines.push(`Where (${locations.length})`);
+          locations.forEach((f, i) => {
+            const selector = state.url === location.href ? verifiedSelector(f) : '';
+            lines.push(`  ${f.label || `Occurrence ${i + 1}`}${selector ? `  ${selector}` : ''}`);
+          });
+          lines.push(`Reproduce: ${reproduction(state, check)}`);
+          if (!section.component) {
+            if (finding.fix) lines.push(`Fix: ${finding.fix}`);
+            lines.push(`Verify: ${verification(check, finding)}`);
+          }
+          for (const { criterion, url } of references(finding))
+            lines.push(`Reference: WCAG ${criterion} ${url}`);
+        }
       }
       for (const result of manualFailures) {
         lines.push(

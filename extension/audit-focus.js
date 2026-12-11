@@ -215,6 +215,43 @@
 
   // WCAG 2.4.11 Focus Not Obscured (Minimum): check whether a fixed or sticky
   // overlay covers the focused control after scrolling it into view.
+  // Hit testing also finds transparent layers. Only a solid, unclipped rectangle
+  // covering the whole control provides evidence for a confirmed failure.
+  function opaqueCover(overlay, rect) {
+    const box = overlay.getBoundingClientRect();
+    if (
+      box.left > rect.left ||
+      box.top > rect.top ||
+      box.right < rect.right ||
+      box.bottom < rect.bottom
+    )
+      return false;
+    const style = getComputedStyle(overlay);
+    if (
+      !/^rgb\(/.test(style.backgroundColor) ||
+      style.backgroundClip !== 'border-box' ||
+      [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius
+      ].some(v => v !== '0px')
+    )
+      return false;
+    for (let n = overlay; n; n = composedParent(n)) {
+      const css = getComputedStyle(n);
+      if (
+        css.opacity !== '1' ||
+        css.clipPath !== 'none' ||
+        css.maskImage !== 'none' ||
+        css.filter !== 'none' ||
+        css.transform !== 'none' ||
+        css.mixBlendMode !== 'normal'
+      )
+        return false;
+    }
+    return true;
+  }
   function checkObscured(el) {
     let r = el.getBoundingClientRect();
     if (!r.width || !r.height) return null;
@@ -250,7 +287,7 @@
       coverEl.getAttribute('role') ||
       coverEl.localName;
     return {
-      full: covered === points.length,
+      full: covered === 5 && opaqueCover(coverEl, r),
       coverLabel
     };
   }
@@ -335,10 +372,10 @@
             obscured.full ? 'focus-not-obscured' : 'focus-partially-obscured',
             obscured.full
               ? 'Focused control is hidden behind a fixed or sticky overlay'
-              : 'Focused control is partially covered by a fixed or sticky overlay',
+              : 'Check whether the overlay hides the focused control',
             (obscured.full
               ? 'When focused, this control is completely covered by a fixed or sticky element ('
-              : 'When focused, part of this control is covered by a fixed or sticky element (') +
+              : 'Hit testing found an overlapping element. Confirm visibility with Tab and Shift+Tab (') +
               obscured.coverLabel +
               ').',
             label,

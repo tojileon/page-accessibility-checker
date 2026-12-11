@@ -126,6 +126,14 @@ async function run() {
     // 3. Check filter, quick search, and Copy filtered only checkbox.
     const checkFilter = panel.getByLabel('Filter findings by check');
     const copyFiltered = panel.getByLabel('Copy filtered only');
+    const copyText = async name => {
+      await panel.getByRole('button', { name, exact: true }).click();
+      return page.evaluate(() => navigator.clipboard.readText());
+    };
+    const developerButton = 'Copy developer report';
+    const fullDeveloper = await copyText(developerButton);
+    assert.match(fullDeveloper, /Low contrast text sample/);
+    assert.match(fullDeveloper, /#unnamed/);
     assert.equal(
       await copyFiltered.isVisible(),
       false,
@@ -146,6 +154,7 @@ async function run() {
     const fullWhileFiltered = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(fullWhileFiltered, /Low contrast text sample/);
     assert.doesNotMatch(fullWhileFiltered, /^Filtered view:/m);
+    assert.equal(await copyText(developerButton), fullDeveloper);
 
     // Checked copies only the filtered text and JSON reports.
     await copyFiltered.check();
@@ -156,6 +165,13 @@ async function run() {
     assert.match(filteredText, /Buttons must have discernible text/);
     assert.doesNotMatch(filteredText, /Low contrast text sample/);
     assert.doesNotMatch(filteredText, /focus-not-obscured/);
+    const filteredDeveloper = await copyText(developerButton);
+    assert.match(filteredDeveloper, /Status: Fail · Check: Button names/);
+    assert.match(filteredDeveloper, /1 to fix · 0 to review · 0 untested/);
+    assert.match(filteredDeveloper, /#unnamed/);
+    assert.doesNotMatch(filteredDeveloper, /Low contrast text sample|#coveredBtn/);
+    for (const text of [filteredDeveloper, filteredText])
+      assert.match(text, /Coverage describes the original scan/);
 
     await panel.getByRole('button', { name: 'Copy JSON', exact: true }).click();
     await page.getByText('Filtered JSON report copied.').waitFor();
@@ -176,6 +192,10 @@ async function run() {
     assert.match(passText, /^Filtered view: Status: Pass$/m);
     assert.match(passText, /^PASSING OBSERVATIONS \(\d+\)$/m);
     assert.doesNotMatch(passText, /^CONFIRMED FAILURES/m);
+    const passDeveloper = await copyText(developerButton);
+    assert.match(passDeveloper, /Status: Pass/);
+    assert.match(passDeveloper, /0 developer tasks/);
+    assert.doesNotMatch(passDeveloper, /Fix first|#unnamed|#lowText/);
 
     await panel.locator('#statusFilters button[data-status=all]').click();
     assert.equal(await copyFiltered.isVisible(), false, 'Copy filtered only hides when cleared');
@@ -185,6 +205,13 @@ async function run() {
     await search.fill('low contrast');
     assert.ok((await panel.locator('.finding:visible').count()) >= 1);
     assert.equal(await copyFiltered.isVisible(), true, 'Copy filtered only shown for search');
+    await copyFiltered.check();
+    for (const name of ['Copy report', developerButton]) {
+      const match = await copyText(name);
+      assert.match(match, /Search: "low contrast"/);
+      assert.match(match, /Low contrast text sample/);
+      assert.doesNotMatch(match, /#unnamed|#coveredBtn/);
+    }
     await search.fill('no-such-finding-xyz');
     assert.equal(await panel.locator('.finding:visible').count(), 0);
     await panel.getByText('No findings match this filter.').waitFor();
@@ -194,6 +221,13 @@ async function run() {
     const emptySearchText = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(emptySearchText, /Filtered view: Search: "no-such-finding-xyz"/);
     assert.match(emptySearchText, /No findings match this filter\./);
+    const emptyDeveloper = await copyText(developerButton);
+    assert.match(emptyDeveloper, /Search: "no-such-finding-xyz"/);
+    assert.match(emptyDeveloper, /0 developer tasks/);
+    assert.doesNotMatch(emptyDeveloper, /#unnamed|#lowText|#coveredBtn/);
+    await copyFiltered.uncheck();
+    assert.equal(await copyText(developerButton), fullDeveloper);
+    assert.equal(await copyText('Copy report'), fullWhileFiltered);
     await search.fill('');
 
     // 4. Contrast swatches, Copy hex & live Preview on page toggle + restore on close.
@@ -309,7 +343,7 @@ async function run() {
     assert.equal(
       await panel
         .locator('.finding:visible')
-        .filter({ hasText: 'Buttons must have discernible text' })
+        .filter({ hasText: 'Button has no accessible name' })
         .count(),
       0,
       'earlier button/ARIA findings are hidden during contrast-only rerun'
@@ -318,7 +352,7 @@ async function run() {
     assert.equal(
       await panel
         .locator('.finding:visible')
-        .filter({ hasText: 'Buttons must have discernible text' })
+        .filter({ hasText: 'Button has no accessible name' })
         .count(),
       1,
       'switching to All checks restores earlier findings'

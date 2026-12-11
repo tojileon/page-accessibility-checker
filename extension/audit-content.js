@@ -283,7 +283,13 @@
       criterion: entry.criterion,
       title: label + suffix,
       titleParts: [...ownerParts, suffix],
-      evidence: check.line,
+      evidence:
+        failed && details.text
+          ? check.line.replace(
+              / · (?:Aim for a painted foreground of |Change the background as well\. Best foreground here: ).*$/,
+              ''
+            )
+          : check.line,
       ...(details.data ? { contrast: details.data } : {}),
       ...(failed
         ? {
@@ -921,21 +927,34 @@
         .filter(c => !c.optional && !state.checks.some(r => r.id === c.id))
         .map(c => c.label)
     };
-    const rerun = async ids => {
+    const rerun = async (ids, requestedLevel) => {
       const response = await chrome.runtime.sendMessage({
         type: 'wcag:rerun',
         ids,
         name,
         url: state.url,
-        level: state.level || 'AA'
+        level: requestedLevel || state.level || 'AA'
       });
       if (!response?.ok) throw new Error(response?.error || 'Reopen the extension to try again.');
     };
     globalThis.pageContrast?.cleanup?.();
-    globalThis.wcagPanel.open(view, state.selection.length ? rerun : null);
+    globalThis.wcagPanel.open(view, state.selection.length ? rerun : null, async () => {
+      const result = await chrome.runtime.sendMessage({
+        type: 'wcag:saveReview',
+        url: state.url,
+        name
+      });
+      if (!result?.ok) throw new Error(result?.error || 'Review could not be saved.');
+    });
   }
   function finish(ids, name) {
     const state = session(name);
+    for (const check of pending) {
+      check.viewport = [innerWidth, innerHeight];
+      check.mode = ids.includes('theme') ? 'theme' : 'standard';
+      globalThis.wcagUi.report.recordRun(check);
+    }
+    state.comparison = globalThis.wcagUi.report.compare(state.checks, pending);
     state.checks = registry
       .map(c => pending.find(r => r.id === c.id) || state.checks.find(r => r.id === c.id))
       .filter(Boolean);

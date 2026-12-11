@@ -319,7 +319,7 @@ const tools = [
   {
     name: 'diff_reports',
     description:
-      'Compare two page-accessibility-checker/results@1 reports (by file path or inline JSON) to verify fixes and catch regressions across compared checks.',
+      'Compare two results@1 reports by path or inline JSON. Separate verified fixes, unverified locations and regressions. Use unfiltered scans of the same URL and page state for verification.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -369,7 +369,7 @@ const tools = [
   {
     name: 'explain_report',
     description:
-      'Turn a saved or inline page-accessibility-checker/results@1 report into a plain-language developer guide with user impact ("who is affected" / "why it matters"), priority order (high/medium/review), shared root-cause quick wins, exact fixes and retest commands.',
+      'Turn a saved or inline results@1 report into prioritised developer tasks with grouped component evidence, user impact, example fixes, tester observations, coverage limits and retest commands.',
     inputSchema: {
       type: 'object',
       properties: {

@@ -538,6 +538,22 @@ async function main() {
       const report = await page.evaluate(() => navigator.clipboard.readText());
       assert.ok(report.includes('action-0') && report.includes('action-39'), report.slice(0, 500));
     });
+    await activity('Developer report groups repeated failures with a fix and retest', async () => {
+      await host.getByRole('button', { name: 'Copy developer report', exact: true }).press('Enter');
+      const report = await page.evaluate(() => navigator.clipboard.readText());
+      assert.match(report, /1 to fix/);
+      assert.match(report, /Where \(40 evidence locations\)/);
+      assert.match(report, /Fix: /);
+      assert.match(report, /Verify: /);
+      assert.match(report, /38 more in the detailed report/);
+    });
+    await activity('Jira ticket preserves all locations and WCAG guidance', async () => {
+      await host.getByRole('button', { name: 'Copy as Jira ticket', exact: true }).press('Enter');
+      const ticket = await page.evaluate(() => navigator.clipboard.readText());
+      assert.match(ticket, /^Summary: Button has no accessible name/);
+      assert.equal(new Set(ticket.match(/action-\d+/g)).size, 40);
+      assert.match(ticket, /www\.w3\.org/);
+    });
     await activity('Show and return to selected location using keyboard', async () => {
       await show.focus();
       await page.keyboard.press('Enter');
@@ -581,6 +597,12 @@ async function main() {
       'clean scan'
     );
     await probeHost('No confirmed failures', panelHost);
+    await activity('Removed controls stay unverified on retest', async () => {
+      await host.getByRole('button', { name: 'Copy JSON', exact: true }).press('Enter');
+      const report = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+      assert.equal(report.comparison.filter(r => r.outcome === 'Could not verify').length, 40);
+      assert.ok(!report.comparison.some(r => r.outcome === 'Verified pass'));
+    });
     await page.getByRole('button', { name: 'Close accessibility results' }).click();
     const worker = ctx
       .serviceWorkers()
@@ -694,33 +716,41 @@ async function main() {
               JSON.stringify(dimensions)
             );
             if (sample.double && sample.spacing) {
-              await legacyPanel.locator('#copy').press('Enter');
-              await legacyPanel.getByText('Report copied.', { exact: true }).waitFor();
-              const afterCopy = await legacyPanel.evaluate(el => {
-                const footer = el.querySelector('.copy-bar').getBoundingClientRect();
-                const visibleInFooter = element => {
-                  const rect = element.getBoundingClientRect();
-                  return rect.top >= footer.top && rect.bottom <= footer.bottom;
-                };
-                const copy = el.querySelector('#copy');
-                const body = el.querySelector('#panelBody');
-                return {
-                  readingArea: body.getBoundingClientRect().height,
-                  fitsWidth: body.scrollWidth <= body.clientWidth,
-                  copyFocused: el.getRootNode().activeElement === copy,
-                  copyVisible: visibleInFooter(copy),
-                  feedbackVisible: visibleInFooter(el.querySelector('#copyFeedback'))
-                };
-              });
-              evidence.narrowPanelAfterCopy = afterCopy;
-              assert.ok(
-                afterCopy.readingArea >= 32 && afterCopy.fitsWidth,
-                JSON.stringify(afterCopy)
-              );
-              assert.ok(
-                afterCopy.copyFocused && afterCopy.copyVisible && afterCopy.feedbackVisible,
-                JSON.stringify(afterCopy)
-              );
+              evidence.narrowPanelExports = {};
+              for (const [selector, message] of [
+                ['#copy', 'Report copied.'],
+                ['#developerCopy', 'Developer report copied.'],
+                ['#copyJson', 'JSON report copied.']
+              ]) {
+                await legacyPanel.locator(selector).press('Enter');
+                await legacyPanel.getByText(message, { exact: true }).waitFor();
+                const afterCopy = await legacyPanel.evaluate((el, selector) => {
+                  const footer = el.querySelector('.copy-bar').getBoundingClientRect();
+                  const visibleInFooter = element => {
+                    const rect = element.getBoundingClientRect();
+                    return rect.top >= footer.top && rect.bottom <= footer.bottom;
+                  };
+                  const copy = el.querySelector(selector);
+                  const body = el.querySelector('#panelBody');
+                  return {
+                    readingArea: body.getBoundingClientRect().height,
+                    fitsWidth: body.scrollWidth <= body.clientWidth,
+                    copyFocused: el.getRootNode().activeElement === copy,
+                    copyVisible: visibleInFooter(copy),
+                    feedbackVisible: visibleInFooter(el.querySelector('#copyFeedback'))
+                  };
+                }, selector);
+                evidence.narrowPanelExports[selector] = afterCopy;
+                if (selector === '#copy') evidence.narrowPanelAfterCopy = afterCopy;
+                assert.ok(
+                  afterCopy.readingArea >= 32 && afterCopy.fitsWidth,
+                  JSON.stringify(afterCopy)
+                );
+                assert.ok(
+                  afterCopy.copyFocused && afterCopy.copyVisible && afterCopy.feedbackVisible,
+                  selector + ' ' + JSON.stringify(afterCopy)
+                );
+              }
             }
           } finally {
             await handle.evaluate(modified =>

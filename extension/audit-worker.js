@@ -123,7 +123,7 @@ async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
     .catch(error => call('unsaved', name, error.message).catch(() => {}));
 }
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (!['wcag:run', 'wcag:rerun'].includes(message?.type)) return;
+  if (!['wcag:run', 'wcag:rerun', 'wcag:saveReview'].includes(message?.type)) return;
   async function handle() {
     const fromPopup = sender.url === chrome.runtime.getURL('checker.html');
     if (message.type === 'wcag:run' ? !fromPopup : !sender.tab || sender.frameId !== 0)
@@ -136,6 +136,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       throw new Error('Reopen this page.');
     await navigator.locks.request('wcag-scan-' + tab.id, { ifAvailable: true }, async lock => {
       if (!lock) throw new Error('Another scan is running on this page.');
+      if (message.type === 'wcag:saveReview') {
+        await auditStore.save({ tabId: tab.id, documentIds: [documentId] }, message.url);
+        return;
+      }
       await runAudit(tab, documentId, message.url, message.name, message.ids, message.level);
     });
   }

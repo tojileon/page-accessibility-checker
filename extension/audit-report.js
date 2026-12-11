@@ -108,11 +108,13 @@
   // How completely an automatic check ran: a check with only Not tested
   // findings failed, and one with some (such as a skipped frame) ran partly.
   function runStatus(check) {
+    if (check.originalRun) return check.originalRun;
     const findings = check.findings || [];
     const untested = findings.filter(f => f.status === 'untested').length;
     return !untested ? 'complete' : untested === findings.length ? 'failed' : 'partial';
   }
   function coverageSets(state) {
+    if (state.scanCoverage) return state.scanCoverage;
     const complete = new Set();
     const partial = new Set();
     for (const check of state.checks || []) {
@@ -250,7 +252,7 @@
     const lines = (state.checks || []).map(check => {
       const findings = check.findings || [];
       const passed = check.passed ?? findings.filter(f => f.status === 'pass').length;
-      const partial = findings.some(f => f.status === 'untested');
+      const partial = runStatus(check) !== 'complete';
       const exempt = findings.filter(f => f.status === 'exempt').length;
       return [
         check.label,
@@ -310,6 +312,131 @@
     return count === 1 ? base : `${base}-${count}`;
   }
 
+  function scope(state) {
+    const sets = coverageSets(state);
+    const limits =
+      state.scanLimits || (state.checks || []).filter(c => runStatus(c) !== 'complete').length;
+    return [
+      state.filter && 'Filtered findings. Coverage describes the original scan.',
+      'WCAG 2.2 A/AA · ' +
+        sets.automatic.length +
+        ' of ' +
+        criteria.length +
+        ' criteria touched automatically · ' +
+        sets.partial.length +
+        ' partial · ' +
+        sets.manual.length +
+        ' with manual verdicts · ' +
+        sets.noEvidence.length +
+        ' without evidence.',
+      limits &&
+        limits +
+          (limits === 1 ? ' incomplete check.' : ' incomplete checks.') +
+          ' Inspect skipped content separately.',
+      state.notTested?.length && state.notTested.length + ' checks not run.',
+      'Manual testing of complete tasks is required. This scan cannot establish conformance.'
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  // Only match explicit, unique page IDs. Positional selectors can silently
+  // change owners after an edit. Never infer a fix from absence.
+  function recordRun(check) {
+    const keys = new Map();
+    for (const f of check.findings) {
+      const el = f.element;
+      if (!el?.id || !el.isConnected || el.getRootNode() !== document) continue;
+      const selector = '#' + CSS.escape(el.id);
+      if (uniqueMatch(selector) !== el) continue;
+      const rule = f.rule?.startsWith('focus-indicator') ? 'focus-indicator' : f.rule;
+      const key = hashHex(
+        JSON.stringify([
+          check.id,
+          rule,
+          selector,
+          el.localName,
+          check.criterion,
+          check.mode,
+          check.viewport
+        ])
+      );
+      if (keys.has(key)) {
+        delete keys.get(key).retestKey;
+        continue;
+      }
+      f.retestKey = key;
+      keys.set(key, f);
+    }
+  }
+  // A still-connected node is also usable on an in-place rescan, even without
+  // a stable ID. Never persist or export this DOM-only identity.
+  function liveMatches(check) {
+    const map = new Map();
+    for (const item of check?.findings || []) {
+      if (!item.element?.isConnected) continue;
+      if (!map.has(item.element)) map.set(item.element, new Map());
+      const rules = map.get(item.element);
+      rules.set(item.rule, rules.has(item.rule) ? null : item);
+    }
+    return map;
+  }
+  function compare(previous, updates) {
+    const rows = [];
+    const measure = f => f?.evidence?.match(/Current: ([\d.]+:1)/)?.[1] || f?.status;
+    for (const old of previous) {
+      const next = updates.find(c => c.id === old.id);
+      const map = new Map(next?.findings.filter(f => f.retestKey).map(f => [f.retestKey, f]));
+      const live = liveMatches(next);
+      const prior = liveMatches(old);
+      const sameSettings =
+        next &&
+        old.criterion === next.criterion &&
+        old.mode === next.mode &&
+        String(old.viewport) === String(next.viewport);
+      const used = new Set();
+      for (const f of old.findings) {
+        if (!['fail', 'review'].includes(f.status)) continue;
+        const byNode =
+          sameSettings && prior.get(f.element)?.get(f.rule) === f
+            ? live.get(f.element)?.get(f.rule)
+            : null;
+        const match = byNode || map.get(f.retestKey);
+        if (match) used.add(match);
+        const outcome = !next
+          ? 'Not retested'
+          : !match || (match.status === 'pass' && runStatus(next) !== 'complete')
+            ? 'Could not verify'
+            : match.status === 'pass'
+              ? 'Verified pass'
+              : match.status === 'fail'
+                ? f.status === 'fail'
+                  ? 'Still failing'
+                  : 'New failure'
+                : match.status === 'review'
+                  ? 'Needs review'
+                  : 'Could not verify';
+        rows.push({
+          check: old.id,
+          title: f.title,
+          label: f.label,
+          outcome,
+          before: f.review ? 'Tester ' + f.review.status + ' ' + f.review.note : measure(f),
+          after: measure(match)
+        });
+      }
+      for (const f of next?.findings || [])
+        if (f.status === 'fail' && !used.has(f) && f.retestKey)
+          rows.push({
+            check: old.id,
+            title: f.title,
+            label: f.label,
+            outcome: 'Unmatched failure',
+            after: measure(f)
+          });
+    }
+    return rows;
+  }
   function fixConfidence(finding) {
     if (!finding.fix) return undefined;
     return finding.status === 'review' || /^If\b/.test(finding.fix) ? 'conditional' : 'direct';
@@ -337,6 +464,8 @@
     return {
       id,
       label,
+      ...(f.retestKey ? { retestKey: f.retestKey } : {}),
+      ...(f.review ? { review: f.review } : {}),
       ...(selector ? { selector } : {}),
       ...(tag ? { tag } : {}),
       ...(role ? { role } : {}),
@@ -415,6 +544,9 @@
       url: state.url,
       pageState: state.pageState,
       ...(state.filter?.meta ? { filter: state.filter.meta } : {}),
+      scope: scope(state),
+      ...(state.filter ? { scanSummary: state.scanSummary } : {}),
+      ...(state.comparison?.length && !state.filter ? { comparison: state.comparison } : {}),
       summary: {
         fail: count('fail') + manualFailures,
         review: count('review'),
@@ -430,6 +562,14 @@
         criterion: check.criterion,
         time: check.time,
         run: runStatus(check),
+        ...(state.filter ? { originalPassed: check.originalPassed } : {}),
+        ...(!state.filter && !check.restored && runStatus(check) === 'complete'
+          ? {
+              verifiedPasses: (check.findings || [])
+                .filter(f => f.status === 'pass' && f.retestKey)
+                .map(f => f.retestKey)
+            }
+          : {}),
         passed: check.passed ?? (check.findings || []).filter(f => f.status === 'pass').length,
         ...(check.restored ? { restored: true } : {}),
         ...(check.notes?.length ? { notes: check.notes } : {})
@@ -437,6 +577,12 @@
       notTested: state.notTested || [],
       manual: manual.map(result => ({
         label: result.label,
+        ...(manualStatus(result) === 'fail'
+          ? {
+              ...globalThis.wcagUi.tickets.manualAdvice(result),
+              references: references({ ...result, verify: true })
+            }
+          : {}),
         criterion: result.criterion,
         status: manualStatus(result),
         steps: text(result.steps),
@@ -454,7 +600,7 @@
     const manual = state.manual || [];
     const lines = [state.title || 'Accessibility report', state.url, state.pageState];
     if (state.filter?.description) lines.push(`Filtered view: ${state.filter.description}`);
-    lines.push('');
+    lines.push(scope(state), '');
     const byComponent = components.sections(groups);
     const withComponent = byComponent.filter(section => section.component);
     if (withComponent.length) {
@@ -505,6 +651,10 @@
           lines.push(`Where (${locations.length})`);
           locations.forEach((f, i) => {
             const selector = state.url === location.href ? verifiedSelector(f) : '';
+            if (f.review)
+              lines.push(
+                'Tester verdict: ' + f.review.status + ' · ' + f.review.note + ' · ' + f.review.time
+              );
             lines.push(`  ${f.label || `Occurrence ${i + 1}`}${selector ? `  ${selector}` : ''}`);
           });
           lines.push(`Reproduce: ${reproduction(state, check)}`);
@@ -525,7 +675,14 @@
         );
         if (result.steps) lines.push(`Reproduce: ${result.steps}`);
         if (result.pageState) lines.push(`Page state: ${result.pageState}`);
-        lines.push(`Verify: Repeat ${result.label} in the recorded page state.`);
+        const guidance = globalThis.wcagUi.tickets.manualAdvice(result);
+        lines.push(
+          'Impact: ' + guidance.impact,
+          'Fix: ' + guidance.fix,
+          'Verify: ' + guidance.verify
+        );
+        for (const ref of references({ ...result, verify: true }))
+          lines.push('Reference: ' + ref.url);
       }
       lines.push('');
     }
@@ -533,6 +690,9 @@
     lines.push(
       'SCAN DETAILS',
       ...scanLines(state),
+      ...(!state.filter && state.comparison?.length
+        ? ['', 'RETEST', ...globalThis.wcagUi.tickets.comparisonLines(state.comparison)]
+        : []),
       '',
       'MANUAL CHECKS',
       ...(manual.length ? manual.map(manualLine) : ['Not tested']),
@@ -544,6 +704,11 @@
   }
   globalThis.wcagUi ??= {};
   globalThis.wcagUi.report = {
+    runStatus,
+    coverageSets,
+    scope,
+    recordRun,
+    compare,
     statusNames,
     verifiedSelector,
     manualStatus,

@@ -1,6 +1,6 @@
-# Chrome Web Store listing — Page Accessibility Checker 2.10.0
+# Chrome Web Store listing — Page Accessibility Checker 2.11.0
 
-Draft copy for the Chrome Web Store developer dashboard, field by field. Upload `dist/Page-Accessibility-Checker-2.10.0.zip`.
+Draft copy for the Chrome Web Store developer dashboard, field by field. Upload `dist/Page-Accessibility-Checker-2.11.0.zip`.
 
 ## Store listing tab
 
@@ -19,7 +19,7 @@ Check WCAG accessibility on the current page, inspect contrast, record manual te
 **Description** (plain text: the store doesn't render Markdown)
 
 ```text
-Page Accessibility Checker runs WCAG 2.2 A and AA checks on the page you are looking at, measures colour contrast from what is actually painted on screen, guides you through the tests automation cannot do, and copies a report a developer can act on.
+Check a page against WCAG 2.2 A and AA, measure rendered colours and give developers a prioritised list of fixes.
 
 AUTOMATIC CHECKS
 Select "Check this page" to run all 23 automatic checks, or choose a subset:
@@ -30,7 +30,7 @@ Select "Check this page" to run all 23 automatic checks, or choose a subset:
 • Headings, lists, trees, tables and table sorting, widget roles and states
 • Zoom not blocked, page refresh and moving text, input purpose, links distinguishable without colour, and visible labels in accessible names
 
-Every finding is marked Fail, Review needed, Pass, Exempt or Not tested. Numbered boxes on the page match the rows in the results list. Select a box to read the evidence beside the element, or filter the list and the boxes by status, check type or search text. Toggle "Show tab order" to view sequential keyboard focus badges (2.4.3), or open "Page outline (headings and landmarks)" to spot skipped heading levels and jump to sections.
+Start with "Fix first" and "Fix next", then review uncertain results. Select a numbered box to inspect an element. Filter by status, check or search text. Select Pass to reveal passing boxes. Explore tab order, headings and landmarks from the results panel.
 
 CONTRAST TOOLS
 • Scan contrast at WCAG 2.2 AA or AAA, with colour swatches, one-click hex copy and a temporary "Preview on page" toggle for suggested text and background fixes
@@ -39,12 +39,16 @@ CONTRAST TOOLS
 • Compare a page in Windows Night sky contrast theme with a saved baseline in normal colours
 
 MANUAL TESTING
-A 51-item checklist, grouped under Perceivable, Operable, Understandable and Robust, records your verdict, steps and observations for one success criterion at a time. Together with the automatic checks it covers every WCAG 2.2 A and AA success criterion. Guided tools help test WCAG text spacing (1.4.12) and horizontal overflow for Reflow (1.4.10).
+Use the 51-item checklist to record steps, observations and verdicts. Guided tools help test text spacing and reflow. For a finding that needs review, select a location and record your decision alongside the automatic result.
 
-DEVELOPER REPORTS & AI AGENTS
-"Copy report" (plain text) and "Copy JSON" (structured results@1 schema) give each finding with its location, evidence, steps to reproduce and a WCAG 2.2 A/AA coverage summary. Tick "Copy filtered only" whenever a filter is active to copy only the visible findings. Name page states such as "Billing dialog open" to test several states of the same page.
+DEVELOPER REPORTS
+• "Copy developer report" groups repeated issues and prioritises fixes. See who is affected, where to look, example changes and how to verify the result.
+• "Copy report" includes full evidence and every location. "Copy JSON" exports structured results for developer tools and AI agents.
+• "Copy issue" and "Copy as Jira ticket" prepare a single issue for pasting. No Jira connection is needed.
+• Use "Copy filtered only" to share a subset. Coverage still shows what the scan could and could not check.
 
-Related ARIA findings appear under the affected component. Each explanation describes the problem, who it may affect, how to fix it and how to verify the change.
+RETESTING
+Name the page state, for example "Billing dialog open". After a change, restore that state and select "Retest" on the issue. The checker needs a matching pass to verify a fix. If a control disappears, the report flags it for verification.
 
 PRIVATE BY DESIGN
 • Runs only on the tab where you open it. No access to other tabs or your browsing history.
@@ -73,13 +77,13 @@ MIT licence. The source code, a command-line runner and local MCP server for CI 
 | Small promo tile | 440 × 280, 24-bit PNG | Done: `store/promo-small.png`. |
 | Marquee promo tile | 1400 × 560, 24-bit PNG | Done: `store/promo-marquee.png`. Optional, but used if the store features the extension. Regenerate both tiles with `node scripts/store-promo.cjs` after the screenshots. |
 
-The five screenshots in `store/screenshots/` show version 2.8.1 on the W3C "Before and After" demonstration page (`https://www.w3.org/WAI/demos/bad/before/home.html`). The caption is part of each image. To capture the current interface, run `node scripts/store-screenshots.cjs` (needs the network and Chrome for Testing).
+The five screenshots in `store/screenshots/` show version 2.11.0 on the W3C "Before and After" demonstration page (`https://www.w3.org/WAI/demos/bad/before/home.html`). The caption is part of each image. To capture the current interface, run `node scripts/store-screenshots.cjs` (needs the network and Chrome for Testing).
 
 1. `1-results.png`: results panel beside numbered page boxes, with the Fail + Review needed filter selected. "Match numbered boxes to findings in the results list."
 2. `2-evidence.png`: a result card open beside a link with no accessible name. "Read the evidence beside the element."
 3. `3-manual.png`: the manual Text alternatives check with a Fail verdict selected. "Record the tests automation cannot do."
 4. `4-contrast.png`: the page's Free Penguins colour pair sampled from a capture, 3.884:1, Fail at AA, the same ratio the automatic check reports. "Measure contrast from the rendered page."
-5. `5-report.png`: the start of the copied plain-text report with locations, steps to reproduce and fixes. "Copy a report developers can act on."
+5. `5-report.png`: the developer report summary and first task with 33 affected image locations, an example change and verification guidance. "Copy a report developers can act on."
 
 **Additional fields**
 
@@ -112,7 +116,7 @@ Injects the extension's bundled checking scripts, including axe-core, into the a
 `storage`
 
 ```text
-Session storage keeps page audits for up to 20 URLs and stores saved colour measurements separately by tab and URL. Chrome clears both when it quits. Local storage keeps the user's contrast settings and any baseline saved for a Windows contrast theme comparison.
+Session storage keeps page audits, review notes and retest comparisons for up to 20 URLs and stores saved colour measurements separately by tab and URL. Chrome clears both when it quits. Local storage keeps the user's contrast settings and any baseline saved for a Windows contrast theme comparison.
 ```
 
 **Remote code:** No, I am not using remote code. All JavaScript, including axe-core, is included in the package.
@@ -144,11 +148,11 @@ Use the public [privacy policy](https://github.com/tojileon/page-accessibility-c
 
 ## Distribution and review
 
-- **Visibility:** consider **Unlisted** for the first release, then switch to Public once you have checked the live listing.
+- **Visibility:** keep the existing listing visibility when updating the extension.
 - **Test instructions for reviewers:**
 
 ```text
-No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel. Numbered boxes identify affected elements on the page. Page-level findings appear in the list. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
+No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel. Numbered boxes identify affected elements on the page. Expand a finding to inspect evidence or copy a Jira ticket. Choose "Copy developer report" for grouped tasks and "Copy report" for all locations. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
 ```
 
 ## Before submitting
@@ -157,5 +161,5 @@ No account or setup is needed. Open any web page, for example https://www.w3.org
 - [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.10.0.zip` (SHA-256 `6c37b8b7cddbf89ff30755de2da7475c129824b2f1f858ee0060bb6a62debf77`).
+- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `a013e655ee85f1ae4f51716ca102304d64def77e0fe87ae495c7b2605a27e067`).
 - [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.

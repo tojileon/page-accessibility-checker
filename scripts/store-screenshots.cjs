@@ -124,6 +124,7 @@ async function main() {
     const host = page.locator('[data-wcag-audit-ui]');
     await host.waitFor();
     await host.locator('#statusFilters button[data-status="issues"]').click();
+    await host.locator('#statusFilters').evaluate(el => el.scrollIntoView({ block: 'start' }));
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForTimeout(500);
     await compose(
@@ -157,12 +158,17 @@ async function main() {
     );
     await page.keyboard.press('Escape');
 
-    // 5 is captured now, while the results exist: the copied plain-text report.
-    await host.getByRole('button', { name: 'Copy report', exact: true }).click();
-    const report = await until(
-      () => page.evaluate(() => navigator.clipboard.readText()),
-      'copied report'
-    );
+    // The detailed export supplies the measurement for shot 4. Show the
+    // prioritised developer export, including a complete task, in shot 5.
+    async function copyReport(name, expected) {
+      await host.getByRole('button', { name, exact: true }).click();
+      return until(async () => {
+        const value = await page.evaluate(() => navigator.clipboard.readText());
+        return value.includes(demo) && value.includes(expected) && value.replace(/\r\n/g, '\n');
+      }, name);
+    }
+    const report = await copyReport('Copy report', 'CONFIRMED FAILURES');
+    const developer = await copyReport('Copy developer report', 'developer tasks');
 
     // Close the results so the popup shots show the page itself.
     await host.locator('#close').click();
@@ -260,8 +266,10 @@ async function main() {
     );
     await closePopup(session, popupUrl);
 
-    // 5. The copied report as plain text.
-    const body = `<pre style="margin:0;height:100%;padding:24px 28px;font:15px/1.5 ui-monospace,Menlo,monospace;color:#1c1c1e;white-space:pre-wrap;overflow:hidden">${escapeHtml(report)}</pre>`;
+    // 5. Show the header and first task without cutting off the next task.
+    const excerpt = developer.split('\n\n').slice(0, 2).join('\n\n');
+    if (!excerpt.includes('Verify:')) throw new Error('First task lacks a verification step');
+    const body = `<pre style="margin:0;height:100%;padding:28px;font:16px/1.45 ui-monospace,Menlo,monospace;color:#1c1c1e;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden">${escapeHtml(excerpt)}</pre>`;
     await compose(
       browser,
       composition({ caption: 'Copy a report developers can act on', body }),

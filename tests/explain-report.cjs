@@ -7,6 +7,7 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const execute = promisify(execFile);
+const { explainReport } = require('../skills/page-accessibility-checker/explain-report.cjs');
 
 const cli = path.resolve(__dirname, '../skills/page-accessibility-checker/page-a11y.cjs');
 
@@ -209,6 +210,18 @@ async function run() {
     assert.equal(json.schema, 'page-accessibility-checker/explain@1');
     assert.deepEqual(json.filter, { status: ['fail'] });
     assert.equal(json.items.length, 4);
+    assert.equal(json.summary.review, 0);
+    assert.equal(json.summary.fail, 5);
+    const review = explainReport(sample, { statuses: ['review'] });
+    assert.equal(review.summary.fail, 0);
+    assert.equal(review.manualFailures.length, 0);
+    const positive = explainReport({
+      ...sample,
+      findings: ['pass', 'exempt'].map(status => ({ ...sample.findings[0], status })),
+      manual: []
+    });
+    assert.equal(positive.summary.untested, 0);
+    assert.equal(positive.items.length, 0);
     assert.deepEqual(
       json.items.map(i => i.priority),
       ['high', 'high', 'high', 'medium']

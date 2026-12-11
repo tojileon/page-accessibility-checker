@@ -185,7 +185,8 @@ async function run() {
         )
       ).stdout
     );
-    assert.equal(liveDiff.summary.fixedFail, 3);
+    assert.equal(liveDiff.summary.fixedFail, 0, 'A different URL is not proof of a fix');
+    assert.equal(liveDiff.unverified.filter(f => f.status === 'fail').length, 3);
     assert.equal(liveDiff.summary.newFail, 0);
     assert.equal(liveDiff.summary.remainingFail, 0);
     const scanSummary = await execute(

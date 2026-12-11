@@ -317,12 +317,13 @@
 
   function entries(state) {
     if (!state) return [];
-    return checks.map(({ id, label, criterion }) => {
+    return checks.map(({ id, label, criterion, prompt }) => {
       const answer = state.answers?.[id] || {};
       return {
         id,
         label,
         criterion,
+        ...(answer.status === 'fail' ? { prompt } : {}),
         status: Object.hasOwn(verdicts, answer.status) ? answer.status : 'untested',
         note: answer.note || '',
         steps: answer.steps || '',

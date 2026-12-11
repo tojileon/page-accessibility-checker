@@ -6,6 +6,7 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const execute = promisify(execFile);
+const { diffReports } = require('../skills/page-accessibility-checker/report-tools.cjs');
 
 const cli = path.resolve(__dirname, '../skills/page-accessibility-checker/page-a11y.cjs');
 
@@ -228,10 +229,28 @@ async function run() {
     const beforePath = path.join(cwd, 'before.json');
     const regressedPath = path.join(cwd, 'after-regressed.json');
     const fixedPath = path.join(cwd, 'after-fixed.json');
-    fs.writeFileSync(beforePath, JSON.stringify(before, null, 2));
-    fs.writeFileSync(regressedPath, JSON.stringify(afterRegressed, null, 2));
     fs.writeFileSync(fixedPath, JSON.stringify(afterFixed, null, 2));
 
+    // Only an explicit passing observation for the same target can verify a repair.
+    before.findings[0].locations[0].retestKey = 'note-1';
+    afterRegressed.checks[0].verifiedPasses = ['note-1'];
+    for (const change of [{ pageState: 'Other' }, { filter: { status: 'fail' } }]) {
+      assert.equal(diffReports(before, { ...afterRegressed, ...change }).summary.fixedFail, 0);
+    }
+    const withManual = { ...before, manual: [{ label: 'Keyboard', status: 'fail' }] };
+    for (const status of ['review', 'untested', 'pass']) {
+      const changed = {
+        ...before,
+        findings: before.findings.map(f => ({
+          ...f,
+          status: status === 'pass' ? 'review' : status
+        })),
+        manual: [{ label: 'Keyboard', status }]
+      };
+      assert.equal(diffReports(withManual, changed).summary.fixedFail, status === 'pass' ? 1 : 0);
+    }
+    fs.writeFileSync(beforePath, JSON.stringify(before));
+    fs.writeFileSync(regressedPath, JSON.stringify(afterRegressed));
     // 1. Diff with regression exits 2 under --fail-on regression, excludes unrun/newly-run checks.
     await assert.rejects(
       execute(
@@ -280,7 +299,7 @@ async function run() {
     );
     assert.match(cleanDiff.stdout, /Warning: Page state changed \(Home -> Home fixed\)/);
     assert.match(cleanDiff.stdout, /Not rerun in after \(excluded from fixed\): button/);
-    assert.match(cleanDiff.stdout, /Fixed 3 fail, 0 review \| New 0 fail, 0 review/);
+    assert.match(cleanDiff.stdout, /Fixed 0 fail, 0 review \| New 0 fail, 0 review/);
     assert.doesNotMatch(cleanDiff.stdout, /UNCHANGED/, 'compact summary omits UNCHANGED');
 
     await assert.rejects(

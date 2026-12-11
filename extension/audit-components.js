@@ -163,7 +163,12 @@
             if (key) components.set(key, section);
             result.push(section);
           }
-          part = { check: group.check, finding: { ...loc, fix: group.finding.fix }, locations: [] };
+          part = {
+            rank: group.rank,
+            check: group.check,
+            finding: { ...loc, fix: group.finding.fix },
+            locations: []
+          };
           section.groups.push(part);
           parts.set(partKey, part);
         }

@@ -2,128 +2,7 @@
 
 const { locationTarget, validateReport, filterReport } = require('./report-tools.cjs');
 
-const checkMeta = {
-  text: {
-    priority: 'high',
-    who: 'Low-vision users and anyone reading on bright or low-contrast screens',
-    why: 'Low contrast makes text hard or impossible to read.'
-  },
-  graphic: {
-    priority: 'high',
-    who: 'Low-vision users and people viewing screens in bright light',
-    why: 'Icons, borders or state indicators blend into the background, making controls hard to spot.'
-  },
-  button: {
-    priority: 'high',
-    who: 'Screen reader and voice-control users',
-    why: 'Without an accessible name, users hear only "button" and cannot tell what activating it will do.'
-  },
-  link: {
-    priority: 'high',
-    who: 'Screen reader and voice-control users',
-    why: 'Without clear link text, users cannot tell where the link goes or why they should follow it.'
-  },
-  field: {
-    priority: 'high',
-    who: 'Screen reader users, voice-control users and people clicking labels',
-    why: 'Users cannot tell what information this form field asks for, or the visible caption is not programmatically linked to the input.'
-  },
-  image: {
-    priority: 'high',
-    who: 'Screen reader users and users when images fail to load',
-    why: 'Meaningful images need alt text to convey their purpose; purely decorative images should use alt="" so they are skipped.'
-  },
-  keyboard: {
-    priority: 'high',
-    who: 'Keyboard-only and switch-device users',
-    why: 'Scrollable content cannot be reached or scrolled using the keyboard alone.'
-  },
-  focus: {
-    priority: 'high',
-    who: 'Keyboard-only and low-vision users',
-    why: 'When Tab moves to this control, there is no visible focus indicator showing where the user is on the page.'
-  },
-  zoom: {
-    priority: 'high',
-    who: 'Low-vision and mobile users',
-    why: 'The viewport setting prevents users from pinching or zooming to enlarge text.'
-  },
-  timing: {
-    priority: 'high',
-    who: 'Screen reader users, people with cognitive disabilities and anyone reading slowly',
-    why: 'Automatic page refreshes or moving/blinking text interrupt reading and disorient users.'
-  },
-  frame: {
-    priority: 'high',
-    who: 'Screen reader users',
-    why: 'Without a descriptive frame title, users navigating embedded content cannot tell what is inside the frame.'
-  },
-  table: {
-    priority: 'high',
-    who: 'Screen reader users reading structured data',
-    why: 'Data cells are not clearly associated with their row/column headers, or sorting state is not exposed accurately.'
-  },
-  widget: {
-    priority: 'high',
-    who: 'Screen reader and keyboard users',
-    why: 'Invalid ARIA roles/attributes, hidden focusable controls, or nested interactive elements break assistive technology and keyboard interaction.'
-  },
-  'label-name': {
-    priority: 'medium',
-    who: 'Voice-control users',
-    why: 'Saying the visible label aloud may fail to activate this control because its programmatic accessible name does not include those words.'
-  },
-  title: {
-    priority: 'medium',
-    who: 'Screen reader users and people switching between browser tabs',
-    why: 'Without a descriptive page title, users cannot quickly identify which page is open.'
-  },
-  bypass: {
-    priority: 'medium',
-    who: 'Keyboard-only and screen reader users',
-    why: 'Without a skip link, main landmark or starting heading, keyboard users must Tab past repeated navigation on every page.'
-  },
-  language: {
-    priority: 'medium',
-    who: 'Screen reader users',
-    why: 'Without a valid language tag, screen readers may pronounce the page or passage with the wrong voice and pronunciation rules.'
-  },
-  'input-purpose': {
-    priority: 'medium',
-    who: 'Users with cognitive or motor disabilities and autofill users',
-    why: 'An invalid autocomplete token prevents browsers and password managers from filling common personal details automatically.'
-  },
-  'link-colour': {
-    priority: 'medium',
-    who: 'Color-blind and low-vision users',
-    why: 'Links inside body text rely on color alone to stand out, making them hard to spot without an underline or other non-color cue.'
-  },
-  target: {
-    priority: 'medium',
-    who: 'Motor-impaired users and touch-screen users',
-    why: 'Small or tightly packed clickable targets are easy to miss or tap by mistake.'
-  },
-  heading: {
-    priority: 'medium',
-    who: 'Screen reader users navigating by headings',
-    why: 'Empty headings or visual text styled like a heading without heading markup weaken page navigation.'
-  },
-  tree: {
-    priority: 'medium',
-    who: 'Screen reader users navigating lists and tree views',
-    why: 'Broken list or tree parent/child structure prevents assistive technology from announcing hierarchy and item counts.'
-  },
-  region: {
-    priority: 'medium',
-    who: 'Screen reader users jumping between page landmarks',
-    why: 'Unnamed or duplicate region landmarks make it harder to tell sections apart.'
-  },
-  theme: {
-    priority: 'medium',
-    who: 'Windows High Contrast / forced-colors users',
-    why: 'Visual boundaries, icons or states may disappear when the operating system overrides page colors.'
-  }
-};
+const { checkMeta, tickets, priority, manualAdvice } = require('../../extension/audit-tickets.js');
 
 const priorityOrder = { high: 1, medium: 2, review: 3, untested: 4 };
 
@@ -245,9 +124,9 @@ function detectPatterns(findings) {
   for (const pair of contrastPairs.values()) {
     if (pair.findings < 2 && pair.locations < 2) continue;
     const suggestion = pair.suggestedForeground
-      ? `Changing ${pair.foreground} to ${pair.suggestedForeground.color} (${pair.suggestedForeground.ratio}:1) resolves all of them.`
+      ? `Changing ${pair.foreground} to ${pair.suggestedForeground.color} (${pair.suggestedForeground.ratio}:1) meets this measured threshold. Verify each location after applying.`
       : pair.suggestedBackground
-        ? `Changing background ${pair.background} to ${pair.suggestedBackground.color} (${pair.suggestedBackground.ratio}:1) resolves all of them.`
+        ? `Changing background ${pair.background} to ${pair.suggestedBackground.color} (${pair.suggestedBackground.ratio}:1) meets this measured threshold. Verify each location after applying.`
         : `Both ${pair.foreground} and ${pair.background} need adjustment to reach ${pair.required}:1.`;
     patterns.push({
       type: 'shared-contrast-pair',
@@ -281,27 +160,26 @@ function detectPatterns(findings) {
 function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
   validateReport(rawReport, 'report');
   const filtered = filterReport(rawReport, { statuses, checks });
+  // A Pass or Exempt export can include positive evidence in the findings array.
+  filtered.findings = filtered.findings.filter(f =>
+    ['fail', 'review', 'untested'].includes(f.status)
+  );
   const items = (filtered.findings || []).map(finding => {
     const meta = checkMeta[finding.check] || {
       priority: 'medium',
       who: 'Assistive technology and keyboard users',
       why: 'This accessibility issue can make the element harder to understand or operate.'
     };
-    const priority =
-      finding.status === 'fail'
-        ? meta.priority
-        : finding.status === 'review'
-          ? 'review'
-          : 'untested';
     return {
       id: finding.id,
-      priority,
+      priority: priority(finding, finding.locations?.length),
       status: finding.status,
       check: finding.check,
       checkLabel: finding.checkLabel,
       criterion: finding.criterion,
       rule: finding.rule,
       title: finding.title,
+      evidence: finding.evidence,
       who: meta.who,
       why: buildWhy(finding, meta),
       whatToChange: buildWhatToChange(finding),
@@ -322,8 +200,11 @@ function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
   items.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
 
   const manualFailures = (rawReport.manual || [])
-    .filter(m => m.status === 'fail')
+    .filter(
+      m => m.status === 'fail' && (!statuses.length || statuses.includes('fail')) && !checks.length
+    )
     .map(m => ({
+      ...manualAdvice(m),
       label: m.label,
       criterion: m.criterion,
       steps: m.steps,
@@ -350,9 +231,13 @@ function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
     pageState: rawReport.pageState || 'Default state',
     ...(filtered.filter ? { filter: filtered.filter } : {}),
     summary: {
-      ...(rawReport.summary || { fail: 0, review: 0, untested: 0 }),
+      fail: failingItems.length + counts.manualFail,
+      review: counts.review,
+      untested: counts.untested,
       byPriority: counts
     },
+    tasks: tickets({ ...filtered, manual: [] }),
+    scope: rawReport.scope,
     patterns: detectPatterns(filtered.findings || []),
     items,
     manualFailures,
@@ -375,11 +260,29 @@ function formatExplainMarkdown(explained) {
   ];
   if (explained.filter) {
     const bits = [];
-    if (explained.filter.status?.length) bits.push(`status=${explained.filter.status.join(',')}`);
+    if (explained.filter.status?.length)
+      bits.push(`status=${[explained.filter.status].flat().join(',')}`);
     if (explained.filter.checks?.length) bits.push(`checks=${explained.filter.checks.join(',')}`);
     lines.push(`- **Filter:** ${mdCode(bits.join(' '))}`);
   }
 
+  if (explained.scope) lines.push(oneLine(explained.scope));
+  lines.push(
+    'Restore the original page state before retesting. The state argument labels the run and cannot reopen dialogs or sign in.'
+  );
+  if (explained.tasks?.length) {
+    lines.push('', '## Developer tasks', '');
+    for (const t of explained.tasks) {
+      lines.push(
+        '- ' + oneLine(t.problem) + ' (' + t.locations.length + ' locations) — ' + oneLine(t.impact)
+      );
+      if (t.rules) lines.push('  ' + oneLine(t.fix) + ' ' + oneLine(t.verify));
+      if (t.example) lines.push('  Example only: ' + mdCode(oneLine(t.example)));
+      for (const l of t.locations)
+        if (l.review)
+          lines.push('  Tester: ' + oneLine(l.review.status) + ' ' + oneLine(l.review.note));
+    }
+  }
   if (explained.patterns.length) {
     lines.push('', '## Quick Wins & Shared Root Causes', '');
     for (const pattern of explained.patterns) lines.push(`- ${oneLine(pattern.summary)}`);
@@ -415,6 +318,7 @@ function formatExplainMarkdown(explained) {
           lines.push(`  - ${target}${locId}${html}`);
         }
       }
+      if (item.evidence) lines.push('- **Evidence:** ' + mdCode(oneLine(item.evidence)));
       if (item.verify) lines.push(`- **How to verify:** ${oneLine(item.verify)}`);
       lines.push(`- **Retest:** ${mdCode(item.recheckCommand)}`);
     }
@@ -423,6 +327,7 @@ function formatExplainMarkdown(explained) {
   if (explained.manualFailures.length) {
     lines.push('', `## Recorded Manual Failures (${explained.manualFailures.length})`, '');
     for (const m of explained.manualFailures) {
+      if (m.fix) lines.push(oneLine(m.fix) + ' ' + oneLine(m.verify));
       lines.push(
         `- **${oneLine(m.label)}** (${oneLine(m.criterion || 'manual')}): ${oneLine(m.note || 'No note recorded.')}${m.steps ? ` Steps: ${oneLine(m.steps)}` : ''}`
       );

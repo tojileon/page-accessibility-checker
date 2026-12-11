@@ -142,6 +142,8 @@ async function run() {
       });
     });
     const settle = () => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 180)));
+    assert.equal(await page.locator('.finding-box').count(), 0);
+    await page.locator('#statusFilters [data-status=pass]').click();
     await page.locator('.finding-box').first().waitFor();
     await settle();
     const visible = await page.locator('.finding-box').count();

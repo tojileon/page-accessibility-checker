@@ -12,6 +12,7 @@
     "audit-panel-dom.js",
     "audit-aria-context.js",
     "audit-components.js",
+    "audit-tickets.js",
     "audit-report.js",
     "audit-page-boxes.js",
     "audit-findings.js",

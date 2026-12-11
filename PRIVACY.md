@@ -1,6 +1,6 @@
 # Privacy policy
 
-Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes versions 2.9.0 and 2.10.0.
+Page Accessibility Checker is a Chrome extension that checks the accessibility of the page you choose to inspect. This policy describes versions 2.9.0 through 2.11.0.
 
 ## Summary
 
@@ -20,7 +20,7 @@ The extension runs only when you select its toolbar button or open its settings.
 
 Chrome clears the extension's session storage when you quit the browser. The extension uses it for two kinds of records.
 
-- **Page audits.** The extension keeps findings, manual checklist records, drafts and named states with the page URL, title and save time for up to 20 recently saved pages. Confirming **Clear results…** clears the audit for that URL across all its named states.
+- **Page audits.** The extension keeps findings, per-location tester verdicts and notes, retest comparisons, manual checklist records, drafts and named states with the page URL, title and save time for up to 20 recently saved pages. Confirming **Clear results…** clears the audit for that URL across all its named states.
 - **Saved colour measurements.** **Measure contrast manually** saves your labelled measurements for the current tab and URL. They stay available when you return to that URL in the same tab during the session, including after you clear the page audit. The 20-page limit applies only to audits.
 
 Chrome's **local storage** keeps your contrast standard, measurement reuse setting and any normal-colour baseline you save for a Windows contrast theme comparison. A baseline contains measurements and element descriptions for its page URL. These records persist across browser sessions. Choose **Remove saved baseline** under **Windows contrast themes** to delete the baseline for the current URL. Removing a baseline preserves your settings and audit results.
@@ -29,7 +29,9 @@ Removing the extension from Chrome deletes all of its stored data.
 
 ## Clipboard
 
-The extension copies the selected report, saved measurements or AI agent prompt to your clipboard only when you select a **Copy** button. It never reads your clipboard.
+The extension copies a report, issue, saved measurement or AI agent prompt only when you select a **Copy** button. It never reads your clipboard. When automatic copying is blocked, the panel selects the report for you to copy manually.
+
+**Copy as Jira ticket** prepares text locally. It does not contact Jira or create a ticket. Reports can contain the page URL, authored text, selectors, opening tags and any notes you choose to record. Leave personal details out of notes and review copied content before sharing it.
 
 ## Permissions
 

@@ -1,6 +1,10 @@
 # Page Accessibility Checker
 
-A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page, recording keyboard and screen-reader tests, and copying reproducible findings for developers. Check results describe the inspected elements and the named page state. [What changed in 2.10.0](https://github.com/tojileon/page-accessibility-checker/releases/tag/v2.10.0).
+A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page, recording keyboard and screen-reader tests, and copying reproducible findings for developers. Check results describe the inspected elements and the named page state.
+
+**2.11.0 release candidate** · [Release notes](RELEASE_NOTES.md) · [Report options](#choose-a-report) · [Verification](#release-verification)
+
+The candidate prioritises fixes, groups repeated findings, records per-location reviews and checks whether a rerun actually verified a repair. The installation links below still point to the published release.
 
 Using an AI agent? Follow the [agent setup and first scan instructions](#use-with-an-ai-agent).
 
@@ -8,7 +12,7 @@ Using an AI agent? Follow the [agent setup and first scan instructions](#use-wit
 
 Install directly from the **[Chrome Web Store](https://chrome.google.com/webstore/detail/emfnapdaocfgjaneklnkoiacoocbdjdn)** (recommended).
 
-You can also install the GitHub release manually.
+You can also install the [published 2.10.0 release](https://github.com/tojileon/page-accessibility-checker/releases/tag/v2.10.0) manually.
 
 1. [Download Page Accessibility Checker 2.10.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0.zip) · [SHA-256 checksum](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0.zip.sha256)
 2. Extract the ZIP to a folder you can keep on your computer.
@@ -16,14 +20,20 @@ You can also install the GitHub release manually.
 4. If an older unpacked version is installed from a different folder, copy any reports you want to keep and select **Remove** on that version.
 5. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. Check that the **Page Accessibility Checker** card shows **2.10.0**.
 
-If you use a Git checkout, select its `extension` folder when you first load it. After updating that checkout, select **Reload** on the extension card.
+To try **2.11.0** from this checkout, use **Load unpacked** with the `extension` folder or the [locally built package](#package) after extraction. If the same folder is already loaded, select **Reload** on the extension card, close any old results panel and run a fresh scan.
 
 ## Run your first scan in Chrome
 
 1. Open the web page you want to inspect. In Chrome's toolbar, open **Extensions** and select **Page Accessibility Checker**. Choose **Check this page** to run all 23 automatic checks.
-2. Select a numbered box to read the evidence beside the element. Page-level findings appear in the results list. Choose **Copy report** to share the findings with a developer.
+2. Select a numbered box to read the evidence beside the element. Page-level findings appear in the results list. In 2.11.0, choose **Copy developer report** to share a prioritised list of fixes. In release 2.10.0, use **Copy report** for the detailed findings.
 
 ## Read and retest findings
+
+Version 2.11.0 groups findings under **Fix first**, **Fix next**, **Review manually** and **Could not test**, followed by passing and exempt observations. Priority reflects likely impact and repetition. It does not change the WCAG level. Passing boxes start hidden. Select **Pass** or use an individual row’s checkbox to see them.
+
+Expand a finding to see who is affected, where to look, what to change and how to verify the result. **Technical evidence** reveals additional details. When available, compare the observed opening tag or measured colours with the suggested example. Adapt example markup, names and colours to the page.
+
+For a review, select the affected location and follow the pass and fail guidance. Optionally enter an observation without personal details, then select **Pass**, **Fail** or **Not applicable** to save it. Your verdict appears alongside the automatic finding for that run. Copy it before rerunning the check.
 
 Select a status to filter the results and page boxes. Each button counts findings. **Fail + Review needed** shows both groups. You can also filter by check type or search findings by text, selector or rule. A box's number matches its row. An element can pass one check and fail another. Use a row's checkbox to show or hide its boxes. **Hide boxes** and **Show boxes** preserve the current selections. **Show tab order** draws numbered sequential focus badges (`2.4.3`) over visible controls, and **Page outline (headings and landmarks)** lets you inspect skipped heading levels and jump directly to headings or landmarks.
 
@@ -35,9 +45,26 @@ On narrow screens, the copy controls can scroll within the footer so enlarged te
 
 To scan a subset, open **Choose checks**, select the checks and press **Run selected**. **Run same checks again** repeats the last selection. When testing several states of one page, give each a descriptive **Page state** before scanning, such as “Billing dialog open”.
 
+**Retest** reruns the check or checks behind an issue. The comparison counts individual observations, so a single group can have several outcomes. A **Verified pass** needs a matching pass from a complete check with comparable settings. The checker matches the same live element or a unique page ID. A missing or ambiguous match stays unverified. **Not retested** identifies earlier checks outside the rerun.
+
+### Choose a report
+
+| Action | What you get |
+| --- | --- |
+| **Copy developer report** | Prioritised tasks with representative locations, impact, fixes, verification and WCAG links. Repeated evidence can share one task, so task counts can differ from the panel’s finding counts. |
+| **Copy issue** or **Copy as Jira ticket** | A single finding or component with reproduction steps and its full list of evidence locations. The Jira option adds a summary and description for pasting into a ticket. |
+| **Copy report** | Full plain-text audit with every affected location, technical evidence, scan details and manual observations. |
+| **Copy JSON** | Structured findings, locations, tester decisions, coverage and retest evidence in the existing `page-accessibility-checker/results@1` schema. |
+
+If Chrome blocks clipboard access, for example on an HTTP page, the panel selects the report text. Press Ctrl+C or Command+C to copy it.
+
 ### What the report covers
 
-By default, **Copy report** and **Copy JSON** include all findings and manual observations, even when the list is filtered. Whenever a status, check or search filter is active, a **Copy filtered only** checkbox appears in the footer so you can optionally copy only the currently visible findings (marked with a `Filtered view:` header in text reports and a `filter` object in JSON). Its **WCAG 2.2 A/AA coverage** section identifies criteria checked automatically, partial checks (such as a skipped embedded document), recorded manual verdicts and criteria with no evidence. A check that could not finish gives no evidence. An AAA text contrast scan also counts toward 1.4.3. Use the report alongside keyboard and screen-reader testing when assessing conformance.
+By default, the three report exports use the whole scan even when the list is filtered. When a filter is active, select **Copy filtered only** to limit the findings. A filtered copy keeps the original scan coverage and limitations. JSON identifies the filter in `filter` and preserves the original counts in `scanSummary`. Save an unfiltered JSON copy for comparisons.
+
+For example, select **Fail** and check **Copy filtered only**. Both text exports now cover failures only. **Copy report** lists all matching locations. **Copy developer report** summarises them by task. With **Pass** or **Exempt** selected alone, use **Copy report** or **Copy JSON** for the matching observations. The developer report has no tasks for those statuses.
+
+The **WCAG 2.2 A/AA coverage** section identifies criteria checked automatically, partial checks (such as a skipped embedded document), recorded manual verdicts and criteria with no evidence. A check that could not finish gives no evidence. An AAA text contrast scan also counts toward 1.4.3. Use the report alongside keyboard and screen-reader testing when assessing conformance.
 
 ARIA findings appear under the affected component’s name, role and selector. When several rules point to the same markup problem, the panel and **Copy report** explain it once, describe who it affects and give a fix to verify. Expand the component to inspect each rule and location. **Copy JSON** links each explanation to the same finding and location IDs.
 
@@ -47,7 +74,7 @@ In the library catalogue example, 39 rows in the **Collections** tree put `role=
 
 An expanded finding and **Copy report** give a **Fix** and a **Verify** step where the scan can suggest one, with a **Reference** link to the W3C Understanding page for each WCAG criterion the finding names. Every axe rule the checks use has a fix for its failures, or for its review findings when axe marks the rule best practice or experimental. Advice for a finding that needs review is conditional, such as “If the element is a heading…”, because the scan cannot confirm the problem. Fixes describe the observed condition and never include text entered in a field.
 
-The automatic checks cover text contrast, non-text contrast, button and menu item names, link names, field names, image and object alternatives, document title, frame titles, bypass blocks, page language and language of parts, input purpose, links distinguishable without colour, keyboard access to scrolling content, focus indicators, zoom blocked by the viewport, page refresh and moving text, pointer target size/spacing, heading semantics, tree, list and description list relationships, region and chart series names, table headers and sorting, widget roles and states, and visible labels in accessible names. A region with no accessible name is listed under **Needs review** as **Best practice**, because without a name it is not exposed as a landmark. **Focus indicators** (2.4.7, 2.4.11) moves focus to each keyboard-focusable control in turn, as Tab would, and compares its styles, its labels, the next two elements and three ancestors before and after focus, while also checking whether fixed or sticky overlays completely hide (**Fail**, `focus-not-obscured`) or partially cover (**Needs review**, `focus-partially-obscured`) the focused control. A control with no visible change fails when its outline is removed and needs review otherwise. Focus and blur handlers on the page run, so this check runs after the others and returns focus and the scroll position to where they were. It checks up to 400 controls in the main document, including controls inside open shadow roots and slotted controls. Findings identify editable fields by an authored label or a fallback such as “Password field”. Indicator contrast still needs a separate measurement. Heading scans include an outline. Possible visual headings, ambiguous tree branches and peer regions sharing a name need human review. Chart series are checked when exposed as regions. The semantic and geometry checks use the bundled [axe-core 4.12.1](https://github.com/dequelabs/axe-core/tree/v4.12.1) under its [included MPL licence](extension/vendor/AXE-LICENSE.txt). The bundled checks work offline. An icon check may request an uncached SVG from the inspected site. Embedded documents excluded from a semantic scan are listed as **Not tested**. Target sizes needing an exception decision are listed under **Needs review**.
+The automatic checks cover text contrast, non-text contrast, button and menu item names, link names, field names, image and object alternatives, document title, frame titles, bypass blocks, page language and language of parts, input purpose, links distinguishable without colour, keyboard access to scrolling content, focus indicators, zoom blocked by the viewport, page refresh and moving text, pointer target size/spacing, heading semantics, tree, list and description list relationships, region and chart series names, table headers and sorting, widget roles and states, and visible labels in accessible names. A region with no accessible name is listed under **Needs review** as **Best practice**, because without a name it is not exposed as a landmark. **Focus indicators** (2.4.7, 2.4.11) moves focus to each keyboard-focusable control in turn, as Tab would, and compares its styles, its labels, the next two elements and three ancestors before and after focus, while also checking whether a fixed or sticky overlay covers the focused control. A fully covering opaque overlay can trigger **Fail** (`focus-not-obscured`). Partial coverage or uncertainty about opacity triggers **Needs review** (`focus-partially-obscured`). A control with no visible change fails when its outline is removed and needs review otherwise. Focus and blur handlers on the page run, so this check runs after the others and returns focus and the scroll position to where they were. It checks up to 400 controls in the main document, including controls inside open shadow roots and slotted controls. Findings identify editable fields by an authored label or a fallback such as “Password field”. Indicator contrast still needs a separate measurement. Heading scans include an outline. Possible visual headings, ambiguous tree branches and peer regions sharing a name need human review. Chart series are checked when exposed as regions. The semantic and geometry checks use the bundled [axe-core 4.12.1](https://github.com/dequelabs/axe-core/tree/v4.12.1) under its [included MPL licence](extension/vendor/AXE-LICENSE.txt). The bundled checks work offline. An icon check may request an uncached SVG from the inspected site. Embedded documents excluded from a semantic scan are listed as **Not tested**. Target sizes needing an exception decision are listed under **Needs review**.
 
 In an ARIA grid or table, a column header with no cell in its column in any other row fails 1.3.1; headers with spanning cells are left to review. For a native data table, open **Inspect data cell headers** in the results, enter a row and column (both start at 1), and choose **Inspect cell**. The inspector reads the current table. For sorting or a widget state change, scan, close the results, operate the control and rerun the same checks in the same named page state. Open **Display options and scan details** to read the recorded states. A before/after comparison requires the same live element. Check the visible indicator and screen-reader announcement against the recorded state. An interactive header may serve another purpose, so missing sort direction needs review.
 
@@ -119,10 +146,11 @@ Setup links the skill into `~/.agents/skills` and the Codex skills directory and
 Run the scan from the project being checked. Replace the example URL with the user's URL. If the prompt still contains `[page URL]`, ask which page to check.
 
 ```sh
-page-a11y scan "http://localhost:3000" --report accessibility-report.txt
+page-a11y scan "http://localhost:3000" --format json --report accessibility-report.json
+page-a11y explain accessibility-report.json --report developer-report.md
 ```
 
-The runner opens the extension in a fresh Chrome for Testing profile. Read the saved report, summarize confirmed failures and items needing manual review, and give the user the report path. To try the runner on its bundled practice page, run `page-a11y practice --report practice-report.txt`.
+The runner opens the extension in a fresh Chrome for Testing profile. Keep the unfiltered JSON for retesting. Share the Markdown report with grouped tasks, user impact and verification steps. The default CLI text export matches **Copy report**. To try the runner on its bundled practice page, run `page-a11y practice --report practice-report.txt`.
 
 The `checks` command lists the IDs accepted by `--checks`. On Windows, use **Compare Night sky** in the toolbar for the separate theme comparison.
 
@@ -145,8 +173,8 @@ page-a11y diff before.json after.json --fail-on regression
 | `page-a11y batch CONFIG.json` | Scan multiple URLs, viewports, standards or prepared states in one Chrome session (`page-accessibility-checker/batch@1`). |
 | `page-a11y login URL` | Open a visible browser for interactive SSO/2FA/passkey sign-in and save `--save-auth FILE.json` (`0600`) and/or a dedicated `--profile-dir DIR` (`0700`). |
 | `page-a11y summary FILE.json` | Filter and summarize a saved `results@1` JSON report without launching Chrome (`--status`, `--checks`, `--format`, `--fail-on`). |
-| `page-a11y explain FILE.json` | Generate a plain-language developer guide (`markdown` or `explain@1` JSON) with user impact, priority order, shared contrast root-cause quick wins, exact fixes and copy-paste retest commands. |
-| `page-a11y diff BEFORE.json AFTER.json` | Compare two `results@1` reports (`diff@1`), scoping comparisons to checks present in both reports so partial reruns never report unrun checks as fixed (`--fail-on regression\|fail\|review`). |
+| `page-a11y explain FILE.json` | Generate a plain-language developer guide (`markdown` or `explain@1` JSON) with grouped tasks, user impact, suggested fixes, review notes and retest commands. |
+| `page-a11y diff BEFORE.json AFTER.json` | Compare shared checks in two `results@1` reports (`diff@1`). Counting a fix requires matching pass evidence in the same page state. Missing matches, including older reports without that evidence, stay unverified (`--fail-on regression\|fail\|review`). |
 | `page-a11y interact URL --workflow FILE.cjs` | Drive the page and real toolbar popup directly with a trusted local Playwright workflow module. |
 | `page-a11y mcp [--allow-prepare]` | Run the local stdio MCP server for AI clients. |
 
@@ -204,11 +232,24 @@ Each ARIA case scores only findings for the requirement under test. When W3C reu
 
 ### Release verification
 
-All 43 regression test files passed on macOS for 2.10.0. In Chrome for Testing, the extracted ZIP passed 18 interaction checks, and axe reported zero violations across 21 sampled UI states. At 320 × 568 CSS pixels with doubled text and increased spacing, the panel left 168 pixels for findings before and after copying. At 400% browser zoom the focused **Copy report** button and its confirmation were both visible. [2.10.0 verification results (JSON)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0-verification.json) · [Earlier 2.8.1 audit](reports/README.md)
+The **2.11.0 candidate** passed all 44 regression test files on macOS. The extracted ZIP passed 21 interaction checks in Chrome for Testing. Axe reported zero violations across 21 sampled extension UI states and left colour contrast for review in nine of them. With doubled text and increased spacing at 320 × 568 CSS pixels, all three report exports kept the focused button and confirmation visible with 168 pixels for findings. At 400% browser zoom in a 1280 × 720 window the three keyboard copy actions also kept their confirmations visible. These samples cover the tested workflows only.
+
+The pinned ACT benchmark matched the baseline with no regressions. Of 644 cases, 10 could not run. The baseline includes two missed failures and one false failure.
+
+Previous evidence · [2.10.0 verification results (JSON)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0-verification.json) · [Earlier 2.8.1 audit](reports/README.md)
 
 ## Package
 
-Run `python3 scripts/package.py` (or `py -3 scripts/package.py` on Windows). The script writes `dist/Page-Accessibility-Checker-<version>.zip` using the manifest version and places the manifest at the root of the ZIP. Extract it and choose the extracted folder in Chrome's **Load unpacked** dialog.
+Run `python3 scripts/package.py` (or `py -3 scripts/package.py` on Windows). The script checks that the extension manifest, npm package and lockfile versions agree. It writes a ZIP with `manifest.json` at its root and a matching `.zip.sha256` file in `dist/`. Extract into a fresh folder and choose it in Chrome’s **Load unpacked** dialog.
+
+To verify the 2.11.0 build on macOS, run these commands from the checkout. The audit uses an isolated Chrome for Testing profile and writes local evidence in the temporary folder.
+
+```sh
+(cd dist && shasum -a 256 -c Page-Accessibility-Checker-2.11.0.zip.sha256)
+work="$(mktemp -d)"
+unzip -q dist/Page-Accessibility-Checker-2.11.0.zip -d "$work/extension"
+node scripts/audit-release.cjs "$work/extension" "$work/audit.json"
+```
 
 ## Contributing
 

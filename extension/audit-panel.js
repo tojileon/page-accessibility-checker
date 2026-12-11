@@ -5,7 +5,7 @@
   const { node, button, watchFrameFocus, filterOptions, matchesStatus } = globalThis.wcagUi.dom;
   const { manualStatus, collect, manualLine, scanLines, format, data } = globalThis.wcagUi.report;
   let host, root, panel, compact, notice, previousFocus, selectedButton;
-  let savedState, rerun, selectionLabel, listeners;
+  let savedState, rerun, saveReview, selectionLabel, listeners;
   let openedURL, scrollArea, activeBadge;
   const activePreviews = new Map();
 
@@ -162,12 +162,80 @@
     announce: (...args) => announce(...args),
     closeBadgeCard: (...args) => closeBadgeCard(...args),
     showLocation: (...args) => view.showLocation(...args),
+    saveReview: () => saveReview?.(),
+    issueActions(groups) {
+      const actions = node('div');
+      actions.className = 'ticket-actions';
+      const checks = [...new Set(groups.map(g => g.check).filter(Boolean))];
+      const selected = new Set(groups.flatMap(g => g.locations));
+      function copyIssue(jira) {
+        const report = data({
+          ...savedState,
+          comparison: null,
+          scanCoverage: globalThis.wcagUi.report.coverageSets(savedState),
+          scanLimits: savedState.checks.filter(
+            c => globalThis.wcagUi.report.runStatus(c) !== 'complete'
+          ).length,
+          checks: checks.map(check => ({
+            ...check,
+            findings: check.findings.filter(f => selected.has(f))
+          })),
+          manual: groups.map(g => g.manualResult).filter(Boolean)
+        });
+        return copyContent(
+          savedState,
+          globalThis.wcagUi.tickets.developer(report, true, jira),
+          'Developer issue',
+          jira ? 'Jira ticket copied.' : 'Issue copied.'
+        );
+      }
+      actions.append(
+        button('Copy issue', () => copyIssue(false)),
+        button('Copy as Jira ticket', () => copyIssue(true))
+      );
+      if (rerun && checks.length) {
+        const retest = button('Retest', async () => {
+          const current = savedState;
+          if (retest.getAttribute('aria-disabled') === 'true') return;
+          retest.setAttribute('aria-disabled', 'true');
+          announce('Retesting this issue.');
+          try {
+            const ids = current.selection?.includes('theme')
+              ? current.selection
+              : checks.map(c => c.id);
+            const next = await rerun(ids, checks[0].level);
+            if (next?.checks) open(next, rerun, saveReview);
+          } catch (error) {
+            announce('Could not retest. ' + error.message);
+          } finally {
+            retest.removeAttribute('aria-disabled');
+          }
+        });
+        actions.append(retest);
+      }
+      return actions;
+    },
     togglePreview: (...args) => togglePreview(...args)
   };
   const rows = globalThis.wcagUi.addFindingRows(panelState);
 
   // The panel, row, filter and marker styles come from the contrast results shell.
   const css = `
+    @media(min-width:481px) and (min-height:461px){aside{max-height:min(760px,88vh)}}
+    .copy-bar #copy{background:var(--surface);color:var(--text);border-color:var(--border)}
+    .copy-bar #copy:hover:not(:disabled){background:var(--sunken)}
+    .copy-bar #developerCopy{flex-grow:1}
+    @media(max-width:480px){.copy-bar button,#copyFeedback{order:var(--copy-order,99)}}
+    .ticket-actions{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+    .ticket-actions button,.copy-bar button{font-size:13px;padding:5px 8px}
+    .ticket-actions textarea{min-height:3em}
+    .ticket-actions label{width:100%}
+    .ticket-actions button[aria-pressed=true]{color:var(--on-accent);background:var(--accent)}
+    .priority{font-size:14px;margin:12px 0 4px;color:var(--text)}
+    .coverage{margin:6px 0;font-size:13px}
+    .coverage summary{padding:6px 0;font-weight:600}
+    #developerCopy{background:var(--fill);border-color:var(--fill-line);color:var(--on-fill)}
+    #developerCopy:hover{background:var(--fill-hover)}
     .compact{position:fixed;z-index:4;right:8px;bottom:8px;max-width:calc(100vw - 16px);max-height:48vh;overflow:auto;pointer-events:auto;background:var(--surface);color:var(--text);border:1px solid var(--frame);border-radius:6px;padding:8px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
     .compact.at-top{bottom:auto;top:8px}
     .compact#localResult{right:auto;bottom:auto}
@@ -217,6 +285,9 @@
     notice.textContent = message;
     const focused = root.activeElement;
     if (focused && notice.parentElement.contains(focused)) {
+      // Keep the live region mounted. In a single-column footer, put feedback
+      // immediately below the action without changing the buttons' tab order.
+      notice.style.setProperty('--copy-order', focused.style.getPropertyValue('--copy-order'));
       // Reveal the feedback while keeping the active footer control in view at high zoom.
       const nearest = {
         block: 'nearest',
@@ -325,7 +396,8 @@
       previousFocus.focus({ preventScroll: true });
   }
 
-  function open(state, onRerun) {
+  function open(state, onRerun, onReview) {
+    saveReview = onReview;
     const prior = host && document.activeElement === host ? previousFocus : document.activeElement;
     close(false);
     savedState = state;
@@ -401,30 +473,83 @@
         return notice;
       })
     );
+    const report = globalThis.wcagUi.report;
+    const coverage = node('details');
+    coverage.className = 'coverage';
+    const stats = report.coverageSets(state);
+    coverage.append(
+      node('summary', 'WCAG coverage · ' + stats.noEvidence.length + ' criteria without evidence'),
+      node('p', report.scope(state)),
+      node('p', report.coverage(state).join('\n'))
+    );
+    root.querySelector('#profile').after(coverage);
+    if (state.comparison?.length) {
+      const details = node('details');
+      details.className = 'coverage';
+      const verified = state.comparison.filter(r => r.outcome === 'Verified pass').length;
+      details.append(
+        node(
+          'summary',
+          'Retest · ' +
+            verified +
+            ' verified passes · ' +
+            (state.comparison.length - verified) +
+            ' other results'
+        )
+      );
+      for (const line of globalThis.wcagUi.tickets.comparisonLines(state.comparison))
+        details.append(node('p', line));
+      coverage.before(details);
+    }
     const ruleGroups = collect(state, true);
     const manual = state.manual || [];
     for (const result of manual.filter(r => manualStatus(r) === 'fail')) {
       ruleGroups.push({
-        finding: { status: 'fail', title: result.label },
+        finding: { status: 'fail', title: result.label, criterion: result.criterion },
         locations: [],
         manualResult: result
       });
     }
-    const priority = ['fail', 'review', 'untested', 'pass', 'exempt'];
-    ruleGroups.sort(
-      (a, b) => priority.indexOf(a.finding.status) - priority.indexOf(b.finding.status)
-    );
+    const priority = ['high', 'medium', 'review', 'untested', 'pass', 'exempt'];
+    const labels = [
+      'Fix first',
+      'Fix next',
+      'Review manually',
+      'Could not test',
+      'Passing observations',
+      'Exempt'
+    ];
+    for (const g of ruleGroups)
+      g.rank = g.manualResult
+        ? 0
+        : priority.indexOf(
+            globalThis.wcagUi.tickets.priority(
+              { ...g.finding, check: g.check.id },
+              g.locations.length
+            )
+          );
+    ruleGroups.sort((a, b) => a.rank - b.rank);
     const components = globalThis.wcagUi.components;
     const sections = components.sections(ruleGroups);
     const groups = sections.flatMap(section => section.groups);
     groups.forEach((group, i) => {
       group.number = i + 1;
-      group.checked = true;
+      group.checked = group.finding.status !== 'pass';
       group.visible = true;
     });
     pageBoxes = globalThis.wcagUi.addPageBoxes(pageBoxState, groups);
     const findings = root.querySelector('#findings');
+    const bands = new Map();
     for (const section of sections) {
+      const first = section.groups[0];
+      const rank = first.rank;
+      if (!bands.has(rank)) {
+        const heading = node('h3', labels[rank]);
+        heading.className = 'priority';
+        findings.append(heading);
+        bands.set(rank, { heading, items: [] });
+      }
+      bands.get(rank).items.push(...section.groups);
       const parent = section.component ? rows.drawComponent(section) : findings;
       for (const group of section.groups) {
         group.row = rows.drawFinding(group);
@@ -496,6 +621,9 @@
                 return {
                   ...check,
                   findings: matched,
+                  originalRun: report.runStatus(check),
+                  originalPassed:
+                    check.passed ?? check.findings.filter(f => f.status === 'pass').length,
                   ...(narrowedByFinding
                     ? { passed: matched.filter(f => f.status === 'pass').length }
                     : {})
@@ -513,7 +641,13 @@
         ...state,
         checks: scopedChecks,
         manual: scopedManual,
-        notTested: [],
+        scanLimits: checks.filter(c => report.runStatus(c) !== 'complete').length,
+        scanSummary: {
+          checks: checks.length,
+          incomplete: checks.filter(c => report.runStatus(c) !== 'complete').map(c => c.id),
+          untested: ruleGroups.filter(g => g.finding.status === 'untested').length
+        },
+        scanCoverage: report.coverageSets(state),
         filter: {
           description,
           includeStatuses,
@@ -534,6 +668,7 @@
       const f = group.finding;
       const parts = [
         f.title,
+        globalThis.wcagUi.tickets.advice({ ...f, check: group.check?.id }).problem,
         f.rule,
         f.criterion,
         f.evidence,
@@ -574,6 +709,7 @@
         group.row.hidden = !group.visible;
         if (group.visible) visibleCount++;
       }
+      for (const { heading, items } of bands.values()) heading.hidden = !items.some(g => g.visible);
       empty.hidden = visibleCount > 0;
       for (const section of sections) section.update?.();
       pageBoxes.update(activeStatus);
@@ -585,6 +721,11 @@
       if (value === 'exempt' && !count) continue;
       const chip = button(name + ' ' + count, () => {
         activeStatus = value;
+        if (value === 'pass')
+          for (const g of groups)
+            if (g.finding.status === 'pass' && g.checkbox && !g.touched) {
+              g.checked = g.checkbox.checked = true;
+            }
         for (const control of filters.children)
           control.setAttribute('aria-pressed', String(control === chip));
         applyFilters();
@@ -784,7 +925,19 @@
       const filtered = isFiltered() && copyFilteredInput.checked;
       return [filtered ? buildFilteredState() : state, filtered];
     };
+    const developerCopy = button('Copy developer report', () => {
+      const [scope] = copyTarget();
+      return copyContent(
+        state,
+        globalThis.wcagUi.tickets.developer(data(scope)),
+        'Developer report',
+        'Developer report copied.'
+      );
+    });
+    developerCopy.id = 'developerCopy';
     const copyReport = root.querySelector('#copy');
+    copyReport.after(developerCopy);
+    copyReport.title = 'Detailed audit including every location and all rule evidence';
     copyReport.textContent = 'Copy report';
     copyReport.onclick = () => {
       const [reportState, filtered] = copyTarget();
@@ -803,7 +956,7 @@
         announce('Running the selected checks.');
         try {
           const next = await onRerun(state.selection || state.checks.map(c => c.id));
-          if (next?.checks) open(next, onRerun);
+          if (next?.checks) open(next, onRerun, onReview);
         } catch (error) {
           announce(`Could not rerun checks. ${error.message}`);
         } finally {
@@ -812,6 +965,9 @@
       });
       copyJsonBtn.before(again);
     }
+    [...copyBar.querySelectorAll('button')].forEach((control, i) => {
+      control.style.setProperty('--copy-order', String(i + 1));
+    });
     view = globalThis.wcagUi.addLocationView(panelState);
     ({ compact, selectionLabel } = view);
     root.append(view.marker, compact);
@@ -886,13 +1042,13 @@
 
   function restore() {
     if (openedURL !== location.href || !savedState) return false;
-    if (!host) open(savedState, rerun);
+    if (!host) open(savedState, rerun, saveReview);
     return showResults();
   }
 
   function reset() {
     close();
-    savedState = rerun = previousFocus = null;
+    savedState = rerun = saveReview = previousFocus = null;
   }
 
   // The toolbar runner reads the same developer report in the extension's isolated world.

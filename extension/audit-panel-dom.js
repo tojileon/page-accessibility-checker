@@ -364,7 +364,7 @@
     for (const attr of element.attributes) {
       const name = attr.name;
       const lower = name.toLowerCase();
-      if (secretAttrPattern.test(lower)) continue;
+      if (secretAttrPattern.test(lower) || lower === 'srcdoc' || lower.startsWith('on')) continue;
       if (omitValue && (sensitiveAttrs.has(lower) || editableDataValuePattern.test(lower)))
         continue;
       let val = String(attr.value).replace(/\s+/g, ' ').trim();

@@ -45,6 +45,7 @@ globalThis.wcagUi ??= {};
             );
             explanation.append(line);
           }
+          explanation.append(ui.issueActions(issue.groups));
         }
         if (visible.length) explanation.append(node('strong', 'Rule evidence'));
       };
@@ -57,7 +58,10 @@ globalThis.wcagUi ??= {};
       const box = node('details');
       group.details = box;
       const summary = node('summary');
-      const title = node('span', finding.titleParts || finding.title || check.label);
+      const info = globalThis.wcagUi.tickets.advice({ ...finding, check: check?.id });
+      const title = node('span', finding.titleParts || info.problem || check?.label);
+      if (group.locations.length > 1 && !finding.iconKey)
+        title.append(' ×' + group.locations.length);
       title.className = 'name';
       title.prepend(group.number + '. ');
       const state = node('span', filterOptions[finding.status]);
@@ -69,9 +73,11 @@ globalThis.wcagUi ??= {};
       if (group.hasBox) {
         const checkbox = node('input');
         checkbox.type = 'checkbox';
-        checkbox.checked = true;
+        group.checkbox = checkbox;
+        checkbox.checked = group.checked;
         checkbox.setAttribute('aria-label', 'Show box for ' + title.textContent);
         checkbox.onchange = () => {
+          group.touched = true;
           group.checked = checkbox.checked;
           ui.pageBoxes.update();
         };
@@ -90,7 +96,14 @@ globalThis.wcagUi ??= {};
     function populateFinding(group) {
       const { check, finding, locations, details: box } = group;
       if (group.manualResult) {
-        box.append(node('p', manualLine(group.manualResult)));
+        const advice = globalThis.wcagUi.tickets.manualAdvice(group.manualResult);
+        box.append(
+          node('p', manualLine(group.manualResult)),
+          node('p', advice.impact),
+          node('p', 'Fix: ' + advice.fix),
+          node('p', 'Verify: ' + advice.verify),
+          ui.issueActions([group])
+        );
         return;
       }
       const description = node(
@@ -159,9 +172,61 @@ globalThis.wcagUi ??= {};
         group.show = show;
         box.append(show);
       }
+      const advice = globalThis.wcagUi.tickets.advice({ ...finding, check: check.id });
+      const actionable = ['fail', 'review', 'untested'].includes(finding.status);
+      if (actionable && !finding.component) box.append(node('p', advice.impact));
+      if (advice.guide) {
+        const [question, pass, fail] = advice.guide;
+        box.append(node('p', question + '\nPass if: ' + pass + '\nFail if: ' + fail));
+        const controls = node('div');
+        controls.className = 'ticket-actions';
+        const label = node('label', 'Observation for this location (omit personal details)');
+        const note = node('textarea');
+        note.maxLength = 500;
+        label.append(note);
+        controls.append(label);
+        const current = () => locations[Number(select?.value || 0)];
+        function refresh() {
+          note.value = current().review?.note || '';
+          for (const b of controls.querySelectorAll('button'))
+            b.setAttribute('aria-pressed', String(current().review?.status === b.textContent));
+        }
+        for (const verdict of ['Pass', 'Fail', 'Not applicable']) {
+          controls.append(
+            button(verdict, async () => {
+              current().review = {
+                status: verdict,
+                note: note.value.trim(),
+                time: new Date().toISOString()
+              };
+              refresh();
+              try {
+                await ui.saveReview();
+                ui.announce('Tester verdict recorded. Automated evidence retained.');
+              } catch {
+                ui.announce(
+                  'Verdict recorded for this page only. Copy the report before reloading.'
+                );
+              }
+            })
+          );
+        }
+        select?.addEventListener('change', refresh);
+        refresh();
+        box.append(controls);
+      }
       if (finding.evidence) {
         const evidence = node('p', finding.evidence);
         evidence.className = 'evidence';
+        if (actionable && !(check.id === 'field' && finding.status === 'review')) {
+          const toggle = button('Technical evidence', () => {
+            evidence.hidden = !evidence.hidden;
+            toggle.setAttribute('aria-expanded', String(!evidence.hidden));
+          });
+          toggle.setAttribute('aria-expanded', 'false');
+          evidence.hidden = true;
+          box.append(toggle);
+        }
         box.append(evidence);
       }
       const c = finding.contrast;
@@ -207,7 +272,7 @@ globalThis.wcagUi ??= {};
             swatch(c.suggestedForeground.color, c.background),
             node(
               'span',
-              `Suggested text: ${c.suggestedForeground.color} (${c.suggestedForeground.ratio}:1)`
+              `Suggested ${check.id === 'text' ? 'text' : 'foreground'}: ${c.suggestedForeground.color} (${c.suggestedForeground.ratio}:1)`
             ),
             copyHex(c.suggestedForeground.color)
           );
@@ -288,6 +353,29 @@ globalThis.wcagUi ??= {};
       if (!finding.component && finding.fix) box.append(node('p', 'Fix: ' + finding.fix));
       if (!finding.component && (finding.fix || finding.verify))
         box.append(node('p', 'Verify: ' + verification(check, finding)));
+      if (actionable && !finding.component) {
+        const snippet = node('p');
+        const showTag = () => {
+          const el = globalThis.wcagUi.dom.target(locations[Number(select?.value || 0)]);
+          snippet.hidden = !el;
+          snippet.textContent = el
+            ? 'Observed opening tag: ' + globalThis.wcagUi.dom.openingTag(el)
+            : '';
+        };
+        showTag();
+        select?.addEventListener('change', showTag);
+        box.append(snippet);
+        if (locations.length > 1)
+          box.append(
+            node(
+              'p',
+              'Check whether these locations share a template or style before editing them individually.'
+            )
+          );
+        if (advice.example)
+          box.append(node('p', 'Example only, adapt to the intended behaviour: ' + advice.example));
+        box.append(ui.issueActions([group]));
+      }
       const links = references(finding);
       if (links.length) {
         const reference = node('p', 'Reference: ');

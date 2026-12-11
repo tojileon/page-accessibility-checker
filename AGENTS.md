@@ -8,7 +8,8 @@ Guide for AI coding agents working inside the **Page Accessibility Checker** rep
   - `extension/audit-checks.js` — Shared registry of all 23 automatic checks (+ optional `theme` check).
   - `extension/audit-content.js` — In-page audit coordinator (`wcagAudit`), contrast guidance (`contrastDetails`), axe semantic runner (`semantic`), and snapshot/restore.
   - `extension/audit-panel-dom.js` — Shared DOM helpers (`wcagUi.dom`): `uniqueMatch`, `authoredText`, `fieldIdentity`, `selectorInRoot`, `locatorPaths`, `openingTag`, `viewportRect`.
-  - `extension/audit-report.js` — Developer report formatter (`format`) and structured JSON exporter (`data`, schema `page-accessibility-checker/results@1`).
+  - `extension/audit-tickets.js` — Shared developer tasks, manual guidance, priority, issue and Jira text. Loaded by the panel and the Node explain command.
+  - `extension/audit-report.js` — Detailed report formatter (`format`) and structured JSON exporter (`data`, schema `page-accessibility-checker/results@1`).
   - `extension/audit-worker.js` — Service worker orchestrating contrast capture, scanner injection, and `chrome.storage.session` persistence.
   - `extension/audit-popup.js`, `extension/checker.js`, `extension/settings.js` — Toolbar popup and Settings UI.
   - `extension/scan/files.json` & `extension/script-groups.json` — **Authoritative script load order** for the contrast scanner, screenshot sampler (`rendered`), and results panel (`auditPanel`). Update only these manifests when adding or splitting files.
@@ -29,7 +30,8 @@ Guide for AI coding agents working inside the **Page Accessibility Checker** rep
 2. **Backward-compatible JSON & exact text reports:** Keep `page-accessibility-checker/results@1` additive and preserve plain-text `format(state)` parity with **Copy report**.
 3. **Every audited axe rule needs a fix & verify step:** `tests/axe-fixes.cjs` enforces this (conditional advice for best-practice/experimental rules, direct fix for failures).
 4. **Keep dependencies minimal:** Do not add runtime npm dependencies unless explicitly requested. Extension code runs directly in Chrome without a build step.
-5. **No hidden hooks / CI surprises:** Run Biome lint/format and tests locally on demand; keep them independent of Git push hooks.
+5. **Retesting:** A verified repair requires matching pass evidence. Cover unchanged, missing, partial and filtered cases in `tests/developer-tickets.cjs` and `tests/report-diff.cjs`.
+6. **No hidden hooks / CI surprises:** Run Biome lint/format and tests locally on demand; keep them independent of Git push hooks.
 
 ## Commands
 
@@ -40,7 +42,8 @@ Guide for AI coding agents working inside the **Page Accessibility Checker** rep
 - **Run full Chrome test suite:** `npm test`
 - **W3C ACT benchmark:** `npm run benchmark:act` (supports `-- --rules afw4f7,2ee8b8` and `-- --update`)
 - **Install local skill + CLI launcher:** `npm run setup:agent`
-- **Package extension ZIP:** `python3 scripts/package.py`
+- **Package extension ZIP and SHA-256:** `python3 scripts/package.py`
+- **Audit an extracted package:** `node scripts/audit-release.cjs <extracted-directory> <output.json>`
 
 ## Typical Edit Checklist
 

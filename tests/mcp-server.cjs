@@ -99,6 +99,7 @@ async function run() {
     });
     assert.equal(init.result.protocolVersion, '2025-03-26');
     assert.equal(init.result.serverInfo.name, 'page-accessibility-checker');
+    assert.equal(init.result.serverInfo.version, require('../extension/manifest.json').version);
     assert.ok(init.result.capabilities.tools);
 
     client.notify('notifications/initialized');
@@ -189,7 +190,12 @@ async function run() {
     assert.ok(!diffRes.result.isError);
     const diff = JSON.parse(diffRes.result.content[0].text);
     assert.equal(diff.schema, 'page-accessibility-checker/diff@1');
-    assert.equal(diff.summary.fixedFail, 1);
+    assert.equal(
+      diff.summary.fixedFail,
+      0,
+      'A different URL and state cannot verify the previous failure'
+    );
+    assert.equal(diff.unverified.length, 1);
     assert.equal(diff.summary.newFail, 0);
     assert.equal(diff.summary.remainingFail, 0);
 

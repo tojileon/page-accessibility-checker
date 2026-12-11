@@ -86,7 +86,10 @@ function filterReport(report, { statuses = [], checks = [] } = {}) {
     if (checkSet && !checkSet.has(finding.check)) return false;
     return true;
   });
-  const activeFilter = {};
+  const activeFilter = { ...report.filter };
+  if (typeof activeFilter.status === 'string') activeFilter.status = [activeFilter.status];
+  if (activeFilter.check && !['all', 'recent'].includes(activeFilter.check))
+    activeFilter.checks = [activeFilter.check];
   if (statuses.length) activeFilter.status = statuses;
   if (checks.length) activeFilter.checks = checks;
   const included = new Set(filtered.map(f => f.id));
@@ -149,7 +152,8 @@ function formatSummary(report) {
   );
   if (report.filter) {
     const bits = [];
-    if (report.filter.status?.length) bits.push(`status=${report.filter.status.join(',')}`);
+    if (report.filter.status?.length)
+      bits.push(`status=${[report.filter.status].flat().join(',')}`);
     if (report.filter.checks?.length) bits.push(`checks=${report.filter.checks.join(',')}`);
     lines.push(`Filter: ${bits.join(' ')} (showing ${report.findings.length} findings)`);
   }
@@ -186,7 +190,8 @@ function formatFilteredText(report) {
   const lines = [report.title || 'Accessibility report', report.url, report.pageState, ''];
   if (report.filter) {
     const bits = [];
-    if (report.filter.status?.length) bits.push(`status=${report.filter.status.join(',')}`);
+    if (report.filter.status?.length)
+      bits.push(`status=${[report.filter.status].flat().join(',')}`);
     if (report.filter.checks?.length) bits.push(`checks=${report.filter.checks.join(',')}`);
     lines.push(`FILTERED (${bits.join(', ')})`, '');
   }
@@ -237,6 +242,17 @@ function diffReports(before, after, { statuses = [] } = {}) {
   const afterMap = flattenLocations(after, allowedChecks);
 
   const fixed = [];
+  const unverified = [];
+  const sameScope =
+    before.url === after.url &&
+    before.pageState === after.pageState &&
+    !before.filter &&
+    !after.filter;
+  const passed = new Map(
+    (after.checks || [])
+      .filter(c => c.run === 'complete' && !c.restored)
+      .map(c => [c.id, new Set(c.verifiedPasses || [])])
+  );
   const added = [];
   const changed = [];
   const unchanged = [];
@@ -244,18 +260,28 @@ function diffReports(before, after, { statuses = [] } = {}) {
   for (const [key, prev] of beforeMap) {
     const next = afterMap.get(key);
     if (!next) {
-      fixed.push(prev);
+      if (
+        sameScope &&
+        prev.location.retestKey &&
+        passed.get(prev.check)?.has(prev.location.retestKey)
+      )
+        fixed.push(prev);
+      else unverified.push(prev);
       continue;
     }
     const statusChanged = prev.status !== next.status;
     const evidenceChanged = (prev.evidence || '') !== (next.evidence || '');
     if (statusChanged || evidenceChanged) {
       const direction =
-        statusRank[next.status] > statusRank[prev.status]
-          ? 'worsened'
-          : statusRank[next.status] < statusRank[prev.status]
-            ? 'improved'
-            : 'updated';
+        next.status === 'untested'
+          ? 'unverified'
+          : next.status === 'review' && prev.status === 'fail'
+            ? 'review'
+            : statusRank[next.status] > statusRank[prev.status]
+              ? 'worsened'
+              : statusRank[next.status] < statusRank[prev.status]
+                ? 'improved'
+                : 'updated';
       changed.push({
         key,
         locationId: next.locationId || prev.locationId,
@@ -303,21 +329,15 @@ function diffReports(before, after, { statuses = [] } = {}) {
     }
   }
   const manualFixedFail = manualChanged.filter(
-    m => m.beforeStatus === 'fail' && m.afterStatus !== 'fail'
+    m => sameScope && m.beforeStatus === 'fail' && m.afterStatus === 'pass'
   ).length;
   const manualNewFail = manualChanged.filter(
     m => m.beforeStatus !== 'fail' && m.afterStatus === 'fail'
   ).length;
   const manualRemainingFail = [...afterManual.values()].filter(m => m.status === 'fail').length;
 
-  const fixedFail =
-    fixed.filter(item => item.status === 'fail').length +
-    changed.filter(item => item.beforeStatus === 'fail' && item.afterStatus !== 'fail').length +
-    manualFixedFail;
-  const fixedReview =
-    fixed.filter(item => item.status === 'review').length +
-    changed.filter(item => item.beforeStatus === 'review' && item.afterStatus === 'untested')
-      .length;
+  const fixedFail = fixed.filter(item => item.status === 'fail').length + manualFixedFail;
+  const fixedReview = fixed.filter(item => item.status === 'review').length;
   const newFail =
     added.filter(item => item.status === 'fail').length +
     changed.filter(item => item.beforeStatus !== 'fail' && item.afterStatus === 'fail').length +
@@ -368,6 +388,7 @@ function diffReports(before, after, { statuses = [] } = {}) {
       remainingFail,
       remainingReview
     },
+    unverified: unverified.filter(keepItem),
     fixed: fixed.filter(keepItem),
     new: added.filter(keepItem),
     changed: changed.filter(keepChange),
@@ -426,6 +447,9 @@ function formatDiff(diff, compact = false) {
     return out;
   });
 
+  printSection('COULD NOT VERIFY', diff.unverified || [], item => [
+    '- ' + item.title + ' — ' + formatLocationOneLine(item.location)
+  ]);
   printSection('FIXED', diff.fixed, item => [
     `- [${item.status.toUpperCase()}] ${item.check}${item.rule ? '/' + item.rule : ''}: ${item.title} — ${formatLocationOneLine(item.location)}`
   ]);
@@ -452,6 +476,7 @@ function formatDiff(diff, compact = false) {
     !diff.new.length &&
     !diff.changed.length &&
     !diff.fixed.length &&
+    !diff.unverified?.length &&
     !diff.manualChanged?.length
   ) {
     lines.push('', 'No changes detected in compared checks.');

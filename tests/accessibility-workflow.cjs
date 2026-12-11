@@ -136,7 +136,7 @@ async function exercise(browser, extension) {
   assert.match(await badge.getAttribute('aria-label'), /^1 Fail · /);
   await badge.focus();
   await page.keyboard.press('Enter');
-  const card = page.getByRole('dialog', { name: /Buttons must have discernible text/ });
+  const card = page.getByRole('dialog', { name: /Button has no accessible name/ });
   await card.waitFor();
   assert.ok(await panel.isVisible());
   assert.ok(await badge.isVisible());
@@ -160,7 +160,8 @@ async function exercise(browser, extension) {
   await filter('fail');
   assert.equal(await boxes.count(), 0);
   report = await copy();
-  assert.doesNotMatch(report, /#badButton\b/);
+  assert.match(report, /Verified pass.*#badButton/);
+  assert.doesNotMatch(report.split('RETEST')[0], /#badButton\b/);
   assert.match(report, /passing observation/i);
 
   ui = await popup();
@@ -221,7 +222,9 @@ async function exercise(browser, extension) {
   const marked = await boxes.evaluateAll(nodes =>
     nodes.map(el => el.getBoundingClientRect().toJSON())
   );
-  for (const id of ['profileSave', 'notifySave', 'badField']) {
+  // The second Save shares the first badge. Passing observations are hidden by default.
+  assert.equal(await page.locator('.finding-box.pass').count(), 0);
+  for (const id of ['profileSave', 'badField']) {
     const rect = await page.locator('#' + id).boundingBox();
     assert.ok(
       marked.some(

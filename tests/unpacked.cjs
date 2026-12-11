@@ -396,6 +396,7 @@ async function run() {
       .filter({ hasText: 'dots icon ×2 — graphic contrast is too low' });
     // The badge already opened this row; open it only if it is closed.
     await menuRow.locator('details').evaluate(d => d.open || d.querySelector('summary').click());
+    await menuRow.getByRole('button', { name: 'Technical evidence' }).click();
     assert.match(await menuRow.innerText(), /Source icon and rendered background/);
     const panelLocation = menuRow.getByRole('button', { name: 'Show on page', exact: true });
     await panelLocation.focus();

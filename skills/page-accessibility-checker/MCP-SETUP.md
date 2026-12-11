@@ -16,6 +16,8 @@ Resolve the **absolute paths** to Node.js and `page-a11y.cjs` on this machine so
 - `NODE_BIN`: output of `which node` (or `process.execPath`, e.g. `/Users/<user>/.nvm/versions/node/v22.x.x/bin/node`)
 - `CLI_PATH`: `<absolute-repo-root>/skills/page-accessibility-checker/page-a11y.cjs`
 
+Keep the checkout intact. The runner uses the extension scripts, including the shared task formatter in `extension/audit-tickets.js`. After updating the checkout, restart the MCP server through the client and check that `serverInfo.version` matches `extension/manifest.json`.
+
 Alternatively, run `npm run setup:agent` from the repo root — it prints the exact resolved JSON entry for this machine.
 
 ## 2. Server Entry Template
@@ -60,9 +62,9 @@ Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibi
 - `list_checks` — list all 23 automatic WCAG 2.2 check IDs and criteria.
 - `scan_page` — audit a URL or bundled `practice` page (`viewport`, `standard`, `reuse`, `waitFor`, `headers`, `prepare`, `storageState`, `profileDir`, `status`, `format`, `reportPath`).
 - `batch_scan` — audit multiple URLs/viewports/states in one Chrome session (`page-accessibility-checker/batch@1`; supports `storageState` and `profileDir`).
-- `diff_reports` — compare two `results@1` JSON reports (by path or inline object) to verify fixes and detect regressions (`page-accessibility-checker/diff@1`).
+- `diff_reports` — compare two `results@1` JSON reports (by path or inline object) for verified fixes, regressions, `unverified` locations and checks outside the rerun (`page-accessibility-checker/diff@1`). Compare unfiltered reports of the same URL and state. Disappearing findings alone cannot verify a fix.
 - `summarize_report` — filter and summarize a saved `results@1` JSON report without launching Chrome.
-- `explain_report` — generate a plain-language developer guide (`markdown` or `explain@1` JSON) with user impact, priority order, shared root-cause quick wins, exact fixes and retest commands.
+- `explain_report` — generate a plain-language developer guide (`markdown` or `explain@1` JSON) with grouped tasks, user impact, suggested fixes, tester observations, coverage limits and retest commands.
 
 For pages requiring interactive SSO/2FA login, ask the user to run `page-a11y login <URL> --save-auth .a11y-auth.json` (or `--profile-dir <DIR>`) once, then pass `storageState` or `profileDir` to `scan_page` / `batch_scan`.
 

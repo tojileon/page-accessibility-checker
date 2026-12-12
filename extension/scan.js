@@ -38,6 +38,7 @@
 
   const paint = pc.paint(reuseChecks);
   const targets = pc.targets(options.mode, paint.review);
+  if (options.mode === 'scan') await paint.prepareBackdrops(targets);
   const viewport = { stableRect, sampleRendered, imageTiles };
   const text = pc.text(level, paint, targets, viewport);
   const controlState = pc.controlState(paint, targets, text, viewport);

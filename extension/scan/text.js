@@ -179,7 +179,22 @@ globalThis.pageContrast.text = function (level, paint, targets, { stableRect, sa
       const rects = Array.from(range.getClientRects()).filter(r => r.width && r.height);
       if (!rects.length) continue;
       const style = getComputedStyle(e);
-      if (/^[\uE000-\uF8FF]$/u.test(t.textContent.trim())) {
+      const glyph = t.textContent.trim();
+      // An X that stands for an independently named action is a graphic.
+      // Keep an actual letter (e.g. a keyboard key named X) in text contrast.
+      const action = glyph.length === 1 && n.getAttribute('aria-label')?.trim();
+      if (
+        /^[xX×✕✖]$/u.test(glyph) &&
+        n.matches('button,[role="button"]') &&
+        !n.isContentEditable &&
+        n.textContent.trim() === glyph &&
+        action &&
+        !/^[xX×✕✖]$/u.test(action) &&
+        (!/^[xX]$/.test(glyph) || /\b(close|dismiss|remove|delete|clear|cancel)\b/i.test(action))
+      ) {
+        const result = labelCheck(e, style, 'Button symbol', rects, '', 3);
+        checks.push({ ...result, textEvidence: false, sourceNode: e });
+      } else if (/^[\uE000-\uF8FF]$/u.test(glyph)) {
         checks.push({
           ...measure(e, style.color, 3, 'Icon-font glyph'),
           sourceNode: e

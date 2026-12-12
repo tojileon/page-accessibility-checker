@@ -18,6 +18,7 @@ async function run() {
       <p id="hidden" style="color:#fff;background:#fff" aria-hidden="true">Hidden words</p>
       <p id="symbols" style="color:#000;background:#666">----=====++++***%%%</p>
       <button id="close" style="color:#666;background:#000;border:0" aria-label="Close">X</button>
+      <button id="key" style="color:#666;background:#000;border:0" aria-label="X">X</button>
       <p id="shadow" style="color:#aaa;background:#fff"></p>
       <p id="low" style="color:#999;background:#fff">Low contrast words</p>
       <script>document.getElementById('shadow').attachShadow({mode:'open'}).textContent='Shadow words'</script>
@@ -27,6 +28,7 @@ async function run() {
       <p id="hidden" style="color:#fff;background:#fff" aria-hidden="true">Hidden words</p>
       <p id="symbols" style="color:#000;background:#666">----=====++++***%%%</p>
       <button id="close" style="color:#fff;background:#000;border:0" aria-label="Close">X</button>
+      <button id="key" style="color:#fff;background:#000;border:0" aria-label="X">X</button>
       <p id="shadow" style="color:#555;background:#fff"></p>
       <p id="low" style="color:#767676;background:#fff">Low contrast words</p>
       <script>document.getElementById('shadow').attachShadow({mode:'open'}).textContent='Shadow words'</script>
@@ -137,8 +139,9 @@ async function run() {
     assert.equal(verdict('low'), 'fail');
     assert.equal(verdict('shadow'), 'fail');
     for (const id of ['hidden', 'symbols']) assert.equal(verdict(id), 'review', id);
-    // A single character that does a job, such as X for Close, still needs 4.5:1.
-    assert.equal(verdict('close'), 'fail');
+    // The Close glyph belongs to graphic contrast. The literal key is text.
+    assert.equal(verdict('close'), '');
+    assert.equal(verdict('key'), 'fail');
     const lowContrast = text.findings.find(f => f.locations.some(l => l.selector === '#low'));
     assert.equal(lowContrast.contrast.level, 'AA');
     assert.equal(lowContrast.contrast.required, 4.5);

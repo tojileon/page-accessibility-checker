@@ -353,7 +353,7 @@
       "rule": "2779a5",
       "title": "Inapplicable Example 1",
       "expected": "inapplicable",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "7f9f315b5041f3726662bf269613c43678af99d4": {
       "rule": "2779a5",
@@ -1199,7 +1199,7 @@
       "rule": "6a7281",
       "title": "Inapplicable Example 4",
       "expected": "inapplicable",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "ed053b32aa2b4453ddc225e45f7f1931f62c7f49": {
       "rule": "6a7281",
@@ -2363,7 +2363,7 @@
       "rule": "afw4f7",
       "title": "Passed Example 7",
       "expected": "passed",
-      "outcome": "false-fail"
+      "outcome": "pass"
     },
     "c7c09c1019dcf1d1c67183001b4d459dee7a87ff": {
       "rule": "afw4f7",
@@ -2501,13 +2501,13 @@
       "rule": "b5c3f8",
       "title": "Inapplicable Example 1",
       "expected": "inapplicable",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "58847c387d3b2cfa7e57c6ed613a8f31569cfd30": {
       "rule": "b5c3f8",
       "title": "Inapplicable Example 2",
       "expected": "inapplicable",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "0fac26928e2bf6b7db6c7f46a1e0ab50aaa8a7c1": {
       "rule": "b5c3f8",
@@ -2735,13 +2735,13 @@
       "rule": "bc659a",
       "title": "Passed Example 1",
       "expected": "passed",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "d48be8e9b638b9c27714cb3118a335376ed65f0f": {
       "rule": "bc659a",
       "title": "Passed Example 2",
       "expected": "passed",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "b5ca868de7980f6944142ecdb849f47ad2cdfb5c": {
       "rule": "bc659a",
@@ -2777,7 +2777,7 @@
       "rule": "bf051a",
       "title": "Inapplicable Example 1",
       "expected": "inapplicable",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "7d8c4fd028c504d10c4e5e9bd7183c139549e1a1": {
       "rule": "bf051a",
@@ -2801,13 +2801,13 @@
       "rule": "bisz58",
       "title": "Failed Example 2",
       "expected": "failed",
-      "outcome": "missed"
+      "outcome": "review"
     },
     "b8aad77e3ff2fa8d0272fac5362566ff79afad7f": {
       "rule": "bisz58",
       "title": "Failed Example 3",
       "expected": "failed",
-      "outcome": "missed"
+      "outcome": "review"
     },
     "3761ce87e64549073f62df26071fbde9850e649e": {
       "rule": "bisz58",
@@ -2861,13 +2861,13 @@
       "rule": "bisz58",
       "title": "Passed Example 1",
       "expected": "passed",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "24a98a3ff6a69e073f768bb198671ea6a1c4568a": {
       "rule": "bisz58",
       "title": "Passed Example 2",
       "expected": "passed",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "cc73351605ff3dc9766ad28a1a267a96976ad77b": {
       "rule": "c487ae",
@@ -3113,7 +3113,7 @@
       "rule": "cf77f2",
       "title": "Inapplicable Example 1",
       "expected": "inapplicable",
-      "outcome": "skipped"
+      "outcome": "pass"
     },
     "7fdb66e34b6c6b106fd371183e682721c3735031": {
       "rule": "cf77f2",

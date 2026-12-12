@@ -152,6 +152,54 @@ globalThis.pageContrast.paint = function (reuseChecks) {
         r.top > top + Number(size[2]) + 1
     );
   }
+  let tiles = new Map();
+  async function prepareBackdrops(targets) {
+    tiles = await globalThis.pageContrast.solidImages(targets);
+  }
+  function solidBackdrop(e, s, rects) {
+    const tile = tiles.get(s.backgroundImage);
+    if (
+      !tile ||
+      !rects?.length ||
+      e.ownerDocument !== document ||
+      e === document.body ||
+      e === document.documentElement ||
+      s.backgroundOrigin !== 'padding-box' ||
+      s.backgroundAttachment !== 'scroll' ||
+      s.backgroundSize !== 'auto' ||
+      s.backgroundBlendMode !== 'normal' ||
+      s.backgroundClip !== 'border-box' ||
+      e.getClientRects().length !== 1 ||
+      !unscaledBox(e) ||
+      ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].some(corner =>
+        parseFloat(s['border' + corner + 'Radius'])
+      )
+    )
+      return;
+    const box = e.getBoundingClientRect();
+    let left = box.left + parseFloat(s.borderLeftWidth),
+      right = box.right - parseFloat(s.borderRightWidth),
+      top = box.top + parseFloat(s.borderTopWidth),
+      bottom = box.bottom - parseFloat(s.borderBottomWidth);
+    if (s.backgroundRepeat === 'repeat-y') {
+      if (!/^-?[\d.]+px$/.test(s.backgroundPositionX)) return;
+      const x = left + parseFloat(s.backgroundPositionX);
+      left = Math.max(left, x);
+      right = Math.min(right, x + tile.width);
+    } else if (s.backgroundRepeat === 'repeat-x') {
+      if (!/^-?[\d.]+px$/.test(s.backgroundPositionY)) return;
+      const y = top + parseFloat(s.backgroundPositionY);
+      top = Math.max(top, y);
+      bottom = Math.min(bottom, y + tile.height);
+    } else if (s.backgroundRepeat !== 'repeat') return;
+    if (
+      Array.from(rects).every(
+        r =>
+          r.left >= left + 1 && r.right <= right - 1 && r.top >= top + 1 && r.bottom <= bottom - 1
+      )
+    )
+      return tile.color;
+  }
   function paintSamples(n, ink, ignoreOwnImage, allowGroupOpacity, initialSurface, rects) {
     const clear = [0, 0, 0, 0];
     const bg = initialSurface || clear;
@@ -190,7 +238,8 @@ globalThis.pageContrast.paint = function (reuseChecks) {
           !(e === n && ignoreOwnImage) &&
           !(e.ownerDocument === n.ownerDocument && outsideBackgroundImage(e, s, rects))
         ) {
-          const bounds = gradientBounds(s.backgroundImage);
+          const solid = solidBackdrop(e, s, rects);
+          const bounds = solid ? [solid, solid] : gradientBounds(s.backgroundImage);
           if (!bounds || s.backgroundBlendMode !== 'normal') return;
           if (bounds[0] !== bounds[1]) {
             if (variable || !allowGroupOpacity) return;
@@ -204,6 +253,7 @@ globalThis.pageContrast.paint = function (reuseChecks) {
           )
             return;
           if (
+            !solid &&
             bounds[0] === bounds[1] &&
             s.backgroundRepeat !== 'repeat' &&
             (s.backgroundSize !== 'auto' || s.backgroundPosition !== '0% 0%')
@@ -351,6 +401,7 @@ globalThis.pageContrast.paint = function (reuseChecks) {
     ratio,
     rgba,
     gradientBounds,
+    prepareBackdrops,
     canvasColor,
     unscaledBox,
     background,

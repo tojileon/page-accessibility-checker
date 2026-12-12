@@ -101,6 +101,32 @@ async function run() {
     for (const f of findings.filter(f => f.status === 'fail'))
       assert.notEqual(f.fix, f.title, f.rule + ' fix repeats its title');
 
+    // A malformed first entry must not hide a valid long delay. A later
+    // shorter directive must not override the first effective refresh.
+    const timing = await page.evaluate(async () => {
+      const { wcagAudit } = globalThis;
+      document.querySelectorAll('blink,marquee').forEach(el => el.remove());
+      const meta = document.querySelector('meta[http-equiv=refresh]');
+      meta.content = '0: invalid';
+      for (const content of ['72001', '20']) {
+        const copy = meta.cloneNode();
+        copy.content = content;
+        meta.parentNode.append(copy);
+      }
+      const ids = ['timing'];
+      wcagAudit.begin(ids, 'Long delay');
+      await wcagAudit.semantic(ids);
+      wcagAudit.finish(ids, 'Long delay');
+      return globalThis.wcagPanel.currentResults(location.href, 'Long delay');
+    });
+    assert.equal(timing.summary.fail, 0);
+    const long = timing.findings.find(f => f.rule === 'meta-refresh-no-exceptions');
+    assert.equal(long.status, 'review');
+    assert.equal(long.criterion, '2.2.4 AAA, 3.2.5 AAA');
+    assert.match(long.fix, /If targeting AAA/);
+    assert.match(long.verify, /first valid/);
+    assert.equal(long.references.length, 2);
+    assert.ok(!timing.coverage.automatic.includes('2.2.4'));
     // A rule added to a check must come with a remedy for the verdict it is
     // listed under (review for best-practice and experimental rules, else
     // fail) and its own verification step, not the generic rerun.

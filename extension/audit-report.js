@@ -54,6 +54,7 @@
     '2.1.4': 'character-key-shortcuts',
     '2.2.1': 'timing-adjustable',
     '2.2.2': 'pause-stop-hide',
+    '2.2.4': 'interruptions',
     '2.3.1': 'three-flashes-or-below-threshold',
     '2.4.1': 'bypass-blocks',
     '2.4.2': 'page-titled',
@@ -75,6 +76,7 @@
     '3.2.2': 'on-input',
     '3.2.3': 'consistent-navigation',
     '3.2.4': 'consistent-identification',
+    '3.2.5': 'change-on-request',
     '3.2.6': 'consistent-help',
     '3.3.1': 'error-identification',
     '3.3.2': 'labels-or-instructions',
@@ -187,7 +189,28 @@
       : reason.startsWith('Unresolved foreground') || reason.startsWith('The adjacent background')
         ? 'sample the background'
         : 'verify contrast';
-    return part + ' — ' + action + (threshold ? ' (' + threshold + ')' : '');
+    const text =
+      check.id === 'text' &&
+      ['Paragraph', 'Label', 'Heading', 'Caption', 'Text', 'Generated text'].includes(part) &&
+      (reason.startsWith('Another painted layer') || reason.startsWith('Unresolved foreground'));
+    const mixedImage =
+      check.id === 'graphic' &&
+      ['Image icon', 'CSS image'].includes(part) &&
+      reason.startsWith('Current decoded range against ') &&
+      threshold;
+    const type = text ? 'Text' : part;
+    const title = type + ' — ' + action + (threshold ? ' (' + threshold + ')' : '');
+    // An image's pixel range includes antialiased edges. It is evidence for
+    // that occurrence, never a shared measurement or a pass/fail verdict.
+    const summary = mixedImage
+      ? type +
+        ' · ' +
+        expected +
+        ' · Check which adjacent colours define each meaningful shape. Pixel ranges include softened edges and are listed by location.'
+      : text
+        ? type + finding.evidence.slice(part.length)
+        : finding.evidence;
+    return { title, summary };
   }
 
   function collect(state, includePass = false) {
@@ -205,13 +228,13 @@
         if (!statusNames[finding.status] && !allowPanelStatus) continue;
         // A saved result may contain the issue title in place of a remedy.
         const fix = finding.fix === finding.title ? undefined : finding.fix;
-        const reviewTitle = contrastReview(check, finding);
+        const review = contrastReview(check, finding);
         const key = JSON.stringify([
           check.id,
           finding.status,
           finding.rule,
-          reviewTitle || (finding.iconKey ? ['icon', finding.iconKey] : finding.title),
-          finding.evidence,
+          review?.title || (finding.iconKey ? ['icon', finding.iconKey] : finding.title),
+          review?.summary || finding.evidence,
           fix,
           finding.verify,
           finding.criterion
@@ -229,11 +252,14 @@
     for (const group of groups.values()) {
       const { finding, locations } = group;
       if (locations.length < 2) continue;
-      const reviewTitle = contrastReview(group.check, finding);
-      if (reviewTitle) {
+      const review = contrastReview(group.check, finding);
+      if (review) {
         group.finding = {
           ...finding,
-          title: reviewTitle,
+          title: review.title,
+          evidence: locations.some(f => f.evidence !== finding.evidence)
+            ? review.summary
+            : finding.evidence,
           titleParts: undefined,
           iconKey: undefined
         };
@@ -548,6 +574,7 @@
         references: references(finding),
         locations: locations.map((f, i) => {
           const entry = locationEntry(f, i, check, sameDocument, seenLocations);
+          if (f.evidence && f.evidence !== finding.evidence) entry.evidence = f.evidence;
           if (f.component) evidenceIds.set(f, { finding: id, location: entry.id });
           return entry;
         })
@@ -689,6 +716,7 @@
                 'Tester verdict: ' + f.review.status + ' · ' + f.review.note + ' · ' + f.review.time
               );
             lines.push(`  ${f.label || `Occurrence ${i + 1}`}${selector ? `  ${selector}` : ''}`);
+            if (f.evidence && f.evidence !== finding.evidence) lines.push('    ' + f.evidence);
           });
           lines.push(`Reproduce: ${reproduction(state, check)}`);
           if (!section.component) {

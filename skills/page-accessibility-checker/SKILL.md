@@ -35,7 +35,11 @@ Read the report header to confirm the final URL and page state. Read the individ
 
 Findings carry **Fix**, **Verify** and **Reference** lines where the checker can suggest them (`fix`, `verify` and `references` in JSON). Pass them on with the finding. Check `status` and `fixConfidence` separately. Confirm a conditional recommendation before applying it. A contrast fix names the ratio the element must reach and an example color with the same hue that meets it; when that example swaps which color is lighter, it also gives a background to keep the foreground. Check an example against the project’s design colors before using it, and rerun the same checks in the same named state to confirm a fix.
 
-For `focus-indicator-lost`, check the reported locations using Tab and Shift+Tab. Confirm that the user can operate the control, or that focus reaches an intended destination such as an open dialog. Remove unconditional focus removal. Keep legitimate focus management. For grouped contrast reviews, test each location separately. Identical reasons for review do not prove identical rendered colours.
+For `focus-indicator-lost`, check the reported locations using Tab and Shift+Tab. Confirm that the user can operate the control, or that focus reaches an intended destination such as an open dialog. Remove unconditional focus removal. Keep legitimate focus management.
+
+For grouped contrast reviews, test each location separately. Prefer `locations[].evidence` when present and fall back to the finding's `evidence`. Pixel ranges can include softened edges. Identify which adjoining colours convey the actual cue before judging contrast. Never apply the first occurrence's measurements to the whole group.
+
+Treat `meta-refresh-no-exceptions` as supplemental AAA review. A delay over 20 hours is covered by the Level A timing exception. Keep it out of confirmed A/AA failures and check the first valid refresh directive when verifying a change.
 
 ## Fix-and-verify loop with JSON reports
 

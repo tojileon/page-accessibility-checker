@@ -17,6 +17,7 @@ assert.deepEqual(scores, { '6a7281/shared': 'fail', '4e8ab6/shared': 'pass', uni
 // The same page can fail another valid ARIA check. That failure still belongs
 // in the page report, but only a finding about the ACT requirement earns credit.
 for (const [act, related, unrelated] of [
+  ['bc659a', 'meta-refresh', 'meta-refresh-no-exceptions'],
   ['e086e5', 'label', 'field-caption-association'],
   ['5c01ea', 'aria-allowed-attr', 'aria-valid-attr-value'],
   ['6a7281', 'aria-valid-attr-value', 'aria-required-parent'],

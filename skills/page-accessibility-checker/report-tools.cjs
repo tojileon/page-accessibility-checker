@@ -67,7 +67,7 @@ function flattenLocations(report, allowedChecks = null) {
         criterion: finding.criterion,
         rule: finding.rule,
         title: finding.title,
-        evidence: finding.evidence,
+        evidence: loc.evidence || finding.evidence,
         contrast: finding.contrast,
         fix: finding.fix,
         fixConfidence: finding.fixConfidence,
@@ -211,6 +211,7 @@ function formatFilteredText(report) {
       for (const loc of f.locations || []) {
         const target = locationTarget(loc);
         lines.push(`  ${loc.label}${target && target !== loc.label ? `  ${target}` : ''}`);
+        if (loc.evidence) lines.push('    ' + loc.evidence);
       }
       if (f.fix) lines.push(`Fix: ${f.fix}`);
       if (f.verify) lines.push(`Verify: ${f.verify}`);

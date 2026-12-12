@@ -648,7 +648,7 @@
           : []),
         group.check?.label,
         group.check?.id,
-        ...(group.locations || []).flatMap(loc => [loc.label, loc.selector])
+        ...(group.locations || []).flatMap(loc => [loc.label, loc.selector, loc.evidence])
       ];
       group.searchText = parts.filter(Boolean).join(' ').toLowerCase();
       return group.searchText;

@@ -198,19 +198,33 @@ async function runSemantic(cases) {
       const page = await browser.newPage();
       const open = await route(page);
       try {
+        // Keep the original meta elements intact, including instant redirects.
+        // Cancel navigation before Chrome discards the fixture document.
+        if (semantic[t.ruleId].includes('timing'))
+          await page.addInitScript(() => {
+            if (location.protocol === 'https:')
+              navigation.addEventListener('navigate', event => event.preventDefault());
+          });
         await open(t.url);
         for (const source of files) await page.evaluate(src => (0, eval)(src), source);
         const findings = await page.evaluate(async ids => {
           const audit = globalThis.wcagAudit;
           audit.begin(ids, 'ACT');
           await audit.semantic(ids);
-          audit.finish(ids, 'ACT');
+          // Score the scan itself. Standalone XML/SVG documents cannot host
+          // the HTML panel, which is tested separately in the toolbar suite.
+          audit.finish(ids, 'ACT', { display: false });
           return audit
             .snapshot()
             .states[0].checks.flatMap(c =>
               c.findings.map(f => ({ rule: f.rule, status: f.status }))
             );
         }, semantic[t.ruleId]);
+        progress(
+          t.ruleId,
+          t.testcaseTitle,
+          findings.filter(f => f.status !== 'pass')
+        );
         results.set(t.caseKey, semanticVerdict(t.ruleId, findings));
       } catch (error) {
         failures.push(t.ruleId + ' ' + t.testcaseTitle + ': ' + error.message.split('\n')[0]);
@@ -401,7 +415,10 @@ async function main() {
   const unrecorded = [];
   for (const [id, c] of Object.entries(current)) {
     const was = baseline[id];
-    if (c.outcome === 'skipped') continue;
+    if (c.outcome === 'skipped') {
+      if (was && was.outcome !== 'skipped') worse.push([c, was]);
+      continue;
+    }
     if (!was || was.outcome === 'skipped') unrecorded.push(c);
     else if (rank[c.outcome] < rank[was.outcome]) worse.push([c, was]);
     else if (rank[c.outcome] > rank[was.outcome]) better.push([c, was]);

@@ -123,12 +123,14 @@ async function scan(browser, addon, session, page, folder, phase, part) {
     blurHandlers: document.querySelectorAll('[onfocus*="blur"]').length,
     missingImages: [...document.images].filter(i => !i.naturalWidth).map(i => i.getAttribute('src'))
   }));
+  const started = performance.now();
   const { results, text } = await scanDocument(
     () => openPageToolbar(session, addon, page),
     url,
     label,
     []
   );
+  const scanMs = Math.round(performance.now() - started);
   save(file + '.json', results);
   save(file + '.txt', text);
   const exports = await copyReports(page, file, text, results);
@@ -146,6 +148,7 @@ async function scan(browser, addon, session, page, folder, phase, part) {
     url,
     title,
     chrome: browser.version(),
+    scanMs,
     ...meta,
     exports,
     checks: results.checks.length,
@@ -200,20 +203,35 @@ function verifyReports(folder) {
   for (const [width, height] of sizes) {
     let reviewRows = 0;
     let textPasses = 0;
+    let reviewLocations = 0;
     for (const name of Object.keys(examples)) {
       for (const phase of ['before', 'after']) {
         const file = path.join(folder, width + 'x' + height, phase + '-' + name);
         const data = JSON.parse(fs.readFileSync(file + '.json', 'utf8'));
         const copied = fs.readFileSync(file + '.developer.txt', 'utf8');
         assert.ok(developer(data) === copied, 'Developer export mismatch on ' + file);
+        const detailed = fs.readFileSync(file + '.txt', 'utf8');
+        for (const f of data.findings) {
+          for (const loc of f.locations) {
+            if (loc.evidence)
+              assert.ok(detailed.includes(loc.evidence), 'Missing location evidence in ' + file);
+          }
+        }
         if (phase === 'after') {
+          reviewLocations += data.findings
+            .filter(f => f.status === 'review')
+            .flatMap(f => f.locations).length;
           reviewRows += data.summary.review;
           textPasses += data.checks.find(c => c.id === 'text').passed;
         }
       }
     }
-    assert.ok(reviewRows < (width === 1280 ? 216 : 219), 'Review grouping regressed at ' + width);
-    if (width === 1280) assert.ok(textPasses > 525, 'No gain in verified text measurements');
+    // Match the last candidate's workload by viewport. Keep a separate
+    // location and verified pass check so grouping alone cannot pass.
+    const previous = width === 1280 ? [87, 199, 603] : [88, 273, 529];
+    assert.ok(reviewRows < previous[0], 'Review grouping regressed at ' + width);
+    assert.ok(reviewLocations < previous[1], 'No reduction in manual checks at ' + width);
+    assert.ok(textPasses > previous[2], 'No gain in verified text measurements at ' + width);
   }
 }
 

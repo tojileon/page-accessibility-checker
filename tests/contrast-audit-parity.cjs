@@ -16,6 +16,9 @@ async function run() {
       <style>body,button,input{color:#999;background:white;font:16px Arial}
       .generated::before{content:'Required';color:#999}</style>
       <main><h1>Preferences</h1><p>Plain text with <b>emphasis</b></p>
+      <button style="background:black;color:#666" aria-label="Close">X</button>
+      <button style="background:black;color:#555" aria-label="Dismiss"><span>×</span></button>
+      <button style="background:black;color:#666" aria-label="X key">X</button>
       <button>Save</button><button>Save</button>
       <button aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18"><rect width="18" height="18" fill="#aaa"/></svg></button>
       <button class="generated" aria-label="Required"></button>
@@ -64,6 +67,25 @@ async function run() {
     }
     assert.ok(both.some(o => o.id === 'text' && o.line.includes('Generated text')));
     assert.ok(both.some(o => o.id === 'graphic' && o.line.includes('Icon fill')));
+    for (const status of ['Pass', 'Fail'])
+      assert.ok(
+        both.some(
+          o =>
+            o.id === 'graphic' &&
+            o.line.startsWith(status + ' — Button symbol') &&
+            o.line.includes('3:1')
+        ),
+        JSON.stringify(both.filter(o => o.line.includes('symbol')))
+      );
+    assert.ok(
+      both.some(
+        o =>
+          o.id === 'text' &&
+          o.line.startsWith('Fail — Label') &&
+          o.line.includes('#666666 on #000000')
+      )
+    );
+    assert.ok(!both.some(o => o.id === 'text' && o.line.includes('Button symbol')));
     console.log(
       'Legacy, combined and individually selected contrast checks agree on the fixture’s text and graphic evidence.'
     );

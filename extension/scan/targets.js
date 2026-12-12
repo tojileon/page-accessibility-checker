@@ -408,7 +408,20 @@ globalThis.pageContrast.targets = function (mode, review) {
     return items;
   }
 
+  function backdropOwners() {
+    const owners = new Set();
+    for (const node of [...plainTextParents, ...controls]) {
+      for (
+        let el = node;
+        el && !owners.has(el) && el.ownerDocument === document;
+        el = el.parentElement
+      )
+        owners.add(el);
+    }
+    return owners;
+  }
   return {
+    backdropOwners,
     controls,
     frames,
     controlSet,

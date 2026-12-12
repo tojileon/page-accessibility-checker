@@ -6,7 +6,10 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const execute = promisify(execFile);
-const { diffReports } = require('../skills/page-accessibility-checker/report-tools.cjs');
+const {
+  diffReports,
+  formatFilteredText
+} = require('../skills/page-accessibility-checker/report-tools.cjs');
 
 const cli = path.resolve(__dirname, '../skills/page-accessibility-checker/page-a11y.cjs');
 
@@ -36,6 +39,34 @@ function makeReport({ url = 'http://localhost:3000/', pageState = 'Home', checks
 async function run() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'checker-diff-'));
   try {
+    // Two icons share a review task. Updating one must leave the other unchanged.
+    const icons = evidence =>
+      makeReport({
+        checks: ['graphic'],
+        findings: [
+          {
+            check: 'graphic',
+            status: 'review',
+            title: 'Check icons',
+            criterion: '1.4.11 AA',
+            evidence: 'Check each icon',
+            locations: [
+              { id: 'loc-first', label: 'Save', evidence: '1.2–4.0:1' },
+              { id: 'loc-second', label: 'Open', evidence }
+            ]
+          }
+        ]
+      });
+    const previous = icons('1.1–3.6:1');
+    const current = icons('1.1–4.5:1');
+    const compared = diffReports(previous, current);
+    assert.deepEqual(
+      compared.changed.map(c => c.locationId),
+      ['loc-second']
+    );
+    assert.equal(compared.changed[0].beforeEvidence, '1.1–3.6:1');
+    assert.equal(compared.changed[0].afterEvidence, '1.1–4.5:1');
+    assert.match(formatFilteredText(current), /1.2–4.0:1[\s\S]*1.1–4.5:1/);
     const before = makeReport({
       checks: ['text', 'button'],
       findings: [

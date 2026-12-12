@@ -1,5 +1,6 @@
 [
   "color.js",
+  "scan/solid-images.js",
   "scan/paint.js",
   "scan/targets.js",
   "scan/text-geometry.js",

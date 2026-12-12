@@ -60,7 +60,7 @@ globalThis.wcagChecks = [
     id: 'timing',
     label: 'Page refresh and moving text',
     criterion: '2.2.1 A, 2.2.2 A',
-    rules: ['meta-refresh', 'blink', 'marquee']
+    rules: ['meta-refresh', 'meta-refresh-no-exceptions', 'blink', 'marquee']
   },
   { id: 'target', label: 'Target size and spacing', criterion: '2.5.8 AA', rules: ['target-size'] },
   { id: 'heading', label: 'Heading semantics', criterion: '1.3.1 A', rules: ['empty-heading'] },

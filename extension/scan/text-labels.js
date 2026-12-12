@@ -201,7 +201,9 @@ globalThis.pageContrast.textLabels = function (scan) {
       );
     const min = icon ? 3 : textThreshold(style),
       part = icon ? 'Generated symbol (if meaningful)' : 'Generated text';
-    if (!m)
+    // These keywords paint ordinary quotation marks using the pseudo-element's
+    // text style. Counters and other generated strings still need verification.
+    if (!m && !['open-quote', 'close-quote'].includes(content))
       return {
         ...review(
           part,

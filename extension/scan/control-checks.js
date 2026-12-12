@@ -92,6 +92,8 @@ globalThis.pageContrast.controlChecks = function ({
     }
   }
   function controlReuseKey(n) {
+    // Identical paint can represent either a text label or a named symbol.
+    if (n.matches('button,[role="button"]') && /^[xX×✕✖]$/u.test(n.textContent.trim())) return null;
     if (possibleTextLayer(n, n.getClientRects())) return null;
     const cues = Object.entries(stateCues).filter(([attr]) => n.hasAttribute(attr));
     return globalThis.pageContrast?.reuseKey(n, e =>

@@ -191,6 +191,7 @@ function explainReport(rawReport, { statuses = [], checks = [] } = {}) {
         id: loc.id,
         label: loc.label,
         target: locationTarget(loc),
+        ...(loc.evidence ? { evidence: loc.evidence } : {}),
         html: loc.html
       })),
       recheckCommand: recheckCommand(rawReport, [finding.check], isAAAFinding(finding))
@@ -316,6 +317,7 @@ function formatExplainMarkdown(explained) {
           const html = loc.html ? ` — ${mdCode(loc.html)}` : '';
           const locId = loc.id ? ` [${mdCode(loc.id)}]` : '';
           lines.push(`  - ${target}${locId}${html}`);
+          if (loc.evidence) lines.push('    - ' + mdCode(oneLine(loc.evidence)));
         }
       }
       if (item.evidence) lines.push('- **Evidence:** ' + mdCode(oneLine(item.evidence)));

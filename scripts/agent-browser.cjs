@@ -272,7 +272,10 @@ async function scanDocument(
   const target = await documentTarget(popup, url);
   if (reset) {
     await popup.evaluate(`(async () => {
-      await chrome.storage.session.clear();
+      // Reset reports without losing Chrome's cross-scan capture quota timer.
+      const session = chrome.storage.session;
+      const keys = session.getKeys ? await session.getKeys() : Object.keys(await session.get(null));
+      await session.remove(keys.filter(key => key !== 'lastViewportCapture'));
       await chrome.scripting.executeScript({
         target: ${JSON.stringify(target)},
         func: () => globalThis.wcagAudit?.clear?.()

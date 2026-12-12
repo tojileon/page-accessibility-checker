@@ -162,5 +162,5 @@ No account or setup is needed. Open any web page, for example https://www.w3.org
 - [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `41584c628ce9657b4d22a03daa047d16cf3295016bc25265be6e8559efed7649`).
+- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `fa67b66c742c658b92644fbffe74c602848c998ab6b8d89e250585871f36defb`).
 - [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.

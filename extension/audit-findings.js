@@ -216,7 +216,10 @@ globalThis.wcagUi ??= {};
         box.append(controls);
       }
       if (finding.evidence) {
-        const evidence = node('p', finding.evidence);
+        const evidence = node('p', locations[0].evidence || finding.evidence);
+        select?.addEventListener('change', () => {
+          evidence.textContent = locations[select.selectedIndex]?.evidence || finding.evidence;
+        });
         evidence.className = 'evidence';
         if (actionable && !(check.id === 'field' && finding.status === 'review')) {
           const toggle = button('Technical evidence', () => {

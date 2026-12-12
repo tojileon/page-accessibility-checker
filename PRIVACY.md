@@ -14,6 +14,7 @@ The extension runs only when you select its toolbar button or open its settings.
 
 - **Page content.** When you run a check, the extension reads the structure, text, styles and accessibility properties of the current page to evaluate WCAG criteria. The bundled axe-core library runs inside the page.
 - **Screenshots of the visible tab.** Some contrast checks capture the visible part of the page with `chrome.tabs.captureVisibleTab` to measure colours. Captures are processed in memory and discarded. They are never saved or sent anywhere.
+- **Cached backgrounds.** To check text over a repeating background, the checker can read a small PNG or GIF already loaded from the same site. It uses a cache-only lookup, skips service-worker-controlled pages and discards the pixels after the scan.
 - **SVG images on the page.** To measure icon colours, the extension can read an SVG that the page already references. If the image is missing from the browser cache, Chrome can request it from the page's own origin and include that site's cookies. The request is for the image itself.
 
 ## What the extension stores

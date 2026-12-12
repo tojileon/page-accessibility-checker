@@ -1,6 +1,9 @@
 // These ACT cases run the broader field, widget or tree check in the extension. Only
 // findings that test the ACT requirement contribute to that case's score.
 const requirementRules = {
+  // The AAA-only rule covers delays over 20 hours. Level A allows that exception.
+  bc659a: ['meta-refresh'],
+  bisz58: ['meta-refresh', 'meta-refresh-no-exceptions'],
   // A named field may still have a visible caption whose association needs review.
   e086e5: ['label', 'select-name', 'aria-input-field-name', 'aria-toggle-field-name'],
   '674b10': ['aria-roles'],

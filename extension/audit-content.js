@@ -392,7 +392,8 @@
     'html-lang-valid',
     'bypass',
     'meta-viewport',
-    'meta-refresh'
+    'meta-refresh',
+    'meta-refresh-no-exceptions'
   ];
   // axe marks these rules experimental: their violations are listed for review.
   const experimentalRules = ['td-has-header', 'label-content-name-mismatch'];
@@ -465,6 +466,7 @@
       'Let keyboard users scroll the region: give it tabindex="0" and an accessible name, or make sure it contains a focusable element.',
     'meta-viewport':
       'Remove user-scalable=no from the viewport meta tag, and remove maximum-scale or set it to at least 2.',
+    'meta-refresh-no-exceptions': 'Remove the delayed refresh and let users request the update.',
     'meta-refresh':
       'Remove the timed meta refresh. Redirect on the server instead, or let users choose when the page updates.',
     blink: 'Remove the blink element. Use static styling if the content needs emphasis.',
@@ -502,6 +504,8 @@
   };
   // Best-practice and experimental rules are listed for review, so their advice is conditional.
   const reviewFixes = {
+    'meta-refresh-no-exceptions':
+      'If targeting AAA, let users request the update instead of refreshing automatically.',
     'empty-heading':
       'If the element is a heading, give it text that describes its section. If it is not, remove the heading markup.',
     'aria-allowed-role':
@@ -564,6 +568,10 @@
     [
       'Stay on the page for a few minutes and confirm it does not refresh or redirect without your action.',
       ['meta-refresh']
+    ],
+    [
+      'Check that the first valid refresh directive is gone and the page only updates on request.',
+      ['meta-refresh-no-exceptions']
     ],
     [
       'Confirm no content blinks or moves on its own, or that a control pauses, stops or hides it.',
@@ -642,6 +650,7 @@
     if (!numbers.length) return fallback;
     const listed = fallback.split(/,\s*/).filter(item => numbers.includes(item.split(' ')[0]));
     if (listed.length) return listed.join(', ');
+    if (tags.includes('wcag2aaa')) return numbers.map(number => number + ' AAA').join(', ');
     const level = tags.some(tag => /^wcag2\d?aa$/.test(tag))
       ? ' AA'
       : tags.some(tag => /^wcag2\d?a$/.test(tag))
@@ -724,6 +733,13 @@
           preload: false
         })
       : { violations: [], incomplete: [], passes: [] };
+    // Only the first valid refresh directive takes effect. A malformed
+    // directive must not hide a later timer. Match the delay syntax used by axe.
+    const refresh =
+      ids.includes('timing') &&
+      Array.from(document.querySelectorAll('meta[http-equiv="refresh" i][content]')).find(meta =>
+        /^\s*\d+(?:\.\d*)?(?:[;,\s]|$)/.test(meta.content)
+      );
     const invalidChildren = new Map();
     for (const [kind, status] of [
       ['violations', 'fail'],
@@ -733,6 +749,18 @@
       for (const rule of results[kind]) {
         for (const node of rule.nodes) {
           const element = node.element;
+          // Chrome can wrap an XML document in a generated HTML tree.
+          // That viewer's language is not an attribute of the source document.
+          if (
+            ['html-has-lang', 'html-lang-valid'].includes(rule.id) &&
+            !['text/html', 'application/xhtml+xml'].includes(document.contentType)
+          )
+            continue;
+          const longDelay = rule.id === 'meta-refresh-no-exceptions';
+          if ((longDelay || rule.id === 'meta-refresh') && element !== refresh) continue;
+          // The supplemental rule covers only delays beyond 20 hours.
+          // Its passes would duplicate the Level A check.
+          if (longDelay && status === 'pass') continue;
           const owners = checks.filter(check => {
             if (!check.rules.includes(rule.id)) return false;
             if (check.id === 'tree' && !listRules.includes(rule.id)) return treeScope.has(element);
@@ -842,7 +870,8 @@
               });
               continue;
             }
-            const verdict = targetReview || bestPractice || experimental ? 'review' : status;
+            const verdict =
+              longDelay || targetReview || bestPractice || experimental ? 'review' : status;
             let ruleEvidence = detail || node.failureSummary || rule.description;
             if (
               rule.id.startsWith('aria-') &&
@@ -873,8 +902,10 @@
               status: verdict,
               rule: rule.id,
               criterion,
-              title: rule.help,
+              title: longDelay ? 'Delayed refresh over 20 hours (AAA only)' : rule.help,
               evidence: [
+                longDelay &&
+                  'The 20-hour exception applies at Level A. Check interruptions and changes of context if targeting AAA.',
                 field?.evidence,
                 pair?.evidence,
                 ruleEvidence,
@@ -950,7 +981,7 @@
       if (!result?.ok) throw new Error(result?.error || 'Review could not be saved.');
     });
   }
-  function finish(ids, name) {
+  function finish(ids, name, { display = true } = {}) {
     const state = session(name);
     for (const check of pending) {
       check.viewport = [innerWidth, innerHeight];
@@ -964,7 +995,7 @@
     state.selection = [...ids];
     state.level = pending[0]?.level || 'AA';
     pending = null;
-    if (page().active === name) show(name);
+    if (display && page().active === name) show(name);
   }
   function changeState(name) {
     globalThis.wcagPanel.close();

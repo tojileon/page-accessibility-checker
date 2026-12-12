@@ -17,7 +17,10 @@ On an individual finding, **Copy issue** and **Copy as Jira ticket** include eve
 ### Review and retest
 
 - The checker now reports controls that immediately remove focus with a direct blur handler. It asks for a keyboard check when the cause is unclear.
-- Text on background images can use verified screenshot measurements. Identical contrast review evidence shares one row with a location selector. Check each location before recording its verdict.
+- Text contrast can use verified screenshot measurements and uniform, cached background images. This helps measure text below the viewport. Uncertain backgrounds still need review.
+- Related contrast reviews share a row. Select a location to see its own evidence and record a verdict for that occurrence.
+- A named X used to close a panel is checked as a graphical control at 3:1. A literal letter keeps its text threshold.
+- The timing check follows the first valid refresh directive. A delay beyond 20 hours prompts an AAA-only review and leaves the A/AA failure count unchanged.
 - Passing boxes start hidden. Select **Pass** to inspect them. Expand **WCAG coverage** to see criteria with partial or missing evidence.
 - For a manual review, select the relevant location and follow the pass and fail guidance. Save an optional note with the verdict. The report keeps your observation alongside the automatic result.
 - Restore the same page state and choose **Retest** on an issue, or **Run same checks again** for the last selection. A verified repair requires matching pass evidence. Missing controls and incomplete checks can leave findings unverified.
@@ -25,7 +28,7 @@ On an individual finding, **Copy issue** and **Copy as Jira ticket** include eve
 
 ### For CLI and MCP users
 
-The existing `results@1`, `explain@1` and `diff@1` formats remain available. Developer guides include grouped tasks. Comparisons distinguish verified passes from unresolved locations. Older JSON reports can still be read, but may lack the matching evidence needed to verify a repair.
+The existing `results@1`, `explain@1` and `diff@1` formats remain available. Developer guides include grouped tasks. A location can carry its own `evidence` when a group contains different measurements. Comparisons use that evidence first. Comparisons distinguish verified passes from unresolved locations. Older JSON reports can still be read, but may lack the matching evidence needed to verify a repair.
 
 ### Updating
 

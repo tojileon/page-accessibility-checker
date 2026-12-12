@@ -119,8 +119,10 @@
   }
 
   // Let focus handlers and transitions settle, then jump transitions to their end.
-  async function settle(el) {
-    await new Promise(requestAnimationFrame);
+  async function settle(el, afterFocus = true) {
+    // Keep both frames for delayed focus handlers. In the unfocused state
+    // one paint turn is enough before finishing outstanding CSS transitions.
+    if (afterFocus) await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
     for (const node of places(el).map(([, node]) => node))
       for (const animation of node.getAnimations({ subtree: false }))
@@ -359,8 +361,9 @@
     try {
       for (const el of checked) {
         if (!el.isConnected) continue;
-        if (focusedControl() === el) el.blur();
-        await settle(el);
+        const wasFocused = focusedControl() === el;
+        if (wasFocused) el.blur();
+        await settle(el, wasFocused);
         const before = snapshot(el);
         if (!(await retainsFocus(el, emit))) continue;
         const visible = el.matches(':focus-visible');

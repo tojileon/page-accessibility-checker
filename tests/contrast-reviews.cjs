@@ -10,7 +10,7 @@ const markup = `<!doctype html><html lang="en"><title>Backgrounds</title>
 <style>body { background: black url("data:image/svg+xml,${white}"); color: black; font: bold 18px Arial }
 #faint { color:#aaa } #later { margin-top:1400px } #big { font-size:30px }</style>
 <p id="strong">Readable against white</p><p id="faint">Insufficient contrast on white</p>
-<p id="later">Unseen introduction</p><p id="another">Unseen conclusion</p>
+<p id="later">Unseen introduction</p><label id="another">Unseen conclusion</label>
 <p id="big">Larger paragraph</p></html>`;
 
 withBrowser(async (browser, extension) => {
@@ -42,6 +42,9 @@ withBrowser(async (browser, extension) => {
     assert.equal(find('#big').status, 'review');
     assert.notEqual(review.id, find('#big').id);
     assert.match(text, /#another/);
+    assert.match(review.locations[0].evidence, /^Paragraph/);
+    assert.match(review.locations[1].evidence, /^Label/);
+    for (const loc of review.locations) assert.ok(text.includes(loc.evidence));
     const panel = page.getByRole('complementary', { name: 'Accessibility results' });
     const row = panel.locator('summary').filter({ hasText: /sample the background.*×2/ });
     await row.click({ timeout: 4000 });
@@ -50,6 +53,8 @@ withBrowser(async (browser, extension) => {
     assert.equal(await select.locator('option').count(), 2);
     await select.selectOption({ index: 1 });
     assert.equal(await select.evaluate(e => e.selectedIndex), 1);
+    const evidence = panel.locator('details[open] .evidence');
+    assert.ok((await evidence.allTextContents()).includes(review.locations[1].evidence));
   }
   console.log(
     'Verified rendered contrast, offscreen uncertainty, thresholds and individual locations with reuse on and off.'

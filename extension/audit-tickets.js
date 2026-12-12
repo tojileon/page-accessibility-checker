@@ -199,6 +199,12 @@
         'The focused control is identifiable.',
         'The focus indicator disappears.'
       ];
+    if (f.rule === 'meta-refresh-no-exceptions')
+      return [
+        'For AAA, can users control the update or postpone the interruption?',
+        'The page changes on request or the user can prevent the interruption.',
+        'An automatic refresh interrupts the user without a way to control it.'
+      ];
     if (f.check === 'target')
       return [
         'Measure each target and its spacing in CSS pixels. Does a size, spacing or exception provision apply?',
@@ -480,7 +486,9 @@
     if (t.locations.length) {
       lines.push(
         'Where (' + t.locations.length + ' evidence locations)',
-        ...t.locations.slice(0, all ? undefined : 2).map(target)
+        ...t.locations
+          .slice(0, all ? undefined : 2)
+          .map(l => (l.evidence ? target(l) + '\n  ' + l.evidence : target(l)))
       );
       if (!all && t.locations.length > 2)
         lines.push('And ' + (t.locations.length - 2) + ' more in the detailed report.');

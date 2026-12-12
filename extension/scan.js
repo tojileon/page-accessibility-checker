@@ -37,7 +37,11 @@
   }
 
   const paint = pc.paint(reuseChecks);
-  const targets = pc.targets(options.mode, paint.review);
+  const targets = pc.targets(
+    options.mode,
+    paint.review,
+    options.auditChecks && globalThis.wcagAudit?.scanRoot
+  );
   if (options.mode === 'scan') await paint.prepareBackdrops(targets);
   const viewport = { stableRect, sampleRendered, imageTiles };
   const text = pc.text(level, paint, targets, viewport);

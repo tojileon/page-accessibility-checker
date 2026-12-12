@@ -14,7 +14,15 @@
     const ids = selected();
     el('runSelected').textContent = 'Run selected (' + ids.length + ')';
     el('runSelected').disabled = isBusy || !initialized || !ids.length;
-    for (const id of ['scanAll', 'scan', 'baseline', 'compare', 'removeBaseline'])
+    for (const id of [
+      'scanAll',
+      'startOverlay',
+      'scanDelay',
+      'scan',
+      'baseline',
+      'compare',
+      'removeBaseline'
+    ])
       el(id).disabled = isBusy || !initialized;
     el('chooseChecks').disabled = isBusy;
     choices.disabled = isBusy;
@@ -72,6 +80,7 @@
   }
   function display(info) {
     el('restoreSpacing').hidden = !info.spacingActive;
+    el('scanAll').textContent = info.openDialog ? 'Check open dialog' : 'Check this page';
     name = info.pageState;
     el('pageState').value = name;
     el('knownStates').replaceChildren(...info.states.map(s => new Option(s, s)));
@@ -222,6 +231,21 @@
     );
     if (removed) el('baseline').focus();
   };
+  el('startOverlay').onclick = () =>
+    withScanControls(
+      async () => {
+        await stateChange;
+        await access(
+          'schedule',
+          Number(el('scanDelay').value),
+          name,
+          listed.map(c => c.id)
+        );
+        window.close();
+      },
+      el('auditStatus'),
+      'Starting scan…'
+    );
   el('scanAll').onclick = () => scan(listed.map(c => c.id));
   el('runSelected').onclick = () => scan(selected());
   el('openResults').onclick = async () => {

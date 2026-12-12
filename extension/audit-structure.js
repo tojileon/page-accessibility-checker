@@ -93,7 +93,7 @@
     return title;
   }
 
-  function inspect(ids, emit, note, observe) {
+  function inspect(ids, emit, note, observe, scanRoot) {
     const { axe } = globalThis;
     const headings = ids.includes('heading');
     const trees = ids.includes('tree');
@@ -244,7 +244,7 @@
     }
     const root = axe.setup(document);
     try {
-      visit(root, false, '', document);
+      visit(scanRoot ? axe.utils.getNodeFromTree(scanRoot) : root, false, '', scanRoot || document);
       if (headings)
         note(
           ['heading'],

@@ -4,7 +4,8 @@
   if (globalThis.wcagAudit) return;
   const pages = new Map();
   const stateSamples = new WeakMap();
-  let pending;
+  let pending, scanRoot, surface, initial, baseState, requestedState;
+  const surfaces = globalThis.wcagUi.surfaces;
   const registry = globalThis.wcagChecks;
   function page() {
     if (!pages.has(location.href))
@@ -39,6 +40,7 @@
     return {
       ...pageTitle(),
       pageState: state.pageState,
+      openDialog: surfaces?.describe(surfaces.find()),
       states: [...page().states.keys()],
       draft: state.draft,
       spacingActive: globalThis.wcagGuided?.active() || false,
@@ -56,7 +58,10 @@
   function where(element, fallback, fallbackParts = [fallback], fieldEvidence = false) {
     if (!element) return { label: fallback, labelParts: fallbackParts };
     const root = element.getRootNode();
-    const region = element.closest('form,section,fieldset,nav,header,footer,main,dialog');
+    const nearest = element.closest(
+      'form,section,fieldset,nav,header,footer,main,dialog,[role="dialog"],[role="alertdialog"]'
+    );
+    const region = scanRoot && !surfaces.contains(scanRoot, nearest) ? scanRoot : nearest;
     const heading = region?.querySelector('legend,h1,h2,h3,h4');
     const context = region?.getAttribute('aria-label')
       ? language.quote(region.getAttribute('aria-label'), region)
@@ -90,10 +95,58 @@
       labelParts
     };
   }
-  // Text contrast at AAA is success criterion 1.4.6; non-text contrast has no AAA level.
-  function begin(ids, name, level = 'AA', reuse = true) {
+  // Mixed checks keep their element rules (valid-lang, blink and marquee).
+  // Do not credit a component scan with document-level coverage.
+  const localChecks = {
+    language: { label: 'Language of passages', criterion: '3.1.2 AA' },
+    timing: { label: 'Moving text', criterion: '2.2.2 A' }
+  };
+  function begin(ids, name, level = 'AA', reuse = true, mode = 'page', expected) {
+    const root = mode === 'page' ? null : surfaces.find(mode);
+    const target = root && surfaces.describe(root);
+    if (mode === 'page' && expected === null && surfaces.find())
+      throw new Error('Close the dialog before retesting the page.');
+    if (expected && !surfaces.same(target, expected))
+      throw new Error(
+        'Reopen the same ' + expected.kind.toLowerCase() + ' before running these checks again.'
+      );
+    if (!root && mode === 'overlay')
+      throw new Error(
+        'No open dialog, menu, listbox, popover or tooltip found. Try a longer delay.'
+      );
+    if (target) {
+      ids = ids.filter(id => !['title', 'bypass', 'zoom'].includes(id));
+      if (!ids.length)
+        throw new Error('These checks apply to the whole page. Close the dialog first.');
+    }
+    if (!expected && mode !== 'overlay') surfaces?.cancel();
+    // Keep a new explicit CLI or toolbar state name. A default or used state
+    // gets a sibling so that unrelated checks and review notes never merge.
+    requestedState = name;
+    const states = page().states;
+    const previous = states.get(name);
+    baseState = previous?.surface ? previous.baseState || 'Default state' : name;
+    if (!target) name = baseState;
+    else if (
+      !surfaces.same(previous?.surface, target) &&
+      (name === 'Default state' ||
+        previous?.surface ||
+        previous?.checks.length ||
+        previous?.manual.length ||
+        previous?.draft)
+    ) {
+      const prefix = baseState === 'Default state' ? '' : baseState + ' · ';
+      const label = (prefix + target.kind + ' · ' + target.title).slice(0, 94);
+      name = label;
+      let i = 1;
+      while (states.has(name) && !surfaces.same(states.get(name).surface, target))
+        name = label + ' (' + ++i + ')';
+    } else if (!previous?.surface) baseState = 'Default state';
+    scanRoot = root;
+    surface = target;
     globalThis.pageContrast?.cleanup?.();
     globalThis.wcagPanel.close();
+    initial = root && surfaces.contains(root, surfaces.active());
     page().active = name;
     const time = new Date().toISOString();
     pending = registry
@@ -102,6 +155,7 @@
         id,
         label,
         criterion: id === 'text' && level === 'AAA' ? '1.4.6 AAA' : criterion,
+        ...(target && localChecks[id]),
         level,
         time,
         pageState: name,
@@ -109,6 +163,7 @@
         reuse,
         findings: []
       }));
+    return { ids, name, scoped: !!root };
   }
   // Structured contrast metrics and example colors that meet the threshold, found
   // by making one measured color darker or lighter in OKLCH while the other stays
@@ -217,6 +272,7 @@
     return { text: ' ' + parts.join(' '), data };
   }
   function contrast(id, owner, label, check, ownerParts = [label]) {
+    if (scanRoot && !surfaces.contains(scanRoot, owner)) return;
     const entry = pending?.find(item => item.id === id);
     if (!entry) return;
     const failed = check.status === 'Fail';
@@ -377,7 +433,7 @@
   function incomplete(ids, reason, element) {
     for (const check of pending.filter(c => ids.includes(c.id))) {
       check.findings.push({
-        ...where(element, 'Current page'),
+        ...where(element, surface?.title || 'Current page'),
         status: 'untested',
         criterion: check.criterion,
         title: reason,
@@ -661,6 +717,7 @@
   async function semantic(ids) {
     const checks = registry.filter(c => ids.includes(c.id) && c.rules);
     if (!checks.length) return;
+    if (scanRoot && !surfaces.visible(scanRoot)) return;
     const previous = new Map();
     for (const check of session().checks.filter(c => ids.includes(c.id))) {
       previous.set(check.id, stateSamples.get(check));
@@ -722,11 +779,14 @@
       ids,
       emit,
       note,
-      observe
+      observe,
+      scanRoot
     );
-    const rules = [...new Set(checks.flatMap(c => c.rules))];
+    const rules = [...new Set(checks.flatMap(c => c.rules))].filter(
+      rule => !scanRoot || !pageRules.includes(rule)
+    );
     const results = rules.length
-      ? await axe.run(document, {
+      ? await axe.run(scanRoot || document, {
           runOnly: { type: 'rule', values: rules },
           iframes: false,
           elementRef: true,
@@ -736,6 +796,7 @@
     // Only the first valid refresh directive takes effect. A malformed
     // directive must not hide a later timer. Match the delay syntax used by axe.
     const refresh =
+      !scanRoot &&
       ids.includes('timing') &&
       Array.from(document.querySelectorAll('meta[http-equiv="refresh" i][content]')).find(meta =>
         /^\s*\d+(?:\.\d*)?(?:[;,\s]|$)/.test(meta.content)
@@ -749,6 +810,7 @@
       for (const rule of results[kind]) {
         for (const node of rule.nodes) {
           const element = node.element;
+          if (scanRoot && !surfaces.contains(scanRoot, element)) continue;
           // Chrome can wrap an XML document in a generated HTML tree.
           // That viewer's language is not an attribute of the source document.
           if (
@@ -938,12 +1000,28 @@
         pair.label
       );
     }
+    if (surface)
+      surfaces.inspect(
+        scanRoot,
+        surface,
+        initial,
+        pending.find(c => c.id === 'widget'),
+        where
+      );
     globalThis.wcagUi.captureAriaContext(pending, invalidChildren);
     // Moving focus runs page handlers, so focus indicators are checked last.
-    await globalThis.wcagFocus?.inspect(ids, emit, incomplete);
+    if (surface && surface.kind !== 'Dialog')
+      incomplete(
+        ['focus'],
+        'Check focus indicators manually. Moving focus could dismiss this control.',
+        scanRoot
+      );
+    else await globalThis.wcagFocus?.inspect(ids, emit, incomplete, scanRoot);
     // A frame's title is read from this document; only its contents are out of scope.
     const inFrames = checks.filter(c => c.id !== 'frame').map(c => c.id);
-    for (const frame of inFrames.length ? document.querySelectorAll('iframe,frame') : []) {
+    for (const frame of inFrames.length
+      ? (scanRoot || document).querySelectorAll('iframe,frame')
+      : []) {
       incomplete(
         inFrames,
         'Embedded document was outside this scan. Open it separately to run these checks.',
@@ -964,6 +1042,7 @@
     const rerun = async (ids, requestedLevel) => {
       const response = await chrome.runtime.sendMessage({
         type: 'wcag:rerun',
+        surface: state.surface || null,
         ids,
         name,
         url: state.url,
@@ -983,6 +1062,9 @@
   }
   function finish(ids, name, { display = true } = {}) {
     const state = session(name);
+    if (scanRoot && !surfaces.visible(scanRoot))
+      incomplete(ids, 'The scanned control closed during the scan. Reopen it and check again.');
+    if (surface) Object.assign(state, { surface, baseState });
     for (const check of pending) {
       check.viewport = [innerWidth, innerHeight];
       check.mode = ids.includes('theme') ? 'theme' : 'standard';
@@ -994,7 +1076,7 @@
       .filter(Boolean);
     state.selection = [...ids];
     state.level = pending[0]?.level || 'AA';
-    pending = null;
+    pending = scanRoot = null;
     if (display && page().active === name) show(name);
   }
   function changeState(name) {
@@ -1095,6 +1177,7 @@
   }
   // Forget every named state for this URL, as if the page had never been checked.
   function clear() {
+    surfaces?.cancel();
     globalThis.wcagGuided?.restore();
     globalThis.wcagPanel.reset();
     globalThis.pageContrast?.cleanup?.();
@@ -1108,6 +1191,13 @@
   }
   globalThis.wcagAudit = {
     begin,
+    get scanRoot() {
+      return scanRoot;
+    },
+    resolvedName(name) {
+      return requestedState === name ? page().active : name;
+    },
+    schedule: surfaces?.schedule,
     contrast,
     theme,
     semantic,

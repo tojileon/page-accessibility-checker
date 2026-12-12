@@ -147,6 +147,7 @@ function formatSummary(report) {
   const lines = [];
   const summary = report.summary || { fail: 0, review: 0, untested: 0 };
   lines.push(`${report.title || 'Accessibility report'} — ${report.url}`);
+  if (report.surface) lines.push(report.scope);
   lines.push(
     `State: ${report.pageState || 'Default state'} | Fail: ${summary.fail} · Review: ${summary.review} · Untested: ${summary.untested}`
   );
@@ -188,6 +189,7 @@ function formatSummary(report) {
 
 function formatFilteredText(report) {
   const lines = [report.title || 'Accessibility report', report.url, report.pageState, ''];
+  if (report.surface) lines.push(report.scope);
   if (report.filter) {
     const bits = [];
     if (report.filter.status?.length)
@@ -247,6 +249,7 @@ function diffReports(before, after, { statuses = [] } = {}) {
   const sameScope =
     before.url === after.url &&
     before.pageState === after.pageState &&
+    ['kind', 'title', 'selector'].every(k => before.surface?.[k] === after.surface?.[k]) &&
     !before.filter &&
     !after.filter;
   const passed = new Map(

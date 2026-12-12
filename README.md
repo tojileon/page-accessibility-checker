@@ -51,6 +51,18 @@ To scan a subset, open **Choose checks**, select the checks and press **Run sele
 
 For text over CSS background images, the checker compares visible text with a second capture that hides the text. It uses this measurement only when the layout stays stable and the pixels support a consistent verdict. For a repeating background that extends beyond the viewport, it can also verify a small cached PNG or GIF when every pixel is the same opaque colour and the image covers the text. A cache miss leaves the normal screenshot and manual checks available.
 
+### Scan a dialog, menu or tooltip
+
+Open a dialog and choose **Check open dialog**. The checker saves the dialog separately from the page behind it. In **Page state** you can switch between the two reports. Close the dialog to run the full page check again.
+
+For a menu or tooltip that disappears when you click the toolbar, expand **Scan a dialog, menu or tooltip**. Choose a delay of 3, 5 or 10 seconds, press **Start scan** and open the control before the countdown ends. Use **No delay** for an already open control. The checker recognises native dialogs and popovers, ARIA dialogs, menus, listboxes and tooltips, and expanded popup buttons linked with `aria-controls`. A missing target produces a message. Browser-owned prompts, closed shadow roots and unmarked floating elements can be outside its reach.
+
+A component scan runs up to 20 groups. Page title, bypass blocks and zoom stay with the page. Language and timing checks cover only passages and moving text inside the component. The checker leaves focus indicators for manual testing on transient controls because moving focus could dismiss them. A menu may close when results receive focus. The report keeps the captured evidence.
+
+**Widget roles and states** checks the dialog name and modal semantics. For the keyboard reviews, close the checker panel, then open the dialog with the keyboard. Check where focus lands, Tab and Shift+Tab across both ends of a modal, try Escape and the keyboard close action, and check where focus returns. The checker never dismisses the dialog to perform these tests. Use **Open results** to record your observations.
+
+The panel and copied reports identify the scanned component. JSON adds an optional `surface` object with its kind, title, selector and whether a name source was found. Reopen the same component before retesting. To recapture a transient control, repeat the countdown.
+
 ### Choose a report
 
 Open **Copy report** in the results footer and choose a format. With a keyboard, use the arrow keys to move between formats, Enter to copy, or Escape to cancel.
@@ -248,11 +260,13 @@ Each ARIA case scores only findings for the requirement under test. When W3C reu
 
 ### Release verification
 
-The **2.11.0 candidate** passed all 46 regression test files on macOS. The extracted ZIP passed 21 interaction checks in Chrome for Testing. Axe reported zero violations across 21 sampled extension UI states and left colour contrast for review in nine of them. With doubled text and increased spacing at 320 × 568 CSS pixels, all three report exports kept the focused button and confirmation visible with 168 pixels for findings. At 400% browser zoom in a 1280 × 720 window the three keyboard copy actions also kept their confirmations visible. These samples cover the tested workflows only.
+The **2.11.0 candidate** passed all 47 regression test files on macOS. The extracted ZIP passed 21 interaction checks in Chrome for Testing. Axe reported zero violations across 21 sampled extension UI states and left colour contrast for review in nine of them. With doubled text and increased spacing at 320 × 568 CSS pixels, all three report exports kept the focused button and confirmation visible with 168 pixels for findings. At 400% browser zoom in a 1280 × 720 window the three keyboard copy actions also kept their confirmations visible. These samples cover the tested workflows only.
+
+Chrome fixture tests covered a native modal, a custom dialog, an alert dialog in an open shadow root and temporary controls. They checked isolation from background findings, keyboard access to the panel and numbered markers, private field values, reports and retest safeguards. Keyboard behaviour of the application itself still needs a tester.
 
 On the five inaccessible W3C pages at 1280 × 800, the candidate reported 39 failure groups across 239 locations. These include 32 controls that remove focus. All 30 focus losses observed in the first 26 Tab presses per page had matching evidence. The five corrected pages returned zero failures and 46 review groups covering 143 locations. At 756 × 413 the corrected pages also returned zero failures and 46 review groups, covering 176 locations. Repeated template issues can appear on several pages.
 
-Across one paired run of all 20 page and viewport combinations in Chrome for Testing 153.0.8010.12 on macOS, median toolbar scan time fell from 7.69 seconds to 3.64 seconds. The previous candidate required 199 desktop and 273 narrow review locations on the corrected pages. The checker verified 56 and 97 additional text observations respectively. Timings depend on the machine and page state.
+Across all 20 page and viewport combinations in Chrome for Testing 153.0.8010.12 on macOS, the median toolbar scan took 3.84 seconds. The earlier build without dialog support recorded 3.64 seconds. Other tests ran concurrently during the latest measurement, so the difference cannot be attributed to dialog support alone. The failure locations and corrected-page review counts stayed the same.
 
 The pinned ACT benchmark ran all 644 examples. Of 207 expected failures, 157 were confirmed and 50 prompted review. Of 437 passing or inapplicable examples, 413 passed and 24 prompted review. There were no misses, false failures or skips. These counts describe the selected cases and do not measure overall WCAG coverage.
 

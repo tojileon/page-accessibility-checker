@@ -4,6 +4,13 @@
 
 Start with **Fix first** and **Fix next**. Expand a finding to see who it affects, where it occurs, how to address it and how to verify the change. Suggested code and colour examples are starting points. Check them against the component’s intended behaviour and design.
 
+### Dialogs and temporary controls
+
+- Open a dialog and select **Check open dialog**. The results panel and numbered markers work above a native modal. Dialog results stay separate from the background page.
+- For a control that closes when you open the toolbar, select **Scan a dialog, menu or tooltip** and **Start scan**. Open the control during the countdown.
+- Review the dialog name and modal semantics, then follow the keyboard checks for entry focus, containment, dismissal and focus return. The checker leaves the dialog open.
+- Reports identify the scanned component. JSON includes optional `surface` metadata. Reopen the same component to retest.
+
 ### Choose what to share
 
 Open **Copy report** and choose a format. **Copy filtered only** applies to all three formats. Successful copies show a brief confirmation. If Chrome blocks copying, a dialog opens with the text selected. Press Ctrl+C or Command+C, then Escape to return to the results.

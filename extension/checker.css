@@ -92,6 +92,8 @@ button,select,summary {min-height: 32px}
 textarea {color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:6px}
 #quickScan {display:flex;flex-direction:column;gap:8px}
 #scanAll {min-height:44px;font-size:16px}
+#overlayScan p {margin:4px 0 10px}
+#startOverlay {margin-top:6px;width:100%}
 #chooseChecks {align-self:flex-start}
 .contrast-scan {margin:6px 0 12px}
 #scanScope,.hint {margin:4px 0 0;font-size:13px;color:var(--muted)}

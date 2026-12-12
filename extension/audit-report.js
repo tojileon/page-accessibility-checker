@@ -293,7 +293,7 @@
   }
 
   function reproduction(state, check) {
-    return `Open ${state.title || 'the page'} (${state.url}). ${check.pageState || state.pageState || 'Use the recorded page state'}. Run ${check.label}.`;
+    return `Open ${state.title || 'the page'} (${state.url}). ${check.pageState || state.pageState || 'Use the recorded page state'}. ${state.surface ? 'Open the ' + state.surface.kind.toLowerCase() + ' “' + state.surface.title + '”. ' : ''}Run ${check.label}.`;
   }
 
   function lastRun(state) {
@@ -371,11 +371,22 @@
     return count === 1 ? base : `${base}-${count}`;
   }
 
+  function surfaceLabel({ surface }) {
+    return (
+      surface.kind +
+      ' only · ' +
+      surface.title +
+      ' (' +
+      surface.selector +
+      '). Background page excluded.'
+    );
+  }
   function scope(state) {
     const sets = coverageSets(state);
     const limits =
       state.scanLimits || (state.checks || []).filter(c => runStatus(c) !== 'complete').length;
     return [
+      state.surface && surfaceLabel(state),
       state.filter && 'Filtered findings. Coverage describes the original scan.',
       'WCAG 2.2 A/AA · ' +
         sets.automatic.length +
@@ -604,6 +615,7 @@
       url: state.url,
       pageState: state.pageState,
       ...(state.filter?.meta ? { filter: state.filter.meta } : {}),
+      ...(state.surface ? { surface: state.surface } : {}),
       scope: scope(state),
       ...(state.filter ? { scanSummary: state.scanSummary } : {}),
       ...(state.comparison?.length && !state.filter ? { comparison: state.comparison } : {}),
@@ -765,6 +777,7 @@
   }
   globalThis.wcagUi ??= {};
   globalThis.wcagUi.report = {
+    surfaceLabel,
     runStatus,
     coverageSets,
     scope,

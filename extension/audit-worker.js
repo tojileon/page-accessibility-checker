@@ -2,7 +2,7 @@
 // document, including captures and reruns initiated by the results panel.
 importScripts('capture.js', 'audit-checks.js', 'inject-scan.js', 'audit-store.js');
 
-async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
+async function runAudit(tab, documentId, url, name, ids, level = 'AA', mode = 'auto', expected) {
   const target = { tabId: tab.id, documentIds: [documentId] };
   async function call(method, ...args) {
     const [frame] = await chrome.scripting.executeScript({
@@ -10,8 +10,7 @@ async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
       func: async (url, method, args) => {
         if (location.href !== url) return { error: 'The page changed. Reopen the extension.' };
         try {
-          await globalThis.wcagAudit[method](...args);
-          return { ok: true };
+          return { ok: true, value: await globalThis.wcagAudit[method](...args) };
         } catch (error) {
           return { error: error.message };
         }
@@ -20,6 +19,7 @@ async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
     });
     if (!frame?.result?.ok)
       throw new Error(frame?.result?.error || 'The page could not be checked.');
+    return frame.result.value;
   }
   if (!Array.isArray(ids) || !ids.length || !ids.every(id => wcagChecks.some(c => c.id === id)))
     throw new Error('Select a check to run.');
@@ -40,7 +40,17 @@ async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
       throw new Error('Apply Windows Night sky first. Forced colors are inactive.');
   }
   const { reuseIdenticalChecks = true } = await chrome.storage.local.get('reuseIdenticalChecks');
-  await call('begin', ids, name, level, reuseIdenticalChecks !== false);
+  const run = await call(
+    'begin',
+    ids,
+    name,
+    level,
+    reuseIdenticalChecks !== false,
+    compare ? 'page' : mode,
+    expected
+  );
+  ids = run.ids;
+  name = run.name;
   const contrast = ids.filter(id => id === 'text' || id === 'graphic');
   const measured = compare ? [...contrast, 'theme'] : contrast;
   if (measured.length) {
@@ -57,7 +67,7 @@ async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
       });
       const notes = [];
       if (compare) notes.push('Windows theme comparison: controls and their icons only.');
-      else if (contrast.includes('graphic'))
+      else if (!run.scoped && contrast.includes('graphic'))
         notes.push(
           ...(await captureImageTiles(tab, target).catch(error => [
             captureNote('Image tile capture failed', error)
@@ -123,7 +133,8 @@ async function runAudit(tab, documentId, url, name, ids, level = 'AA') {
     .catch(error => call('unsaved', name, error.message).catch(() => {}));
 }
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (!['wcag:run', 'wcag:rerun', 'wcag:saveReview'].includes(message?.type)) return;
+  if (!['wcag:run', 'wcag:delayed', 'wcag:rerun', 'wcag:saveReview'].includes(message?.type))
+    return;
   async function handle() {
     const fromPopup = sender.url === chrome.runtime.getURL('checker.html');
     if (message.type === 'wcag:run' ? !fromPopup : !sender.tab || sender.frameId !== 0)
@@ -140,7 +151,26 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         await auditStore.save({ tabId: tab.id, documentIds: [documentId] }, message.url);
         return;
       }
-      await runAudit(tab, documentId, message.url, message.name, message.ids, message.level);
+      const mode =
+        message.type === 'wcag:delayed'
+          ? 'overlay'
+          : message.type === 'wcag:run'
+            ? 'auto'
+            : !message.surface
+              ? 'page'
+              : message.surface.kind === 'Dialog'
+                ? 'auto'
+                : 'overlay';
+      await runAudit(
+        tab,
+        documentId,
+        message.url,
+        message.name,
+        message.ids,
+        message.level,
+        mode,
+        message.surface
+      );
     });
   }
   handle().then(

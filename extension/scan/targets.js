@@ -1,5 +1,5 @@
 globalThis.pageContrast ??= {};
-globalThis.pageContrast.targets = function (mode, review) {
+globalThis.pageContrast.targets = function (mode, review, scope) {
   const selector =
     'a[href],button,input:not([type=hidden]),select,textarea,summary,iframe,[role],[tabindex],[onclick],[contenteditable=true],th[aria-sort],audio[controls],video[controls]';
   const roles = new Set(
@@ -16,11 +16,15 @@ globalThis.pageContrast.targets = function (mode, review) {
   const textSelector =
     'h1,h2,h3,h4,h5,h6,[role="heading"],p,[role="paragraph"],label,legend,figcaption';
   const contentSelector = textSelector + ',' + graphicSelector;
+  // Never use editable text as the caption of a contrast finding.
+  const authored = globalThis.wcagUi?.dom?.authoredText;
+  const captionText = (el, visible = true) =>
+    authored ? authored(el, visible) : (visible ? el?.innerText : el?.textContent) || '';
   function graphicName(n) {
     const references = (n.getAttribute('aria-labelledby') || '').trim().split(/\s+/);
     return (
       references
-        .map(id => id && n.getRootNode().getElementById(id)?.textContent.trim())
+        .map(id => id && captionText(n.getRootNode().getElementById(id), false).trim())
         .filter(Boolean)
         .join(' ') ||
       n.getAttribute('aria-label')?.trim() ||
@@ -46,7 +50,8 @@ globalThis.pageContrast.targets = function (mode, review) {
   const controls = [];
   const frames = [];
   function discover(root) {
-    for (const n of root.querySelectorAll('*')) {
+    const children = root.querySelectorAll('*');
+    for (const n of root === scope ? [root, ...children] : children) {
       if (
         n.matches('iframe') &&
         n.contentDocument &&
@@ -94,7 +99,7 @@ globalThis.pageContrast.targets = function (mode, review) {
       if (n.shadowRoot) discover(n.shadowRoot);
     }
   }
-  discover(document);
+  discover(scope || document);
   const controlSet = new WeakSet(controls);
   const ownerCache = new WeakMap();
   function controlOwner(node) {
@@ -144,7 +149,7 @@ globalThis.pageContrast.targets = function (mode, review) {
           const fields =
             'input:not([type=hidden]),textarea,select,[role=combobox],[role=searchbox],[role=textbox]';
           const field = sibling.matches(fields) ? sibling : sibling.querySelector(fields);
-          const value = sibling.textContent.trim();
+          const value = captionText(sibling, false).trim();
           let description;
           if (
             field &&
@@ -154,7 +159,7 @@ globalThis.pageContrast.targets = function (mode, review) {
             description =
               'Icon beside ' +
               (field.getAttribute('aria-label') ||
-                field.labels?.[0]?.innerText ||
+                captionText(field.labels?.[0]) ||
                 field.placeholder ||
                 field.localName);
           else if (
@@ -191,7 +196,7 @@ globalThis.pageContrast.targets = function (mode, review) {
   }
   function describe(n, i) {
     const visibleName =
-      n.isContentEditable || n.matches('input,textarea,select') ? '' : n.innerText;
+      n.isContentEditable || n.matches('input,textarea,select') ? '' : captionText(n);
     const img = n.querySelector('img');
     let assetName = '';
     if (img) {
@@ -210,7 +215,7 @@ globalThis.pageContrast.targets = function (mode, review) {
     const label = n.labels?.[0];
     const candidates = [
       [n.getAttribute('aria-label'), n],
-      [label?.innerText, label, 'visible'],
+      [captionText(label), label, 'visible'],
       [n.title, n],
       [visibleName, n, 'visible'],
       [img?.alt, img],
@@ -301,6 +306,7 @@ globalThis.pageContrast.targets = function (mode, review) {
           const label = control.getRootNode().getElementById(id);
           if (
             !label ||
+            (scope && !globalThis.wcagUi.surfaces.contains(scope, label)) ||
             !label.checkVisibility({
               checkOpacity: true,
               checkVisibilityCSS: true
@@ -320,7 +326,7 @@ globalThis.pageContrast.targets = function (mode, review) {
       const checks = kind === 'Graphic' ? null : contentChecks(n, kind);
       if (checks && !checks.length) continue;
       const name =
-        kind === 'Graphic' ? graphicName(n) || contextualIcons.get(n)?.description : n.innerText;
+        kind === 'Graphic' ? graphicName(n) || contextualIcons.get(n)?.description : captionText(n);
       const caption = (name || '').trim().replace(/\s+/g, ' ').slice(0, 85);
       let quoted = quotation(caption, n, kind === 'Graphic' ? false : 'visible');
       if (kind === 'Graphic' && caption && language) {
@@ -329,13 +335,13 @@ globalThis.pageContrast.targets = function (mode, review) {
           .split(/\s+/)
           .filter(Boolean)
           .map(id => n.getRootNode().getElementById(id))
-          .filter(el => el?.textContent.trim());
+          .filter(el => captionText(el, false).trim());
         const nearby = contextualIcons.get(n);
         if (referenced.length) {
           quoted = language.limit(
             referenced.flatMap((el, i) => [
               ...(i ? [' '] : []),
-              ...quotation(el.textContent.trim().replace(/\s+/g, ' '), el, true)
+              ...quotation(captionText(el, false).trim().replace(/\s+/g, ' '), el, true)
             ]),
             85
           );
@@ -391,7 +397,7 @@ globalThis.pageContrast.targets = function (mode, review) {
         }[n.localName] || 'Text';
       const checks = textRuns(n, kind, () => true, nodes);
       if (!checks.length) continue;
-      const caption = nodes
+      const caption = (authored && !authored(n, true) ? [] : nodes)
         .map(t => t.textContent.trim())
         .join(' ')
         .replace(/\s+/g, ' ')

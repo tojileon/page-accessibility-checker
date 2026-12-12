@@ -129,9 +129,9 @@
         if (animation instanceof CSSTransition) animation.finish();
   }
 
-  function candidates() {
+  function candidates(root) {
     const out = [];
-    const pending = [document.documentElement];
+    const pending = [root || document.documentElement];
     while (pending.length) {
       const el = pending.pop();
       if (el.matches('[data-wcag-audit-ui],[inert]')) continue;
@@ -295,8 +295,8 @@
   }
 
   // Sequential keyboard focus order: positive tabindex ascending, then DOM order.
-  function tabOrder() {
-    const list = candidates();
+  function tabOrder(root) {
+    const list = candidates(root);
     const indexed = list.map((el, domIndex) => ({
       el,
       domIndex,
@@ -352,9 +352,9 @@
     return false;
   }
 
-  async function inspect(ids, emit, incomplete) {
+  async function inspect(ids, emit, incomplete, root) {
     if (!ids.includes('focus')) return;
-    const controls = candidates();
+    const controls = candidates(root);
     const checked = controls.slice(0, limit);
     const previous = focusedControl();
     const scroll = [scrollX, scrollY];

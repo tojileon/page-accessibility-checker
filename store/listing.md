@@ -32,6 +32,9 @@ Select "Check this page" to run all 23 automatic checks, or choose a subset:
 
 Start with "Fix first" and "Fix next", then review uncertain results. Select a numbered box to inspect an element. Filter by status, check or search text. Select Pass to reveal passing boxes. Explore tab order, headings and landmarks from the results panel.
 
+DIALOGS AND MENUS
+Choose "Check open dialog" to inspect a dialog separately. Check the title and modal semantics, then follow the keyboard review steps. Start a countdown to capture menus, listboxes, popovers and tooltips.
+
 CONTRAST TOOLS
 • Scan contrast at WCAG 2.2 AA or AAA, with colour swatches, one-click hex copy and a temporary "Preview on page" toggle for suggested text and background fixes
 • Measure any two colours by sampling a capture of the page or entering hex values
@@ -162,5 +165,5 @@ No account or setup is needed. Open any web page, for example https://www.w3.org
 - [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `fa67b66c742c658b92644fbffe74c602848c998ab6b8d89e250585871f36defb`).
+- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `63d46c4c39fbeebf1ba510b7a5920129b9098baab42bcb5c98f9299453769b56`).
 - [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.

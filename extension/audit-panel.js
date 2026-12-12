@@ -83,10 +83,28 @@
     tabOrderLayer = null;
   }
 
+  // The outline and tab order are live tools. A dismissed control has no
+  // live contents, even when its saved report is available.
+  function liveScope(surface) {
+    if (!surface) return document;
+    const surfaces = globalThis.wcagUi.surfaces;
+    const candidate = surfaces.find(surface.kind === 'Dialog' ? 'auto' : 'overlay');
+    return surfaces.same(surfaces.describe(candidate), surface) ? candidate : null;
+  }
   function drawTabOrder() {
     tabOrderFrame = 0;
     if (!tabOrderLayer || !root) return;
-    const controls = (globalThis.wcagFocus?.tabOrder?.() || fallbackTabOrder()).slice(0, 150);
+    const scope = liveScope(savedState.surface);
+    if (!scope) {
+      tabOrderLayer.replaceChildren();
+      return;
+    }
+    const controls = (
+      globalThis.wcagFocus?.tabOrder?.(scope === document ? undefined : scope) ||
+      fallbackTabOrder().filter(
+        el => scope === document || globalThis.wcagUi.surfaces.contains(scope, el)
+      )
+    ).slice(0, 150);
     const points = [];
     const pills = [];
     controls.forEach((el, index) => {
@@ -357,7 +375,7 @@
     clearTimeout(feedbackTimer);
     listeners.abort();
     stopFrameFocus?.();
-    const focusWasInside = document.activeElement === host;
+    const focusWasInside = !!root.activeElement;
     host.remove();
     host = root = panel = compact = view = notice = selectionLabel = selectedButton = null;
     if (restoreFocus && focusWasInside && previousFocus?.isConnected)
@@ -366,7 +384,7 @@
 
   function open(state, onRerun, onReview) {
     saveReview = onReview;
-    const prior = host && document.activeElement === host ? previousFocus : document.activeElement;
+    const prior = root?.activeElement ? previousFocus : globalThis.wcagUi.surfaces.active();
     close(false);
     savedState = state;
     rerun = onRerun;
@@ -417,6 +435,7 @@
         : `${recentChecks.length} checks`;
     const restored = checks.filter(check => check.restored);
     const notices = [];
+    if (state.surface) notices.push(globalThis.wcagUi.report.surfaceLabel(state));
     if (hasEarlierChecks)
       notices.push(
         `Showing the most recent run (${recentLabel}). Switch the check filter to All checks to view earlier checks kept in this state.`
@@ -768,12 +787,20 @@
 
     const outlineDetails = node('details');
     outlineDetails.id = 'pageOutline';
-    outlineDetails.append(node('summary', 'Page outline (headings and landmarks)'));
+    outlineDetails.append(
+      node('summary', (state.surface?.kind || 'Page') + ' outline (headings and landmarks)')
+    );
     const outlineBody = node('div');
     outlineBody.className = 'outline-body';
     outlineDetails.append(outlineBody);
     outlineDetails.addEventListener('toggle', () => {
-      if (!outlineDetails.open || outlineBody.childElementCount) return;
+      if (!outlineDetails.open) return;
+      outlineBody.replaceChildren();
+      const scope = liveScope(state.surface);
+      if (!scope) {
+        outlineBody.append(node('p', 'Reopen the scanned control to explore its outline.'));
+        return;
+      }
       const { authoredText } = globalThis.wcagUi.dom;
       const jumpTo = (el, text) => {
         if (!el?.isConnected) {
@@ -783,7 +810,7 @@
         el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
         announce(`Scrolled to ${text}.`);
       };
-      const headingEls = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')].filter(
+      const headingEls = [...scope.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')].filter(
         el =>
           !el.closest('[data-wcag-audit-ui]') && el.checkVisibility?.({ visibilityProperty: true })
       );
@@ -825,7 +852,7 @@
 
       const landmarkSel =
         'main,nav,aside,header,footer,[role=main],[role=navigation],[role=complementary],[role=banner],[role=contentinfo],[role=search],[role=region][aria-label],[role=region][aria-labelledby]';
-      const landmarkEls = [...document.querySelectorAll(landmarkSel)].filter(el => {
+      const landmarkEls = [...scope.querySelectorAll(landmarkSel)].filter(el => {
         if (
           el.closest('[data-wcag-audit-ui]') ||
           !el.checkVisibility?.({ visibilityProperty: true })
@@ -955,7 +982,10 @@
     view = globalThis.wcagUi.addLocationView(panelState);
     ({ compact, selectionLabel } = view);
     root.append(view.marker, compact);
-    document.documentElement.append(host);
+    const surfaces = globalThis.wcagUi.surfaces;
+    const parent = surfaces.modal();
+    surfaces.mount(host, parent);
+    parent?.addEventListener('close', () => close(false), { once: true, signal: listeners.signal });
     const options = { capture: true, passive: true, signal: listeners.signal };
     const clearStaleResults = () => {
       if (openedURL !== location.href) reset();

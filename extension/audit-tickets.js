@@ -180,7 +180,40 @@
     if (f.check === 'manual') return 'high';
     return count >= 3 ? 'high' : checkMeta[f.check]?.priority || 'medium';
   }
+  const dialogGuides = {
+    'dialog-name': [
+      'Does the announced name identify the task?',
+      'The title identifies the dialog.',
+      'The name is absent or misleading.'
+    ],
+    'dialog-modal': [
+      'Does the announced role and modality match the interaction?',
+      'The semantics match the available actions.',
+      'The role or modal state misrepresents what is available.'
+    ],
+    'dialog-entry': [
+      'Open with the keyboard. Where does focus land?',
+      'Focus enters at a logical starting point.',
+      'Focus is lost or stays behind the modal.'
+    ],
+    'dialog-containment': [
+      'In a modal, Tab and Shift+Tab across both ends.',
+      'Background controls stay out of the sequence.',
+      'Focus moves to the inactive background.'
+    ],
+    'dialog-escape': [
+      'Try Escape and the keyboard close action without saving.',
+      'There is a keyboard exit, even if Escape is unavailable.',
+      'There is no keyboard exit.'
+    ],
+    'dialog-return': [
+      'Close the dialog with the keyboard. Where is focus?',
+      'Focus returns to the opener or the next logical step.',
+      'Focus is lost or the task cannot be resumed.'
+    ]
+  };
   function guided(f) {
+    if (Object.hasOwn(dialogGuides, f.rule)) return dialogGuides[f.rule];
     if (f.rule === 'focus-indicator-lost')
       return [
         'Reach the control with Tab and Shift+Tab. Can you keep focus and operate it?',
@@ -241,6 +274,9 @@
     const meta = checkMeta[f.check];
     const visual = f.rule?.includes('obscured');
     let example = examples[f.rule];
+    if (f.rule === 'dialog-name')
+      example =
+        '<dialog aria-labelledby="dialog-title"><h2 id="dialog-title">Edit details</h2>…</dialog>';
     if (c?.suggestedForeground && f.check === 'text')
       example =
         'color: ' +
@@ -263,15 +299,19 @@
       impact:
         f.status === 'untested'
           ? 'This area still needs testing.'
-          : f.rule === 'focus-indicator-lost'
-            ? 'Keyboard users can lose their place and may be unable to activate the control.'
-            : visual
-              ? 'Keyboard users may lose sight of the focused control.'
-              : f.status === 'review'
-                ? (meta?.who || 'Users of assistive technology') +
-                  ' may encounter a barrier. Confirm it before changing code.'
-                : meta?.why ||
-                  'This can prevent people using assistive technology from operating the page.',
+          : f.rule?.startsWith('dialog-')
+            ? ['dialog-name', 'dialog-modal'].includes(f.rule)
+              ? 'Screen reader users may miss which task opened or whether the page behind it is available.'
+              : 'Keyboard users may lose their place or be unable to leave the dialog.'
+            : f.rule === 'focus-indicator-lost'
+              ? 'Keyboard users can lose their place and may be unable to activate the control.'
+              : visual
+                ? 'Keyboard users may lose sight of the focused control.'
+                : f.status === 'review'
+                  ? (meta?.who || 'Users of assistive technology') +
+                    ' may encounter a barrier. Confirm it before changing code.'
+                  : meta?.why ||
+                    'This can prevent people using assistive technology from operating the page.',
       ...(f.status === 'review' ? { guide: guided(f) } : {})
     };
   }

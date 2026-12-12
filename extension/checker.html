@@ -21,6 +21,19 @@
     <div id="quickScan">
       <button id="scanAll" class="primary" disabled>Check this page</button>
       <button id="chooseChecks">Choose checks</button>
+      <details id="overlayScan" class="section">
+        <summary>Scan a dialog, menu or tooltip</summary>
+        <p>Open the dialog, menu, listbox, popover or tooltip during the countdown. Only that control and its contents will be checked.</p>
+        <label>Start after
+          <select id="scanDelay">
+            <option value="0">No delay</option>
+            <option value="3">3 seconds</option>
+            <option value="5" selected>5 seconds</option>
+            <option value="10">10 seconds</option>
+          </select>
+        </label>
+        <button id="startOverlay" disabled>Start scan</button>
+      </details>
     </div>
     <div id="checkSelection" hidden>
       <button id="backToAll">Back</button>

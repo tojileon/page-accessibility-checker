@@ -349,6 +349,12 @@ async function scanDocument(
   }
   await popup.closed(120000);
   const reader = await openToolbar();
+  // A dialog scan can create its own named state without replacing the page.
+  state = await reader.evaluate(`(async () => {
+    const [frame] = await chrome.scripting.executeScript({target:${JSON.stringify(target)},
+      func: name => globalThis.wcagAudit.resolvedName(name),args:[${JSON.stringify(state)}]});
+    return frame.result;
+  })()`);
   const output = {
     text: await readDocumentReport(reader, target, url, state),
     results: await readDocumentResults(reader, target, url, state)

@@ -265,7 +265,11 @@ async function run() {
     // Only an explicit passing observation for the same target can verify a repair.
     before.findings[0].locations[0].retestKey = 'note-1';
     afterRegressed.checks[0].verifiedPasses = ['note-1'];
-    for (const change of [{ pageState: 'Other' }, { filter: { status: 'fail' } }]) {
+    for (const change of [
+      { pageState: 'Other' },
+      { filter: { status: 'fail' } },
+      { surface: { kind: 'Dialog', title: 'Settings', selector: '#settings' } }
+    ]) {
       assert.equal(diffReports(before, { ...afterRegressed, ...change }).summary.fixedFail, 0);
     }
     const withManual = { ...before, manual: [{ label: 'Keyboard', status: 'fail' }] };

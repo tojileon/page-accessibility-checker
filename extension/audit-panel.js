@@ -985,6 +985,7 @@
     const surfaces = globalThis.wcagUi.surfaces;
     const parent = surfaces.modal();
     surfaces.mount(host, parent);
+    globalThis.wcagUi.addPanelLayout(panel, listeners.signal);
     parent?.addEventListener('close', () => close(false), { once: true, signal: listeners.signal });
     const options = { capture: true, passive: true, signal: listeners.signal };
     const clearStaleResults = () => {

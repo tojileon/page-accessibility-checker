@@ -120,6 +120,8 @@ async function capture(browser, extension, { overviewOnly = false } = {}) {
   assert(shots.task?.includes('Verify:') && shots.task.includes('#save'));
 
   // Keep the measured pair and its real preview in view together.
+  await ui.locator('#panelTitle').press('Home');
+  assert.equal((await results.boundingBox()).x, 12);
   await ui.locator('#statusFilters button[data-status=all]').click();
   const row = ui.locator('.finding').filter({ hasText: 'text contrast is too low' }).first();
   await row.locator('summary').click();
@@ -153,6 +155,7 @@ async function capture(browser, extension, { overviewOnly = false } = {}) {
   assert(modal.results.findings.some(f => f.rule === 'dialog-entry'));
   await ui.locator('.finding-box .badge.fail').first().waitFor();
   await ui.locator('#statusFilters button[data-status=fail]').click();
+  await until(async () => (await results.boundingBox()).x === 12, 'restore left dock');
   shots.dialog = await snap(page.locator('dialog#booking'));
   shots.scope = await snap(results);
   await ui.locator('#close').click();

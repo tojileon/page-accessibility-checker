@@ -30,7 +30,7 @@ Select "Check this page" to run all 23 automatic checks, or choose a subset:
 • Headings, lists, trees, tables and table sorting, widget roles and states
 • Zoom not blocked, page refresh and moving text, input purpose, links distinguishable without colour, and visible labels in accessible names
 
-Start with "Fix first" and "Fix next", then review uncertain results. Select a numbered box to inspect an element. Filter by status, check or search text. Select Pass to reveal passing boxes. Explore tab order, headings and landmarks from the results panel.
+Start with "Fix first" and "Fix next", then review uncertain results. Select a numbered box to inspect an element. Filter by status, check or search text. Select Pass to reveal passing boxes. Explore tab order, headings and landmarks from the results panel. Drag the title bar to move or dock the panel. Drag an edge to resize. Double-click the title bar to reset. Keyboard shortcuts are available when the title has focus.
 
 DIALOGS AND MENUS
 Choose "Check open dialog" to inspect a dialog separately. Check the title and modal semantics, then follow the keyboard review steps. Start a countdown to capture menus, listboxes, popovers and tooltips.
@@ -62,7 +62,7 @@ PRIVATE BY DESIGN
 • Works offline. The bundled axe-core 4.12.1 engine is distributed under the Mozilla Public License 2.0.
 
 KNOW THE LIMITS
-Automated checks find some accessibility barriers, not all of them. Results describe the elements and page state you checked, and the report is not a conformance statement. Use it alongside manual testing with a keyboard and a screen reader.
+Results cover the page state you checked. Automated tests alone cannot establish WCAG conformance. Include manual testing with a keyboard and a screen reader.
 
 OPEN SOURCE
 MIT licence. The source code, a command-line runner and local MCP server for CI and AI coding agents, and results against the W3C ACT Rules test cases are at https://github.com/tojileon/page-accessibility-checker
@@ -84,7 +84,7 @@ MIT licence. The source code, a command-line runner and local MCP server for CI 
 The five images show version 2.11.0 running in Chrome on a fictional ticket-booking page. The scripts serve [Sunset Sessions](../scripts/store-demo.html) locally at `https://tickets.example/events`. The page has deliberate accessibility issues. Each image combines enlarged captures with a short headline.
 
 1. [Spot WCAG issues on the page](screenshots/1-results.png) pairs two numbered markers with the **Fail** results from 23 automatic checks. The date has low contrast and the heart button lacks an accessible name.
-2. [Scan just the open dialog](screenshots/2-dialog.png) shows 20 automatic checks on **Book tickets**. The seating selector lacks a name. The background page is excluded.
+2. [Scan just the open dialog](screenshots/2-dialog.png) shows 20 automatic checks on **Book tickets**. The seating selector lacks a name. The panel is docked on the left. The background page is excluded.
 3. [Test keyboard navigation](screenshots/3-manual.png) shows the **Focus order** manual check after testing the keyboard path. The script renders the live popup markup and styles at twice the pixel density for clarity.
 4. [Preview a contrast fix](screenshots/4-contrast.png) shows the measured ratio of 3.116:1 and a suggested text colour that reaches 4.53:1 on white.
 5. [Share a fix with your team](screenshots/5-report.png) pairs the **Copy report** menu with a typeset excerpt from the plain-text developer report for the heart button.
@@ -127,7 +127,7 @@ Injects the extension's bundled checking scripts, including axe-core, into the a
 `storage`
 
 ```text
-Session storage keeps page audits, review notes and retest comparisons for up to 20 URLs and stores saved colour measurements separately by tab and URL. Chrome clears both when it quits. Local storage keeps the user's contrast settings and any baseline saved for a Windows contrast theme comparison.
+Session storage keeps page audits, review notes and retest comparisons for up to 20 URLs and stores saved colour measurements separately by tab and URL. Chrome clears both when it quits. Local storage keeps the user's contrast settings, results panel position and size, and any baseline saved for a Windows contrast theme comparison.
 ```
 
 **Remote code:** No, I am not using remote code. All JavaScript, including axe-core, is included in the package.
@@ -140,7 +140,7 @@ An icon check may request a referenced SVG from the inspected page’s own origi
 | ------------------ | ---- | -------------------------- |
 | **Website content** | Yes | Text, structure, styles and accessibility properties of the page being checked; temporary screenshots of the visible tab for contrast measurement; SVG files the page itself references. |
 | **Web history** | Yes | The URL, title and save time of each checked page, stored with its results in session storage (cleared when Chrome quits, at most 20 pages) and with an optional Windows contrast theme baseline in local storage (kept until the baseline or extension is removed). |
-| User activity | No | The extension does not monitor clicks, keystrokes, scrolling or navigation. The focus check moves focus itself and restores it. |
+| User activity | No | The extension responds to keyboard, pointer and scroll events to operate its controls and keep markers aligned. It stores the panel layout locally. It does not record an activity history. |
 | Personally identifiable information, personal communications, health, financial, authentication, location | No | Not sought or recorded as such. Any that appear in page text are handled only as website content, above. |
 
 Where the form or Google's reviewers ask for detail, use this wording:
@@ -163,14 +163,15 @@ Use the public [privacy policy](https://github.com/tojileon/page-accessibility-c
 - **Test instructions for reviewers:**
 
 ```text
-No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel. Numbered boxes identify affected elements on the page. Expand a finding to inspect evidence or copy a Jira ticket. Open "Copy report" and choose "Developer report" for grouped tasks or "Detailed audit" for all locations. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
+No account or setup is needed. Open https://www.w3.org/WAI/demos/bad/before/home.html, open the toolbar popup and choose "Check this page". Select a numbered marker, expand a finding and inspect its suggested fix. Drag the title bar to reposition the panel. Double-click the title bar to reset it. Select "Fail", check "Copy filtered only" and choose "Copy report" then "Developer report". Paste the result into a text editor. For a dialog scan, open a dialog on a web page before opening the toolbar and choose "Check open dialog". Chrome restricts access to chrome:// pages and the Chrome Web Store.
 ```
 
 ## Before submitting
 
-- [ ] Open the policy URL while signed out and verify that it shows the extension’s privacy policy.
-- [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
+- [x] Open the public policy while signed out. The current GitHub page showed the extension’s policy on 12 December 2026.
+- [ ] After the release commit is on GitHub, confirm that the public policy includes the saved panel position and size and how to clear them.
+- [x] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `63d46c4c39fbeebf1ba510b7a5920129b9098baab42bcb5c98f9299453769b56`).
-- [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.
+- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `59752a617a47cbbce663d436792f0af37d08255d1da993f65b4760d932982852`).
+- [ ] Replace the listing text and media, then check the previews and existing visibility before submitting for review.

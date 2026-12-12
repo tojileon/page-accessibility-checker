@@ -1,0 +1,180 @@
+{
+  "package": "Page-Accessibility-Checker-2.11.0.zip",
+  "sha256": "59752a617a47cbbce663d436792f0af37d08255d1da993f65b4760d932982852",
+  "sourceTreeSha256": "c3f943c61ed4f413e28efcab88763205a988f03d9fb094493d06b0346796124e",
+  "verifiedAt": "2026-12-12T08:32:04.801347+00:00",
+  "chrome": "153.0.8010.12",
+  "platform": "darwin 27.2.0 arm64",
+  "packagedFilesVerified": 70,
+  "regressionTestFilesPassed": 48,
+  "extensionReleaseAudit": {
+    "result": "Automated sample passed",
+    "interactionsPassed": 22,
+    "statesSampled": 22,
+    "axeVersion": "4.12.1",
+    "axeViolations": 0,
+    "axeIncompleteColourContrastStates": [
+      "Automatic selection",
+      "Developer results with 40 failing locations",
+      "Resized results docked left",
+      "Open numbered finding and results panel",
+      "Results at 320 CSS px",
+      "Results with forced colours",
+      "No confirmed failures",
+      "Scan contrast results and page boxes",
+      "Extension document at 320 CSS px",
+      "Extension document with forced colours"
+    ],
+    "axeIncompleteAriaReferenceStates": [
+      "Developer results with 40 failing locations",
+      "Resized results docked left",
+      "Open numbered finding and results panel",
+      "Results at 320 CSS px",
+      "Results with forced colours",
+      "No confirmed failures",
+      "Scan contrast results and page boxes"
+    ]
+  },
+  "narrowPanel": {
+    "viewportCssPixels": [
+      320,
+      568
+    ],
+    "textSizeMultiplier": 2,
+    "increasedSpacing": true,
+    "exports": {
+      "Detailed audit": {
+        "readingArea": 168,
+        "fitsWidth": true,
+        "copyFocused": true,
+        "copyVisible": true,
+        "feedbackVisible": true
+      },
+      "Developer report": {
+        "readingArea": 168,
+        "fitsWidth": true,
+        "copyFocused": true,
+        "copyVisible": true,
+        "feedbackVisible": true
+      },
+      "JSON": {
+        "readingArea": 168,
+        "fitsWidth": true,
+        "copyFocused": true,
+        "copyVisible": true,
+        "feedbackVisible": true
+      }
+    }
+  },
+  "keyboardAt400PercentZoom": {
+    "window": [
+      1280,
+      720
+    ],
+    "viewport": [
+      320,
+      144
+    ],
+    "buttons": {
+      "JSON": {
+        "copyFocused": true,
+        "copyVisible": true,
+        "feedbackVisible": true,
+        "fitsWidth": true
+      },
+      "Detailed audit": {
+        "copyFocused": true,
+        "copyVisible": true,
+        "feedbackVisible": true,
+        "fitsWidth": true
+      },
+      "Developer report": {
+        "copyFocused": true,
+        "copyVisible": true,
+        "feedbackVisible": true,
+        "fitsWidth": true
+      }
+    }
+  },
+  "unpackedPopupAndContrastTests": "passed",
+  "panelLayout": "Pointer drag, emulated touch drag, Escape cancellation, all eight resize handles, side docking, keyboard controls on the focused title, double-click reset, saved layout, narrow windows, reflow, footer placement and native modal passed.",
+  "dialogChecks": {
+    "result": "Passed in Chrome for Testing with local fixtures",
+    "coverage": [
+      "Open native and custom dialogs, open shadow roots and transient controls",
+      "Left docking, keyboard resize and nested manual copy of all three formats on an HTTP dialog",
+      "Focus restoration and private editable text"
+    ],
+    "liveApplicationTested": false
+  },
+  "scope": "Automated samples on macOS. Native Windows themes and screen reader use were not verified.",
+  "w3cExamples": {
+    "scans": 20,
+    "clipboardExports": 60,
+    "medianScanMs": 3655.5,
+    "results": {
+      "1280x800": {
+        "before": {
+          "failureGroups": 39,
+          "failureLocations": 239,
+          "reviewGroups": 42,
+          "reviewLocations": 222,
+          "focusRemovalLocations": 32,
+          "observedKeyboardLosses": 30
+        },
+        "after": {
+          "failureGroups": 0,
+          "failureLocations": 0,
+          "reviewGroups": 46,
+          "reviewLocations": 143,
+          "focusRemovalLocations": 0,
+          "observedKeyboardLosses": 0
+        }
+      },
+      "756x413": {
+        "before": {
+          "failureGroups": 39,
+          "failureLocations": 239,
+          "reviewGroups": 42,
+          "reviewLocations": 228,
+          "focusRemovalLocations": 32,
+          "observedKeyboardLosses": 30
+        },
+        "after": {
+          "failureGroups": 0,
+          "failureLocations": 0,
+          "reviewGroups": 46,
+          "reviewLocations": 176,
+          "focusRemovalLocations": 0,
+          "observedKeyboardLosses": 0
+        }
+      }
+    },
+    "fixtureNote": "Each inaccessible page referenced .img/marker2_w.gif, which did not load."
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "previousPublicVersion": "2.10.0",
+  "releaseChecksAt": "2026-12-12T09:15:51.284185+00:00",
+  "limitations": [
+    "Manual screen reader and native Windows testing outstanding.",
+    "Pointer-only movement and resizing currently require dragging.",
+    "Automated samples do not establish WCAG conformance."
+  ],
+  "actBenchmark": {
+    "cases": 644,
+    "corpusCommit": "4ce3d61b6f7b04cbf2df0082a3446e97248b9124",
+    "regressions": 0,
+    "caught": 157,
+    "review": 50,
+    "missed": 0,
+    "pass": 413,
+    "noise": 24,
+    "falseFail": 0,
+    "skipped": 0,
+    "retryNote": "The first run timed out opening the toolbar on afw4f7 Failed Example 3. A fresh full run completed without skips or regressions."
+  }
+}

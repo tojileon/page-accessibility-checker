@@ -2,9 +2,9 @@
 
 A Chrome extension for running selected WCAG 2.2 A/AA checks on the current page, recording keyboard and screen-reader tests, and copying reproducible findings for developers. Check results describe the inspected elements and the named page state.
 
-**2.11.0 release candidate** · [Release notes](RELEASE_NOTES.md) · [Report options](#choose-a-report) · [Verification](#release-verification)
+**2.11.0** · [Release notes](RELEASE_NOTES.md) · [Report options](#choose-a-report) · [Verification](#release-verification)
 
-The candidate prioritises fixes, groups repeated findings, records per-location reviews and checks whether a rerun actually verified a repair. The installation links below still point to the published release.
+Version 2.11.0 prioritises fixes, groups repeated findings, records per-location reviews and checks whether a rerun actually verified a repair.
 
 Using an AI agent? Follow the [agent setup and first scan instructions](#use-with-an-ai-agent).
 
@@ -12,15 +12,15 @@ Using an AI agent? Follow the [agent setup and first scan instructions](#use-wit
 
 Install directly from the **[Chrome Web Store](https://chrome.google.com/webstore/detail/emfnapdaocfgjaneklnkoiacoocbdjdn)** (recommended).
 
-You can also install the [published 2.10.0 release](https://github.com/tojileon/page-accessibility-checker/releases/tag/v2.10.0) manually.
+You can also install the [published 2.11.0 release](https://github.com/tojileon/page-accessibility-checker/releases/tag/v2.11.0) manually.
 
-1. [Download Page Accessibility Checker 2.10.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0.zip) · [SHA-256 checksum](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.10.0/Page-Accessibility-Checker-2.10.0.zip.sha256)
+1. [Download Page Accessibility Checker 2.11.0 (ZIP)](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.11.0/Page-Accessibility-Checker-2.11.0.zip) · [SHA-256 checksum](https://github.com/tojileon/page-accessibility-checker/releases/download/v2.11.0/Page-Accessibility-Checker-2.11.0.zip.sha256)
 2. Extract the ZIP to a folder you can keep on your computer.
 3. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 4. If an older unpacked version is installed from a different folder, copy any reports you want to keep and select **Remove** on that version.
-5. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. Check that the **Page Accessibility Checker** card shows **2.10.0**.
+5. Select **Load unpacked** and choose the extracted folder that contains `manifest.json`. Check that the **Page Accessibility Checker** card shows **2.11.0**.
 
-To try **2.11.0** from this checkout, use **Load unpacked** with the `extension` folder or the [locally built package](#package) after extraction. If the same folder is already loaded, select **Reload** on the extension card, close any old results panel and run a fresh scan.
+To run from this checkout, use **Load unpacked** with the `extension` folder or the [locally built package](#package) after extraction. If the same folder is already loaded, select **Reload** on the extension card, close any old results panel and run a fresh scan.
 
 ## Run your first scan in Chrome
 
@@ -42,6 +42,12 @@ Expanded contrast findings show measured and suggested color swatches with one-c
 Repeated contrast reviews share a row when the same test and threshold apply. Select a **Location** to see the evidence for that occurrence. A pixel range for a multicolour image can include softened edges. Identify the parts that convey meaning before deciding whether they meet 3:1. The detailed audit and JSON preserve each location's evidence.
 
 Opening a box keeps the panel and other boxes visible. **Close result** or Escape returns focus to its badge. To inspect one occurrence of a grouped finding, expand the finding and select **Show on page**. **Back to results** returns to that finding.
+
+Drag the **Accessibility results** title bar to move the panel. Drag it to the left or right edge to dock it at the bottom of that side. Drag an edge or corner to resize. Escape cancels a drag. Double-click the title bar to restore the default size and position.
+
+With the title focused, use the arrow keys to move by 32 pixels or Shift + arrows to resize. Home docks left, End docks right and 0 resets the layout. To return to the title from **Close**, press Shift + Tab.
+
+Chrome remembers the panel layout locally across sites. At widths up to 480 CSS pixels or heights below 384 CSS pixels, the panel fits the window automatically and restores your preference when space allows. Chrome positions the toolbar popup.
 
 On narrow screens, the copy controls can scroll within the footer so enlarged text still leaves room to read findings. When the viewport is very short, the whole panel scrolls.
 
@@ -260,13 +266,15 @@ Each ARIA case scores only findings for the requirement under test. When W3C reu
 
 ### Release verification
 
-The **2.11.0 candidate** passed all 47 regression test files on macOS. The extracted ZIP passed 21 interaction checks in Chrome for Testing. Axe reported zero violations across 21 sampled extension UI states and left colour contrast for review in nine of them. With doubled text and increased spacing at 320 × 568 CSS pixels, all three report exports kept the focused button and confirmation visible with 168 pixels for findings. At 400% browser zoom in a 1280 × 720 window the three keyboard copy actions also kept their confirmations visible. These samples cover the tested workflows only.
+The **2.11.0 build** passed all 48 regression test files on macOS. The extracted ZIP passed 22 interaction checks in Chrome for Testing, including keyboard docking and reset. Axe reported zero violations across 22 sampled extension UI states. It left colour contrast for review in ten states and could not confirm the Copy report menu reference in seven. With doubled text and increased spacing at 320 × 568 CSS pixels, all three report exports kept the focused button and confirmation visible with 168 pixels for findings. At 400% browser zoom in a 1280 × 720 window the three keyboard copy actions also kept their confirmations visible. These samples cover the tested workflows only.
 
 Chrome fixture tests covered a native modal, a custom dialog, an alert dialog in an open shadow root and temporary controls. They checked isolation from background findings, keyboard access to the panel and numbered markers, private field values, reports and retest safeguards. Keyboard behaviour of the application itself still needs a tester.
 
+The [candidate verification report](reports/2.11.0/README.md) links the package checksum, browser checks and W3C results. The live demonstration used the extracted ZIP. The ACT run used the matching source files.
+
 On the five inaccessible W3C pages at 1280 × 800, the candidate reported 39 failure groups across 239 locations. These include 32 controls that remove focus. All 30 focus losses observed in the first 26 Tab presses per page had matching evidence. The five corrected pages returned zero failures and 46 review groups covering 143 locations. At 756 × 413 the corrected pages also returned zero failures and 46 review groups, covering 176 locations. Repeated template issues can appear on several pages.
 
-Across all 20 page and viewport combinations in Chrome for Testing 153.0.8010.12 on macOS, the median toolbar scan took 3.84 seconds. The earlier build without dialog support recorded 3.64 seconds. Other tests ran concurrently during the latest measurement, so the difference cannot be attributed to dialog support alone. The failure locations and corrected-page review counts stayed the same.
+Across 20 page and viewport combinations in Chrome for Testing 153.0.8010.12 on macOS, the median scan took 3.66 seconds from opening the toolbar to receiving results. All 60 clipboard exports passed the benchmark checks. The inaccessible pages referenced a marker image that did not load. The corrected pages had no missing images.
 
 The pinned ACT benchmark ran all 644 examples. Of 207 expected failures, 157 were confirmed and 50 prompted review. Of 437 passing or inapplicable examples, 413 passed and 24 prompted review. There were no misses, false failures or skips. These counts describe the selected cases and do not measure overall WCAG coverage.
 

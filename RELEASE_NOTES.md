@@ -4,6 +4,10 @@
 
 Start with **Fix first** and **Fix next**. Expand a finding to see who it affects, where it occurs, how to address it and how to verify the change. Suggested code and colour examples are starting points. Check them against the component’s intended behaviour and design.
 
+### Move and resize results
+
+Drag the title bar to move the panel or dock it against either side. Drag any edge or corner to resize. Double-click the title bar to reset. With the title focused, use arrows to move, Shift + arrows to resize, Home or End to dock and 0 to reset. Chrome remembers the layout locally across sites. Small windows use automatic sizing.
+
 ### Dialogs and temporary controls
 
 - Open a dialog and select **Check open dialog**. The results panel and numbered markers work above a native modal. Dialog results stay separate from the background page.
@@ -36,6 +40,10 @@ On an individual finding, **Copy issue** and **Copy as Jira ticket** include eve
 ### For CLI and MCP users
 
 The existing `results@1`, `explain@1` and `diff@1` formats remain available. Developer guides include grouped tasks. A location can carry its own `evidence` when a group contains different measurements. Comparisons use that evidence first. Comparisons distinguish verified passes from unresolved locations. Older JSON reports can still be read, but may lack the matching evidence needed to verify a repair.
+
+### Installation and verification
+
+For a manual installation, extract `Page-Accessibility-Checker-2.11.0.zip`, open `chrome://extensions`, turn on **Developer mode** and choose **Load unpacked**. Select the folder containing `manifest.json`. The release includes a SHA-256 checksum and a verification report covering the packaged build, the W3C demonstration pages and the ACT benchmark.
 
 ### Updating
 

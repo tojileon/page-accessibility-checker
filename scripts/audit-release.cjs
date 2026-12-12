@@ -516,6 +516,21 @@ async function main() {
     if (await firstFinding.count()) await firstFinding.click();
     await show.waitFor();
     await probeHost('Developer results with 40 failing locations', panelHost);
+    if (await host.locator('.resize-edge').count()) {
+      await activity('Dock results and reset the panel using the keyboard', async () => {
+        const title = host.locator('#panelTitle');
+        const panel = host.locator('aside');
+        const initial = await panel.boundingBox();
+        await title.press('Home');
+        assert.equal((await panel.boundingBox()).x, 12);
+        await title.press('Shift+ArrowRight');
+        assert.equal((await panel.boundingBox()).width, initial.width + 32);
+        await probeHost('Resized results docked left', panelHost);
+        await title.press('0');
+        assert.deepEqual(await panel.boundingBox(), initial);
+        assert.ok(await title.evaluate(el => el.matches(':focus')));
+      });
+    }
     await activity('Open a numbered finding with Enter and return focus with Escape', async () => {
       const badge = host.locator('.finding-box button.badge').first();
       await badge.focus();

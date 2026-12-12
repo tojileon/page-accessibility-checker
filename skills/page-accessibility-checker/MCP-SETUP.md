@@ -66,6 +66,10 @@ Expected: two JSON-RPC responses on stdout — the first naming `"page-accessibi
 - `summarize_report` — filter and summarize a saved `results@1` JSON report without launching Chrome.
 - `explain_report` — generate a plain-language developer guide (`markdown` or `explain@1` JSON) with grouped tasks, user impact, suggested fixes, tester observations, coverage limits and retest commands.
 
+**Retesting a dialog**
+
+Open the same dialog before each scan. The `state` argument labels a scan. To open a dialog that needs a click, use a trusted `prepare` hook if enabled (see section 6). Check that both unfiltered reports have the same URL, `pageState`, `surface.kind`, `surface.title` and `surface.selector`. A changed dialog title or selector can leave a fix `unverified` even when the issue has disappeared. Scan the page separately with the dialog closed to check the background.
+
 For pages requiring interactive SSO/2FA login, ask the user to run `page-a11y login <URL> --save-auth .a11y-auth.json` (or `--profile-dir <DIR>`) once, then pass `storageState` or `profileDir` to `scan_page` / `batch_scan`.
 
 ## 6. Security Defaults

@@ -79,15 +79,22 @@ MIT licence. The source code, a command-line runner and local MCP server for CI 
 | Store icon | 128 × 128 PNG | `extension/icons/checker-128.png` exists. The store recommends 96 × 96 artwork with 16 px of transparent padding, so check it doesn't look oversized next to other icons. |
 | Screenshots | 1280 × 800, 24-bit PNG, 1 to 5 | Done: `store/screenshots/`. Upload in numbered order. |
 | Small promo tile | 440 × 280, 24-bit PNG | Done: `store/promo-small.png`. |
-| Marquee promo tile | 1400 × 560, 24-bit PNG | Done: `store/promo-marquee.png`. Optional, but used if the store features the extension. Regenerate both tiles with `node scripts/store-promo.cjs` after the screenshots. |
+| Marquee promo tile | 1400 × 560, 24-bit PNG | Done: `store/promo-marquee.png`. Optional if the store features the extension. |
 
-The five screenshots in `store/screenshots/` show version 2.11.0 on the W3C "Before and After" demonstration page (`https://www.w3.org/WAI/demos/bad/before/home.html`). The caption is part of each image. To capture the current interface, run `node scripts/store-screenshots.cjs` (needs the network and Chrome for Testing).
+The five images show version 2.11.0 running in Chrome on a fictional ticket-booking page. The scripts serve [Sunset Sessions](../scripts/store-demo.html) locally at `https://tickets.example/events`. The page has deliberate accessibility issues. Each image combines enlarged captures with a short headline.
 
-1. `1-results.png`: results panel beside numbered page boxes, with the Fail + Review needed filter selected. "Match numbered boxes to findings in the results list."
-2. `2-evidence.png`: a result card open beside a link with no accessible name. "Read the evidence beside the element."
-3. `3-manual.png`: the manual Text alternatives check with a Fail verdict selected. "Record the tests automation cannot do."
-4. `4-contrast.png`: the page's Free Penguins colour pair sampled from a capture, 3.884:1, Fail at AA, the same ratio the automatic check reports. "Measure contrast from the rendered page."
-5. `5-report.png`: the developer report summary and first task with 33 affected image locations, an example change and verification guidance. "Copy a report developers can act on."
+1. [Spot WCAG issues on the page](screenshots/1-results.png) pairs two numbered markers with the **Fail** results from 23 automatic checks. The date has low contrast and the heart button lacks an accessible name.
+2. [Scan just the open dialog](screenshots/2-dialog.png) shows 20 automatic checks on **Book tickets**. The seating selector lacks a name. The background page is excluded.
+3. [Test keyboard navigation](screenshots/3-manual.png) shows the **Focus order** manual check after testing the keyboard path. The script renders the live popup markup and styles at twice the pixel density for clarity.
+4. [Preview a contrast fix](screenshots/4-contrast.png) shows the measured ratio of 3.116:1 and a suggested text colour that reaches 4.53:1 on white.
+5. [Share a fix with your team](screenshots/5-report.png) pairs the **Copy report** menu with a typeset excerpt from the plain-text developer report for the heart button.
+
+With the project dependencies and Chrome for Testing installed, run either command independently from the repository root. The screenshot script uses the clipboard to verify the copied report.
+
+```sh
+node scripts/store-screenshots.cjs
+node scripts/store-promo.cjs
+```
 
 **Additional fields**
 

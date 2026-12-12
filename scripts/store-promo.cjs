@@ -1,77 +1,71 @@
-// Renders the Chrome Web Store promo tiles from the extension icon and the icon's
-// own colours, coral #ff8969 and dark brown #33190f (7:1): the small tile
-// (440 x 280) and the marquee (1400 x 560), which also shows a crop of the first
-// store screenshot. Run scripts/store-screenshots.cjs first if that is missing.
+// Generate Chrome Web Store promo tiles using the same live demo as the screenshots.
 // Usage: node scripts/store-promo.cjs [output directory]
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require('playwright-core');
+const { withBrowser } = require('./agent-browser.cjs');
+const { capture, icon } = require('./store-screenshots.cjs');
 
-const dataUrl = file => 'data:image/png;base64,' + fs.readFileSync(file).toString('base64');
-const name = 'Page Accessibility Checker';
-const tagline = 'WCAG 2.2 checks, contrast and developer reports';
-const base = `html,body{margin:0;overflow:hidden}
-  body{background:#ff8969;color:#33190f;font-family:system-ui,"Segoe UI",sans-serif;box-sizing:border-box}
-  img{width:128px;height:128px;flex:none}
-  h1{margin:0;font-weight:800;letter-spacing:-.02em}
-  p{font-weight:600}`;
+const output = path.resolve(process.argv[2] || 'store');
+const base = `
+  html,body{margin:0;overflow:hidden;height:100%}
+  body{position:relative;color:#191d36;font-family:system-ui,sans-serif;
+    background:linear-gradient(125deg,#fffaf2,#ffe5d0 57%,#ffaf91)}
+  body::before{content:'';position:absolute;width:39vw;height:39vw;border-radius:50%;
+    right:-9vw;bottom:-17vw;background:#ff825fbd;box-shadow:0 0 0 5vw #ff825f60,0 0 0 7vw #ff825f26}
+  main{position:absolute;inset:0 auto 0 64px;width:552px;display:flex;flex-direction:column;justify-content:center}
+  main img{width:96px;height:96px}
+  h1{margin:26px 0 0;font-size:62px;font-weight:730;letter-spacing:-.025em;line-height:1.03}
+  p{margin:20px 0 0;font-size:26px;line-height:1.35;font-weight:490;color:#39394d;text-wrap:balance}
+  body>img{position:absolute;top:50%;transform:translateY(-50%);box-shadow:0 24px 48px -15px #1916313d,0 5px 12px #1916310d,0 0 0 1px #19163112}
+  .event{left:636px;width:380px;border-radius:14px}
+  .panel{right:48px;width:312px;border-radius:8px}
+  @media(max-width:500px){
+    body::before{right:-17vw;bottom:-13vw}
+    main{left:28px;width:384px}
+    main img{width:70px;height:70px}
+    h1{margin-top:18px;font-size:39px}
+    p{margin-top:14px;font-size:19px}
+  }`;
 
-function small(icon) {
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><style>${base}
-    html,body{width:440px;height:280px}
-    body{display:flex;align-items:center;gap:26px;padding:0 32px}
-    h1{font-size:31px;line-height:1.08}
-    p{margin:12px 0 0;font-size:16px;line-height:1.35}
-  </style><img src="${icon}" alt=""><div><h1>${name}</h1><p>${tagline}</p></div></html>`;
-}
-
-// The screenshot is 1280 x 800 with its caption band above y = 104. Show the
-// whole browser view below it (x 40 to 1240), scaled to 60 percent.
-function marquee(icon, screenshot) {
-  const scale = 0.6;
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><style>${base}
-    html,body{width:1400px;height:560px}
-    body{position:relative}
-    .text{position:absolute;left:72px;top:0;bottom:0;width:540px;display:flex;flex-direction:column;justify-content:center}
-    h1{margin-top:28px;font-size:60px;line-height:1.04}
-    p{margin:20px 0 0;font-size:26px;line-height:1.35;text-wrap:balance}
-    .shot{position:absolute;left:640px;top:${Math.round((560 - 672 * scale) / 2)}px;width:${Math.round(1200 * scale)}px;height:${Math.round(672 * scale)}px;
-      border-radius:14px;box-shadow:0 18px 48px #33190f66,0 0 0 2px #33190f;
-      background:url(${screenshot}) ${-40 * scale}px ${-104 * scale}px / ${1280 * scale}px ${800 * scale}px no-repeat}
-  </style><div class="text"><img src="${icon}" alt=""><h1>${name}</h1><p>${tagline}</p></div>
-  <div class="shot"></div></html>`;
-}
-
-async function render(browser, html, width, height, file) {
-  const page = await browser.newPage({ viewport: { width, height } });
-  await page.setContent(html, { waitUntil: 'load' });
-  await page.screenshot({ path: file });
-  await page.close();
+async function render(page, width, height, file, tagline, shots) {
+  await page.setViewportSize({ width, height });
+  const example = shots
+    ? `<img class="event" src="${shots.event}"><img class="panel" src="${shots.results}">`
+    : '';
+  await page.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><style>${base}</style>
+    <main><img src="${icon}"><h1>Page Accessibility<br>Checker</h1><p>${tagline}</p></main>${example}</html>`);
+  const fits = await page.evaluate(async () => {
+    await Promise.all(Array.from(document.images, img => img.decode()));
+    const title = document.querySelector('h1');
+    return (
+      title.offsetHeight <= 2.01 * parseFloat(getComputedStyle(title).lineHeight) &&
+      [...document.querySelectorAll('img,h1,p')].every(el => {
+        const box = el.getBoundingClientRect();
+        return box.top >= 12 && box.bottom <= innerHeight - 12 && box.right <= innerWidth - 12;
+      })
+    );
+  });
+  assert(fits, 'Check spacing on ' + file);
+  await page.screenshot({ path: path.join(output, file) });
   console.log(file);
 }
 
-async function main() {
-  const output = path.resolve(process.argv[2] || 'store');
+withBrowser(async (browser, extension) => {
+  const shots = await capture(browser, extension, { overviewOnly: true });
   fs.mkdirSync(output, { recursive: true });
-  const root = path.join(__dirname, '..');
-  const icon = dataUrl(path.join(root, 'extension/icons/checker-128.png'));
-  const screenshot = dataUrl(path.join(root, 'store/screenshots/1-results.png'));
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
-  try {
-    await render(browser, small(icon), 440, 280, path.join(output, 'promo-small.png'));
-    await render(
-      browser,
-      marquee(icon, screenshot),
-      1400,
-      560,
-      path.join(output, 'promo-marquee.png')
-    );
-  } finally {
-    await browser.close();
-  }
-}
-
-main().catch(error => {
+  const page = await browser.contexts()[0].newPage();
+  await render(page, 440, 280, 'promo-small.png', 'WCAG 2.2 checks for developers');
+  await render(
+    page,
+    1400,
+    560,
+    'promo-marquee.png',
+    'WCAG 2.2 checks, contrast previews and developer reports',
+    shots
+  );
+  await page.close();
+}).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });

@@ -309,6 +309,47 @@
     return indexed.map(item => item.el);
   }
 
+  // A failed focus attempt alone proves nothing. Observe a real blur, then
+  // allow handlers (including a dialog opening) time to move focus elsewhere.
+  async function retainsFocus(el, emit) {
+    let blurred = false;
+    const onBlur = event => {
+      if (event.isTrusted && event.composedPath()[0] === el) blurred = true;
+    };
+    el.addEventListener('blur', onBlur, true);
+    try {
+      el.focus({ preventScroll: true, focusVisible: true });
+      if (!blurred && focusedControl() !== el) return false;
+      await settle(el);
+    } finally {
+      el.removeEventListener('blur', onBlur, true);
+    }
+    const active = focusedControl();
+    if (active === el) return true;
+    if (!blurred || !el.isConnected || active !== document.body) return false;
+    // Only an unconditional, direct blur handler plus observed focus loss
+    // establishes the failure. Other script-driven changes need a Tab test.
+    const direct = /^\s*(?:this\s*\.\s*)?blur\s*\(\s*\)\s*;?\s*$/.test(
+      el.getAttribute('onfocus') || ''
+    );
+    emit(
+      'focus',
+      el,
+      direct ? 'fail' : 'review',
+      'focus-indicator-lost',
+      direct ? 'Control removes keyboard focus' : 'Check unexpected focus loss',
+      direct
+        ? 'The focus handler calls blur(). Focus returned to the page body before the control could be used.'
+        : 'The control lost focus during the scan. Focus returned to the page body. Confirm with the keyboard.',
+      focusLabel(el),
+      direct
+        ? 'Remove the blur() call from the focus handler. Keep focus visible until the user moves it.'
+        : 'If Tab leaves the control without focus, remove the forced blur or move focus to the intended destination.',
+      'Use Tab and Shift+Tab to reach the control. Confirm focus stays visible and the control works with the keyboard.'
+    );
+    return false;
+  }
+
   async function inspect(ids, emit, incomplete) {
     if (!ids.includes('focus')) return;
     const controls = candidates();
@@ -321,9 +362,7 @@
         if (focusedControl() === el) el.blur();
         await settle(el);
         const before = snapshot(el);
-        el.focus({ preventScroll: true, focusVisible: true });
-        if (focusedControl() !== el) continue;
-        await settle(el);
+        if (!(await retainsFocus(el, emit))) continue;
         const visible = el.matches(':focus-visible');
         const changed = differences(before, snapshot(el));
         const outline = getComputedStyle(el).outlineStyle;

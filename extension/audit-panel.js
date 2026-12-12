@@ -6,7 +6,7 @@
   const { manualStatus, collect, manualLine, scanLines, format, data } = globalThis.wcagUi.report;
   let host, root, panel, compact, notice, previousFocus, selectedButton;
   let savedState, rerun, saveReview, selectionLabel, listeners;
-  let openedURL, scrollArea, activeBadge;
+  let openedURL, activeBadge, feedbackTimer;
   const activePreviews = new Map();
 
   function restorePreviewKey(key) {
@@ -185,7 +185,7 @@
         return copyContent(
           savedState,
           globalThis.wcagUi.tickets.developer(report, true, jira),
-          'Developer issue',
+          jira ? 'Jira ticket' : 'Developer issue',
           jira ? 'Jira ticket copied.' : 'Issue copied.'
         );
       }
@@ -222,10 +222,19 @@
   // The panel, row, filter and marker styles come from the contrast results shell.
   const css = `
     @media(min-width:481px) and (min-height:461px){aside{max-height:min(760px,88vh)}}
-    .copy-bar #copy{background:var(--surface);color:var(--text);border-color:var(--border)}
-    .copy-bar #copy:hover:not(:disabled){background:var(--sunken)}
-    .copy-bar #developerCopy{flex-grow:1}
-    @media(max-width:480px){.copy-bar button,#copyFeedback{order:var(--copy-order,99)}}
+    #copy::after{content:"▾" / "";margin-inline-start:6px}
+    #report-formats,#manual-copy{pointer-events:auto;position:fixed;background:var(--surface);color:var(--text);color-scheme:light dark;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 28px var(--shadow);font:14px/1.45 system-ui,"Segoe UI",sans-serif;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;max-height:calc(100dvh - 12px);max-width:calc(100vw - 12px)}
+    #report-formats{inset:auto;margin:0;padding:6px;width:264px}
+    #report-formats button{display:block;width:100%;text-align:left;border-color:transparent;font-weight:600;padding:8px;scroll-margin:6px}
+    #report-formats button:hover,#report-formats button:focus{background:var(--sunken)}
+    #report-formats button:focus-visible{outline-offset:-2px}
+    #report-formats span{display:block;font-size:13px;font-weight:400}
+    #manual-copy{width:540px;padding:16px}
+    #manual-copy::backdrop{background:#0006}
+    #manual-copy p{margin:8px 0 12px}
+    #manual-copy textarea{height:min(34dvh,18em);min-height:4em;resize:vertical;padding:8px;font:13px/1.45 ui-monospace,monospace}
+    #manual-copy div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
+    #manual-copy button{min-height:36px;max-width:100%}
     .ticket-actions{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
     .ticket-actions button,.copy-bar button{font-size:13px;padding:5px 8px}
     .ticket-actions textarea{min-height:3em}
@@ -234,8 +243,6 @@
     .priority{font-size:14px;margin:12px 0 4px;color:var(--text)}
     .coverage{margin:6px 0;font-size:13px}
     .coverage summary{padding:6px 0;font-weight:600}
-    #developerCopy{background:var(--fill);border-color:var(--fill-line);color:var(--on-fill)}
-    #developerCopy:hover{background:var(--fill-hover)}
     .compact{position:fixed;z-index:4;right:8px;bottom:8px;max-width:calc(100vw - 16px);max-height:48vh;overflow:auto;pointer-events:auto;background:var(--surface);color:var(--text);border:1px solid var(--frame);border-radius:6px;padding:8px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
     .compact.at-top{bottom:auto;top:8px}
     .compact#localResult{right:auto;bottom:auto}
@@ -282,12 +289,10 @@
 
   function announce(message) {
     if (!notice) return;
+    clearTimeout(feedbackTimer);
     notice.textContent = message;
     const focused = root.activeElement;
     if (focused && notice.parentElement.contains(focused)) {
-      // Keep the live region mounted. In a single-column footer, put feedback
-      // immediately below the action without changing the buttons' tab order.
-      notice.style.setProperty('--copy-order', focused.style.getPropertyValue('--copy-order'));
       // Reveal the feedback while keeping the active footer control in view at high zoom.
       const nearest = {
         block: 'nearest',
@@ -327,48 +332,19 @@
       announce('The page address changed. Scan the current page before copying its report.');
       return;
     }
+    const owner = root;
+    const current = () => owner === root && state === savedState && openedURL === location.href;
     try {
       await navigator.clipboard.writeText(text);
-      announce(successMessage);
     } catch {
-      if (!host || savedState !== state) return;
-      // Clipboard access varies by embedding policy. Give a keyboard/screen-reader accessible fallback.
-      let field = root.querySelector('#copy-text');
-      if (!field) {
-        const heading = node('label', label);
-        field = node('textarea');
-        field.id = 'copy-text';
-        field.readOnly = true;
-        heading.append(field);
-        scrollArea.prepend(heading);
-      } else {
-        field.parentElement.firstChild.textContent = label;
-      }
-      field.value = text;
-      field.focus();
-      field.select();
-      announce(
-        'The browser blocked automatic copy. The report is selected. Use your copy shortcut.'
-      );
+      if (current()) globalThis.wcagUi.copy.manualCopy(owner, label, text);
+      return;
     }
-  }
-
-  function copy(state, reportState = state, filtered = false) {
-    return copyContent(
-      state,
-      format(reportState),
-      filtered ? 'Filtered developer report' : 'Developer report',
-      filtered ? 'Filtered report copied.' : 'Report copied.'
-    );
-  }
-
-  function copyJson(state, reportState = state, filtered = false) {
-    return copyContent(
-      state,
-      JSON.stringify(data(reportState), null, 2) + '\n',
-      filtered ? 'Filtered JSON report' : 'JSON report',
-      filtered ? 'Filtered JSON report copied.' : 'JSON report copied.'
-    );
+    if (!current()) return;
+    announce(successMessage);
+    feedbackTimer = setTimeout(() => {
+      notice.textContent = '';
+    }, 4000);
   }
 
   function close(restoreFocus = true) {
@@ -378,20 +354,12 @@
     view.hideMarker();
     pageBoxes?.stop();
     pageBoxes = null;
+    clearTimeout(feedbackTimer);
     listeners.abort();
     stopFrameFocus?.();
     const focusWasInside = document.activeElement === host;
     host.remove();
-    host =
-      root =
-      panel =
-      compact =
-      view =
-      notice =
-      selectionLabel =
-      selectedButton =
-      scrollArea =
-        null;
+    host = root = panel = compact = view = notice = selectionLabel = selectedButton = null;
     if (restoreFocus && focusWasInside && previousFocus?.isConnected)
       previousFocus.focus({ preventScroll: true });
   }
@@ -418,7 +386,7 @@
     const dismiss = root.querySelector('#close');
     dismiss.setAttribute('aria-label', 'Close accessibility results');
     dismiss.onclick = () => close();
-    scrollArea = root.querySelector('#panelBody');
+    const scrollArea = root.querySelector('#panelBody');
     scrollArea.classList.add('body');
     const pageHeading = root.querySelector('#scopeCount');
     // A long page title or state can wrap to many lines at high zoom. Keep
@@ -921,34 +889,53 @@
     copyScope.append(copyFilteredInput, 'Copy filtered only');
     copyBar.prepend(copyScope);
     syncCopyScope();
-    const copyTarget = () => {
-      const filtered = isFiltered() && copyFilteredInput.checked;
-      return [filtered ? buildFilteredState() : state, filtered];
-    };
-    const developerCopy = button('Copy developer report', () => {
-      const [scope] = copyTarget();
-      return copyContent(
-        state,
-        globalThis.wcagUi.tickets.developer(data(scope)),
-        'Developer report',
-        'Developer report copied.'
-      );
-    });
-    developerCopy.id = 'developerCopy';
     const copyReport = root.querySelector('#copy');
-    copyReport.after(developerCopy);
-    copyReport.title = 'Detailed audit including every location and all rule evidence';
-    copyReport.textContent = 'Copy report';
-    copyReport.onclick = () => {
-      const [reportState, filtered] = copyTarget();
-      return copy(state, reportState, filtered);
-    };
-    const copyJsonBtn = button('Copy JSON', () => {
-      const [reportState, filtered] = copyTarget();
-      return copyJson(state, reportState, filtered);
-    });
-    copyJsonBtn.id = 'copyJson';
-    copyReport.before(copyJsonBtn);
+    listeners = new AbortController();
+    function reportOption(label, description, render, confirmation) {
+      return [
+        label,
+        description,
+        () => {
+          const filtered = isFiltered() && copyFilteredInput.checked;
+          const scope = filtered ? buildFilteredState() : state;
+          return copyContent(
+            state,
+            render(scope),
+            filtered ? 'Filtered ' + (label === 'JSON' ? label : label.toLowerCase()) : label,
+            filtered
+              ? 'Filtered ' +
+                  (label === 'JSON'
+                    ? confirmation
+                    : confirmation[0].toLowerCase() + confirmation.slice(1))
+              : confirmation
+          );
+        }
+      ];
+    }
+    globalThis.wcagUi.copy.addReportMenu(
+      copyReport,
+      [
+        reportOption(
+          'Developer report',
+          'Prioritised fixes and examples',
+          scope => globalThis.wcagUi.tickets.developer(data(scope)),
+          'Developer report copied.'
+        ),
+        reportOption(
+          'Detailed audit',
+          'All locations and technical evidence',
+          format,
+          'Report copied.'
+        ),
+        reportOption(
+          'JSON',
+          'Structured results for tools',
+          scope => JSON.stringify(data(scope), null, 2) + '\n',
+          'JSON report copied.'
+        )
+      ],
+      listeners.signal
+    );
     if (onRerun) {
       const again = button('Run same checks again', async () => {
         if (again.getAttribute('aria-disabled') === 'true') return;
@@ -963,16 +950,12 @@
           again.removeAttribute('aria-disabled');
         }
       });
-      copyJsonBtn.before(again);
+      copyReport.before(again);
     }
-    [...copyBar.querySelectorAll('button')].forEach((control, i) => {
-      control.style.setProperty('--copy-order', String(i + 1));
-    });
     view = globalThis.wcagUi.addLocationView(panelState);
     ({ compact, selectionLabel } = view);
     root.append(view.marker, compact);
     document.documentElement.append(host);
-    listeners = new AbortController();
     const options = { capture: true, passive: true, signal: listeners.signal };
     const clearStaleResults = () => {
       if (openedURL !== location.href) reset();
@@ -1051,7 +1034,7 @@
     savedState = rerun = saveReview = previousFocus = null;
   }
 
-  // The toolbar runner reads the same developer report in the extension's isolated world.
+  // The toolbar runner reads the same detailed audit in the extension's isolated world.
   function currentReport(url, name) {
     if (!savedState || location.href !== url || openedURL !== url || savedState.pageState !== name)
       throw new Error('The requested page state has no current report.');

@@ -26,6 +26,37 @@ globalThis.pageContrast.textLabels = function (scan) {
       return uncertain('The text has no measurable box. Inspect its painted position.');
     const glyph = pseudo && paintIndex(node.ownerDocument).glyphs.get(node)?.[pseudo];
     if (glyph) rects = [glyph];
+    // Match the original ink and the text-suppressed capture over every
+    // rectangle. A sample at a single point cannot establish contrast.
+    function renderedText() {
+      if (
+        pseudo ||
+        !sampleRendered?.textBackdrop ||
+        style.textShadow !== 'none' ||
+        parseFloat(style.webkitTextStrokeWidth) ||
+        !stableRect?.(node)
+      )
+        return;
+      const fg = rgb(style.webkitTextFillColor || style.color);
+      if (!fg) return;
+      const surfaces = sampleRendered.textBackdrop(node, rects, fg);
+      if (surfaces) {
+        const ranked = surfaces
+          .map(bg => ({ bg, value: ratio(fg, bg) }))
+          .sort((a, b) => a.value - b.value);
+        if (ranked[0].value >= min || ranked.at(-1).value < min) {
+          const pass = ranked[0].value >= min,
+            edge = pass ? ranked[0] : ranked.at(-1);
+          const proof = measuredPair(fg, edge.bg, min, part + ' (verified rendered backdrop)');
+          if (ranked.length > 1)
+            proof.line +=
+              ' Background varies across the text bounds. ' +
+              (pass ? 'Minimum' : 'Maximum') +
+              ' contrast shown.';
+          return { ...proof, textEvidence: true, rendered: true };
+        }
+      }
+    }
     const layer = possibleTextLayer(node, rects, pseudo);
     let sibling;
     if (layer) {
@@ -33,31 +64,8 @@ globalThis.pageContrast.textLabels = function (scan) {
       if (!sibling) {
         const fg = rgb(style.webkitTextFillColor || style.color),
           bg = rgb(style.backgroundColor);
-        if (
-          !pseudo &&
-          fg &&
-          style.textShadow === 'none' &&
-          !parseFloat(style.webkitTextStrokeWidth) &&
-          stableRect?.(node)
-        ) {
-          const surfaces = sampleRendered?.textBackdrop?.(node, rects, fg);
-          if (surfaces) {
-            const ranked = surfaces
-              .map(bg => ({ bg, value: ratio(fg, bg) }))
-              .sort((a, b) => a.value - b.value);
-            if (ranked[0].value >= min || ranked.at(-1).value < min) {
-              const pass = ranked[0].value >= min,
-                edge = pass ? ranked[0] : ranked.at(-1);
-              const proof = measuredPair(fg, edge.bg, min, part + ' (verified rendered backdrop)');
-              if (ranked.length > 1)
-                proof.line +=
-                  ' Background varies across the text bounds. ' +
-                  (pass ? 'Minimum' : 'Maximum') +
-                  ' contrast shown.';
-              return { ...proof, textEvidence: true, rendered: true };
-            }
-          }
-        }
+        const confirmed = renderedText();
+        if (confirmed) return confirmed;
         if (
           !pseudo &&
           fg &&
@@ -146,10 +154,32 @@ globalThis.pageContrast.textLabels = function (scan) {
       surface = rgba(style.backgroundColor);
       if (!surface) return uncertain('Inspect the background of the generated content.');
     }
-    return {
-      ...measure(node, ink, min, part, surface || sibling || undefined, rects),
-      textEvidence: true
-    };
+    const result = measure(node, ink, min, part, surface || sibling || undefined, rects);
+    // A CSS image can cover an otherwise solid background. Only resolve
+    // visible, unchanged runs with pixel evidence, never off-screen text.
+    if (!pseudo && result.status === 'Review needed' && sampleRendered?.textBackdrop) {
+      let image = false;
+      for (let el = node; el; el = el.parentElement) {
+        const css = getComputedStyle(el);
+        if (
+          css.opacity !== '1' ||
+          css.filter !== 'none' ||
+          css.backgroundClip === 'text' ||
+          css.maskImage !== 'none' ||
+          css.mixBlendMode !== 'normal' ||
+          css.backdropFilter !== 'none'
+        ) {
+          image = false;
+          break;
+        }
+        if (css.backgroundImage.includes('url(')) image = true;
+      }
+      if (image) {
+        const confirmed = renderedText();
+        if (confirmed) return confirmed;
+      }
+    }
+    return { ...result, textEvidence: true };
   }
   function generatedCheck(node, style, pseudo) {
     const content = style.content;

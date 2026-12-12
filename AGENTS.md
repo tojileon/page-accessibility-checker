@@ -27,7 +27,7 @@ Guide for AI coding agents working inside the **Page Accessibility Checker** rep
 ## Core Invariants
 
 1. **Privacy (never leak entered values):** Never include typed user values from editable controls (`input`, `textarea`, `select`, `contenteditable`, ARIA textboxes) in findings, fixes, locators, or HTML snippets. Use `authoredText()` and `openingTag()`.
-2. **Backward-compatible JSON & exact text reports:** Keep `page-accessibility-checker/results@1` additive and preserve plain-text `format(state)` parity with **Copy report**.
+2. **Backward-compatible JSON & exact text reports:** Keep `page-accessibility-checker/results@1` additive and preserve plain-text `format(state)` parity with **Copy report → Detailed audit**.
 3. **Every audited axe rule needs a fix & verify step:** `tests/axe-fixes.cjs` enforces this (conditional advice for best-practice/experimental rules, direct fix for failures).
 4. **Keep dependencies minimal:** Do not add runtime npm dependencies unless explicitly requested. Extension code runs directly in Chrome without a build step.
 5. **Retesting:** A verified repair requires matching pass evidence. Cover unchanged, missing, partial and filtered cases in `tests/developer-tickets.cjs` and `tests/report-diff.cjs`.
@@ -40,6 +40,7 @@ Guide for AI coding agents working inside the **Page Accessibility Checker** rep
 - **List all tests:** `npm test -- --list`
 - **Run targeted tests:** `npm test -- report-diff json-report` (matches test filenames by substring; sets `CHROME_BIN` and verifies `axe.min.js` parity)
 - **Run full Chrome test suite:** `npm test`
+- **Live W3C Before and After demo:** `npm run benchmark:bad` (network required, optional extracted extension and output directories after `--`)
 - **W3C ACT benchmark:** `npm run benchmark:act` (supports `-- --rules afw4f7,2ee8b8` and `-- --update`)
 - **Install local skill + CLI launcher:** `npm run setup:agent`
 - **Package extension ZIP and SHA-256:** `python3 scripts/package.py`

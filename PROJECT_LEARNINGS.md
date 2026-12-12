@@ -104,4 +104,6 @@ When a check starts using an axe rule, give the rule a fix for the verdict it is
 
 A contrast fix names the threshold read from its own evidence and an example color that meets it, found by changing only the OKLCH lightness of the measured foreground, so it keeps the hue and as much chroma as sRGB allows. Offer a background as well when that example swaps which color is lighter or no foreground can pass, and check every example with an independent ratio in tests.
 
-When testing **Copy report** on Windows, normalize clipboard CRLF to LF before comparing it with the in-page report. Keep the rest of the comparison exact.
+Keep report text out of the findings list. If copying fails, select the text in a temporary dialog and restore focus to the invoking control on close. Preserve active filters and scroll position.
+
+When testing **Copy report → Detailed audit** on Windows, normalize clipboard CRLF to LF before comparing it with the in-page report. Keep the rest of the comparison exact.

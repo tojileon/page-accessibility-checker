@@ -169,6 +169,27 @@
       .replace(/[_-]/g, ' ');
   }
 
+  // Group the work to verify, never infer one location's verdict from another.
+  // Evidence includes the type of paint, threshold and reason for review.
+  function contrastReview(check, finding) {
+    if (
+      finding.status !== 'review' ||
+      !['text', 'graphic'].includes(check.id) ||
+      !finding.evidence?.includes(' · Expected: ') ||
+      finding.contrast?.foreground
+    )
+      return;
+    const [part, expected, reason] = finding.evidence.split(' · ');
+    if (!reason) return;
+    const threshold = expected.match(/\d+(?:\.\d+)?:1/)?.[0];
+    const action = reason.startsWith('Another painted layer')
+      ? 'check overlapping layers'
+      : reason.startsWith('Unresolved foreground') || reason.startsWith('The adjacent background')
+        ? 'sample the background'
+        : 'verify contrast';
+    return part + ' — ' + action + (threshold ? ' (' + threshold + ')' : '');
+  }
+
   function collect(state, includePass = false) {
     const groups = new Map();
     for (const check of state.checks || []) {
@@ -184,11 +205,12 @@
         if (!statusNames[finding.status] && !allowPanelStatus) continue;
         // A saved result may contain the issue title in place of a remedy.
         const fix = finding.fix === finding.title ? undefined : finding.fix;
+        const reviewTitle = contrastReview(check, finding);
         const key = JSON.stringify([
           check.id,
           finding.status,
           finding.rule,
-          finding.iconKey ? ['icon', finding.iconKey] : finding.title,
+          reviewTitle || (finding.iconKey ? ['icon', finding.iconKey] : finding.title),
           finding.evidence,
           fix,
           finding.verify,
@@ -206,7 +228,18 @@
     // Name a repeated icon by its image rather than by its first occurrence.
     for (const group of groups.values()) {
       const { finding, locations } = group;
-      if (!finding.iconKey || locations.length < 2) continue;
+      if (locations.length < 2) continue;
+      const reviewTitle = contrastReview(group.check, finding);
+      if (reviewTitle) {
+        group.finding = {
+          ...finding,
+          title: reviewTitle,
+          titleParts: undefined,
+          iconKey: undefined
+        };
+        continue;
+      }
+      if (!finding.iconKey) continue;
       const verdict = finding.title.slice(finding.title.lastIndexOf(' — '));
       const title = `${finding.iconName || 'Icon'} icon ×${locations.length}${verdict}`;
       group.finding = { ...finding, title, titleParts: undefined };

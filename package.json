@@ -13,6 +13,7 @@
     "lint": "biome lint .",
     "test": "node scripts/test.cjs",
     "setup:agent": "node scripts/setup-agent.cjs",
+    "benchmark:bad": "node scripts/bad-benchmark.cjs",
     "benchmark:act": "node scripts/act-benchmark.cjs"
   },
   "engines": {

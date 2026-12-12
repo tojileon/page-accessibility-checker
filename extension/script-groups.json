@@ -17,6 +17,7 @@
     "audit-page-boxes.js",
     "audit-findings.js",
     "audit-location.js",
+    "audit-copy.js",
     "audit-panel.js"
   ]
 }

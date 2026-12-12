@@ -181,6 +181,12 @@
     return count >= 3 ? 'high' : checkMeta[f.check]?.priority || 'medium';
   }
   function guided(f) {
+    if (f.rule === 'focus-indicator-lost')
+      return [
+        'Reach the control with Tab and Shift+Tab. Can you keep focus and operate it?',
+        'Focus stays visible on the control or moves to an intended destination.',
+        'Focus drops back to the page before you can operate the control.'
+      ];
     if (f.rule?.includes('obscured'))
       return [
         'With the overlay open, use Tab and Shift+Tab. Can you see any part of the focused control?',
@@ -251,13 +257,15 @@
       impact:
         f.status === 'untested'
           ? 'This area still needs testing.'
-          : visual
-            ? 'Keyboard users may lose sight of the focused control.'
-            : f.status === 'review'
-              ? (meta?.who || 'Users of assistive technology') +
-                ' may encounter a barrier. Confirm it before changing code.'
-              : meta?.why ||
-                'This can prevent people using assistive technology from operating the page.',
+          : f.rule === 'focus-indicator-lost'
+            ? 'Keyboard users can lose their place and may be unable to activate the control.'
+            : visual
+              ? 'Keyboard users may lose sight of the focused control.'
+              : f.status === 'review'
+                ? (meta?.who || 'Users of assistive technology') +
+                  ' may encounter a barrier. Confirm it before changing code.'
+                : meta?.why ||
+                  'This can prevent people using assistive technology from operating the page.',
       ...(f.status === 'review' ? { guide: guided(f) } : {})
     };
   }

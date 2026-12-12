@@ -191,6 +191,7 @@ async function run() {
       origin: 'https://example.test'
     });
     await panel.getByRole('button', { name: 'Copy report' }).click();
+    await panel.getByRole('menuitem', { name: 'Detailed audit', exact: true }).click();
     await page.getByText('Report copied.').waitFor();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     // The Windows clipboard uses CRLF for the report's line breaks.

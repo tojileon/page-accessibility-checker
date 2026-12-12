@@ -673,7 +673,7 @@
               : '');
       (entry.notes ??= []).push(label + ' — ' + evidence);
     }
-    const emit = (id, element, status, rule, title, evidence, label, fix) => {
+    const emit = (id, element, status, rule, title, evidence, label, fix, verify) => {
       const entry = pending.find(c => c.id === id);
       entry.findings.push({
         ...where(
@@ -687,6 +687,7 @@
         title,
         evidence,
         ...(fix ? { fix } : {}),
+        ...(verify ? { verify } : {}),
         ...(id === 'label-name' ? labelNameGuidance(status) : {}),
         criterion:
           rule === 'region-unnamed'
@@ -699,11 +700,13 @@
                 ? '4.1.2 A'
                 : rule === 'focus-not-obscured' || rule === 'focus-partially-obscured'
                   ? '2.4.11 AA'
-                  : rule === 'focus-indicator' ||
-                      rule === 'focus-indicator-missing' ||
-                      rule === 'focus-indicator-unverified'
-                    ? '2.4.7 AA'
-                    : entry.criterion
+                  : rule === 'focus-indicator-lost'
+                    ? '2.1.1 A, 2.4.7 AA'
+                    : rule === 'focus-indicator' ||
+                        rule === 'focus-indicator-missing' ||
+                        rule === 'focus-indicator-unverified'
+                      ? '2.4.7 AA'
+                      : entry.criterion
       });
     };
     const { treeScope, labelPairs, fieldPairs } = globalThis.wcagStructure.inspect(

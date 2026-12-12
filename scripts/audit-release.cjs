@@ -532,14 +532,17 @@ async function main() {
       await page.keyboard.press('Escape');
       assert.ok(await badge.evaluate(el => el === el.getRootNode().activeElement));
     });
-    await activity('Copy report contains every failing location', async () => {
-      await page.getByRole('button', { name: 'Copy report', exact: true }).focus();
-      await page.keyboard.press('Enter');
+    async function copyFormat(name) {
+      await host.getByRole('button', { name: 'Copy report', exact: true }).press('Enter');
+      await host.getByRole('menuitem', { name, exact: true }).press('Enter');
+    }
+    await activity('Detailed audit contains every failing location', async () => {
+      await copyFormat('Detailed audit');
       const report = await page.evaluate(() => navigator.clipboard.readText());
       assert.ok(report.includes('action-0') && report.includes('action-39'), report.slice(0, 500));
     });
     await activity('Developer report groups repeated failures with a fix and retest', async () => {
-      await host.getByRole('button', { name: 'Copy developer report', exact: true }).press('Enter');
+      await copyFormat('Developer report');
       const report = await page.evaluate(() => navigator.clipboard.readText());
       assert.match(report, /1 to fix/);
       assert.match(report, /Where \(40 evidence locations\)/);
@@ -598,7 +601,7 @@ async function main() {
     );
     await probeHost('No confirmed failures', panelHost);
     await activity('Removed controls stay unverified on retest', async () => {
-      await host.getByRole('button', { name: 'Copy JSON', exact: true }).press('Enter');
+      await copyFormat('JSON');
       const report = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
       assert.equal(report.comparison.filter(r => r.outcome === 'Could not verify').length, 40);
       assert.ok(!report.comparison.some(r => r.outcome === 'Verified pass'));
@@ -717,20 +720,20 @@ async function main() {
             );
             if (sample.double && sample.spacing) {
               evidence.narrowPanelExports = {};
-              for (const [selector, message] of [
-                ['#copy', 'Report copied.'],
-                ['#developerCopy', 'Developer report copied.'],
-                ['#copyJson', 'JSON report copied.']
+              for (const [format, message] of [
+                ['Detailed audit', 'Report copied.'],
+                ['Developer report', 'Developer report copied.'],
+                ['JSON', 'JSON report copied.']
               ]) {
-                await legacyPanel.locator(selector).press('Enter');
+                await copyFormat(format);
                 await legacyPanel.getByText(message, { exact: true }).waitFor();
-                const afterCopy = await legacyPanel.evaluate((el, selector) => {
+                const afterCopy = await legacyPanel.evaluate(el => {
                   const footer = el.querySelector('.copy-bar').getBoundingClientRect();
                   const visibleInFooter = element => {
                     const rect = element.getBoundingClientRect();
                     return rect.top >= footer.top && rect.bottom <= footer.bottom;
                   };
-                  const copy = el.querySelector(selector);
+                  const copy = el.querySelector('#copy');
                   const body = el.querySelector('#panelBody');
                   return {
                     readingArea: body.getBoundingClientRect().height,
@@ -739,16 +742,16 @@ async function main() {
                     copyVisible: visibleInFooter(copy),
                     feedbackVisible: visibleInFooter(el.querySelector('#copyFeedback'))
                   };
-                }, selector);
-                evidence.narrowPanelExports[selector] = afterCopy;
-                if (selector === '#copy') evidence.narrowPanelAfterCopy = afterCopy;
+                });
+                evidence.narrowPanelExports[format] = afterCopy;
+                if (format === 'Detailed audit') evidence.narrowPanelAfterCopy = afterCopy;
                 assert.ok(
                   afterCopy.readingArea >= 32 && afterCopy.fitsWidth,
                   JSON.stringify(afterCopy)
                 );
                 assert.ok(
                   afterCopy.copyFocused && afterCopy.copyVisible && afterCopy.feedbackVisible,
-                  selector + ' ' + JSON.stringify(afterCopy)
+                  format + ' ' + JSON.stringify(afterCopy)
                 );
               }
             }

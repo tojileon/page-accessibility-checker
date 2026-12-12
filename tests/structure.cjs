@@ -324,6 +324,12 @@ async function run() {
       <div class="card"><a id="inCard" href="#card">Card link</a></div>
       <button id="always">Always outlined</button>
       <button id="disabled" disabled>Disabled</button>
+      <a href="#menu" id="drops" onfocus="blur();">Lost link</a>
+      <button id="dropsAgain" onfocus=" this.blur() ">Lost button</button>
+      <button id="indirect" onfocus="if (this.id) this.blur()">Conditional</button>
+      <button id="delayed" onfocus="requestAnimationFrame(() => this.blur())">Delayed</button>
+      <button id="moves" onfocus="document.getElementById('native').focus()">Transfer</button>
+      <button id="restores" onfocus="this.blur(); requestAnimationFrame(() => document.getElementById('native').focus())">Transfer later</button>
       <button id="removed" tabindex="-1">Not in tab order</button>
       <input id="field" aria-label="Search" style="outline:none">
       <h3 contenteditable id="editable-heading" style="outline:none">PRIVATE_FOCUS_ANSWER</h3>
@@ -349,6 +355,16 @@ async function run() {
     assert.equal(outcome('field'), 'fail');
     assert.equal(outcome('always'), 'review');
     assert.equal(outcome('disabled'), '');
+    assert.equal(outcome('drops'), 'fail');
+    assert.equal(outcome('dropsAgain'), 'fail');
+    assert.equal(outcome('indirect'), 'review');
+    assert.equal(outcome('delayed'), 'review');
+    assert.equal(outcome('moves'), '');
+    assert.equal(outcome('restores'), '');
+    const lost = focus.focus.findings.find(f => f.selector === '#drops');
+    assert.equal(lost.rule, 'focus-indicator-lost');
+    assert.equal(lost.criterion, '2.1.1 A, 2.4.7 AA');
+    assert.match(lost.verify, /Shift\+Tab/);
     assert.equal(outcome('removed'), '');
     const deep = focus.focus.findings.find(f => f.label.includes('Shadow action'));
     assert.equal(deep.status, 'pass');
@@ -361,6 +377,7 @@ async function run() {
       globalThis.wcagUi.report.format(globalThis.wcagAudit.snapshot().states[0])
     );
     assert.match(focusReport, /Password field/);
+    assert.match(focusReport, /Remove the blur\(\) call/);
     assert.doesNotMatch(focusReport, /PRIVATE_FOCUS_ANSWER/);
     const bare = focus.focus.findings.find(f => f.selector === '#bare');
     assert.equal(bare.criterion, '2.4.7 AA');
@@ -632,6 +649,7 @@ async function run() {
       .context()
       .grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://forms.test' });
     await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await panel.getByRole('menuitem', { name: 'Detailed audit', exact: true }).click();
     await form.getByText('Report copied.').waitFor();
     const copied = await form.evaluate(() => navigator.clipboard.readText());
     for (const f of fields.field.findings) {

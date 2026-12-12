@@ -109,15 +109,16 @@ async function run() {
     assert.match(await page.locator('#location-description').innerText(), /Volume 38/);
     await page.getByRole('button', { name: 'Back to results' }).click();
     async function copy(name) {
-      await panel.getByRole('button', { name, exact: true }).click();
+      await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+      await panel.getByRole('menuitem', { name, exact: true }).click();
       return (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
     }
-    assert.equal(await copy('Copy report'), first.text);
+    assert.equal(await copy('Detailed audit'), first.text);
     const check = panel.getByLabel('Filter findings by check');
     await check.selectOption('widget');
     assert.equal(await cards.filter({ visible: true }).count(), 1);
     await panel.getByLabel('Copy filtered only').check();
-    const scoped = JSON.parse(await copy('Copy JSON'));
+    const scoped = JSON.parse(await copy('JSON'));
     assert.deepEqual(
       scoped.components.map(c => c.name),
       ['Reading formats']
@@ -128,7 +129,7 @@ async function run() {
     const search = panel.getByLabel('Search findings');
     await search.fill('Collections');
     await panel.getByLabel('Copy filtered only').check();
-    assert.doesNotMatch(await copy('Copy report'), /Reading formats|#formats/);
+    assert.doesNotMatch(await copy('Detailed audit'), /Reading formats|#formats/);
     await search.fill('');
     await page.setViewportSize({ width: 320, height: 600 });
     assert.ok(await treeCard.evaluate(n => n.scrollWidth <= n.clientWidth + 1));

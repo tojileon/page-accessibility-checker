@@ -29,7 +29,7 @@ Removing the extension from Chrome deletes all of its stored data.
 
 ## Clipboard
 
-The extension copies a report, issue, saved measurement or AI agent prompt only when you select a **Copy** button. It never reads your clipboard. When automatic copying is blocked, the panel selects the report for you to copy manually.
+The extension copies a report, issue, saved measurement or AI agent prompt only when you choose a copy action. It never reads your clipboard. If automatic copying is blocked in Results, a temporary dialog selects the text for manual copying. Closing the dialog removes it from the page.
 
 **Copy as Jira ticket** prepares text locally. It does not contact Jira or create a ticket. Reports can contain the page URL, authored text, selectors, opening tags and any notes you choose to record. Leave personal details out of notes and review copied content before sharing it.
 

@@ -351,6 +351,7 @@ async function run() {
       await page.bringToFront();
       await page.evaluate(() => navigator.clipboard.writeText('waiting'));
       await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+      await panel.getByRole('menuitem', { name: 'Detailed audit', exact: true }).click();
       for (const until = Date.now() + 5000; Date.now() < until; ) {
         const text = await page.evaluate(() => navigator.clipboard.readText());
         if (text !== 'waiting') return text;

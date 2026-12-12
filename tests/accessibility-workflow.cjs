@@ -34,6 +34,7 @@ async function exercise(browser, extension) {
     const sentinel = 'Waiting for developer report';
     await page.evaluate(text => navigator.clipboard.writeText(text), sentinel);
     await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await panel.getByRole('menuitem', { name: 'Detailed audit', exact: true }).click();
     return until(async () => {
       const text = await page.evaluate(() => navigator.clipboard.readText());
       return text !== sentinel && text;
@@ -289,7 +290,7 @@ async function exercise(browser, extension) {
   assert.equal(
     await readDocumentReport(ui, reportTarget, page.url(), 'Default state'),
     groupedReport,
-    'Runner export must match the actual Copy report for the same scan byte-for-byte'
+    'Runner export must match the actual Detailed audit for the same scan byte-for-byte'
   );
   await assert.rejects(readDocumentReport(ui, reportTarget, page.url(), 'Different state'));
   await ui.click('manualTab');

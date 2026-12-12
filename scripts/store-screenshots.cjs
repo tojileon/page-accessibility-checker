@@ -161,14 +161,15 @@ async function main() {
     // The detailed export supplies the measurement for shot 4. Show the
     // prioritised developer export, including a complete task, in shot 5.
     async function copyReport(name, expected) {
-      await host.getByRole('button', { name, exact: true }).click();
+      await host.getByRole('button', { name: 'Copy report', exact: true }).click();
+      await host.getByRole('menuitem', { name, exact: true }).click();
       return until(async () => {
         const value = await page.evaluate(() => navigator.clipboard.readText());
         return value.includes(demo) && value.includes(expected) && value.replace(/\r\n/g, '\n');
       }, name);
     }
-    const report = await copyReport('Copy report', 'CONFIRMED FAILURES');
-    const developer = await copyReport('Copy developer report', 'developer tasks');
+    const report = await copyReport('Detailed audit', 'CONFIRMED FAILURES');
+    const developer = await copyReport('Developer report', 'developer tasks');
 
     // Close the results so the popup shots show the page itself.
     await host.locator('#close').click();

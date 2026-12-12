@@ -1,4 +1,4 @@
-// Extension enhancements: Copy JSON, check filter & search, contrast swatches & live preview,
+// Extension enhancements: JSON, check filter & search, contrast swatches & live preview,
 // Focus Not Obscured (2.4.11), Tab-Order overlay, interactive Page Outline and guided Reflow tool.
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -115,8 +115,16 @@ async function run() {
 
     const panel = page.getByRole('complementary', { name: 'Accessibility results' });
 
-    // 2. Copy JSON button copies valid results@1 JSON.
-    await panel.getByRole('button', { name: 'Copy JSON', exact: true }).click();
+    const chooseFormat = async name => {
+      await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+      await panel.getByRole('menuitem', { name, exact: true }).click();
+    };
+    const copyText = async name => {
+      await chooseFormat(name);
+      return page.evaluate(() => navigator.clipboard.readText());
+    };
+    // 2. JSON option copies valid results@1 JSON.
+    await chooseFormat('JSON');
     await page.getByText('JSON report copied.').waitFor();
     const copiedJson = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     assert.equal(copiedJson.schema, 'page-accessibility-checker/results@1');
@@ -126,11 +134,7 @@ async function run() {
     // 3. Check filter, quick search, and Copy filtered only checkbox.
     const checkFilter = panel.getByLabel('Filter findings by check');
     const copyFiltered = panel.getByLabel('Copy filtered only');
-    const copyText = async name => {
-      await panel.getByRole('button', { name, exact: true }).click();
-      return page.evaluate(() => navigator.clipboard.readText());
-    };
-    const developerButton = 'Copy developer report';
+    const developerButton = 'Developer report';
     const fullDeveloper = await copyText(developerButton);
     assert.match(fullDeveloper, /Low contrast text sample/);
     assert.match(fullDeveloper, /#unnamed/);
@@ -149,7 +153,7 @@ async function run() {
     assert.equal(await panel.locator('.finding:visible').count(), 1);
 
     // Unchecked still copies the full report.
-    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await chooseFormat('Detailed audit');
     await page.getByText('Report copied.').waitFor();
     const fullWhileFiltered = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(fullWhileFiltered, /Low contrast text sample/);
@@ -158,7 +162,7 @@ async function run() {
 
     // Checked copies only the filtered text and JSON reports.
     await copyFiltered.check();
-    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await chooseFormat('Detailed audit');
     await page.getByText('Filtered report copied.').waitFor();
     const filteredText = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(filteredText, /^Filtered view: Status: Fail · Check: Button names$/m);
@@ -173,7 +177,7 @@ async function run() {
     for (const text of [filteredDeveloper, filteredText])
       assert.match(text, /Coverage describes the original scan/);
 
-    await panel.getByRole('button', { name: 'Copy JSON', exact: true }).click();
+    await chooseFormat('JSON');
     await page.getByText('Filtered JSON report copied.').waitFor();
     const filteredJson = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     assert.equal(filteredJson.schema, 'page-accessibility-checker/results@1');
@@ -186,7 +190,7 @@ async function run() {
     // Filtering to Pass copies passing observations without a misleading CONFIRMED FAILURES (0).
     await checkFilter.selectOption('all');
     await panel.locator('#statusFilters button[data-status=pass]').click();
-    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await chooseFormat('Detailed audit');
     await page.getByText('Filtered report copied.').waitFor();
     const passText = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(passText, /^Filtered view: Status: Pass$/m);
@@ -206,7 +210,7 @@ async function run() {
     assert.ok((await panel.locator('.finding:visible').count()) >= 1);
     assert.equal(await copyFiltered.isVisible(), true, 'Copy filtered only shown for search');
     await copyFiltered.check();
-    for (const name of ['Copy report', developerButton]) {
+    for (const name of ['Detailed audit', developerButton]) {
       const match = await copyText(name);
       assert.match(match, /Search: "low contrast"/);
       assert.match(match, /Low contrast text sample/);
@@ -216,7 +220,7 @@ async function run() {
     assert.equal(await panel.locator('.finding:visible').count(), 0);
     await panel.getByText('No findings match this filter.').waitFor();
     await copyFiltered.check();
-    await panel.getByRole('button', { name: 'Copy report', exact: true }).click();
+    await chooseFormat('Detailed audit');
     await page.getByText('Filtered report copied.').waitFor();
     const emptySearchText = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(emptySearchText, /Filtered view: Search: "no-such-finding-xyz"/);
@@ -227,7 +231,7 @@ async function run() {
     assert.doesNotMatch(emptyDeveloper, /#unnamed|#lowText|#coveredBtn/);
     await copyFiltered.uncheck();
     assert.equal(await copyText(developerButton), fullDeveloper);
-    assert.equal(await copyText('Copy report'), fullWhileFiltered);
+    assert.equal(await copyText('Detailed audit'), fullWhileFiltered);
     await search.fill('');
 
     // 4. Contrast swatches, Copy hex & live Preview on page toggle + restore on close.
@@ -332,7 +336,7 @@ async function run() {
     });
     assert.deepEqual(subsetAxeFailures, [], 'Copy filtered only checkbox passes axe WCAG 2.2 AA');
     await subsetCopyFiltered.check();
-    await panel.getByRole('button', { name: 'Copy JSON', exact: true }).click();
+    await chooseFormat('JSON');
     await page.getByText('Filtered JSON report copied.').waitFor();
     const subsetJson = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     assert.equal(subsetJson.filter.check, 'recent');
@@ -372,7 +376,7 @@ async function run() {
     assert.match(cleanReflowMsg, /No horizontal overflow detected at 320px/);
 
     console.log(
-      'Extension enhancements verified: Copy JSON, check filter & search, contrast swatches & live preview, Focus Not Obscured (2.4.11), Tab-Order overlay, interactive Page Outline, guided Reflow check, 320px/200% reflow and axe WCAG 2.2 AA.'
+      'Extension enhancements verified: JSON, check filter & search, contrast swatches & live preview, Focus Not Obscured (2.4.11), Tab-Order overlay, interactive Page Outline, guided Reflow check, 320px/200% reflow and axe WCAG 2.2 AA.'
     );
   } finally {
     await browser.close();

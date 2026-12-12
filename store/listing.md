@@ -42,8 +42,9 @@ MANUAL TESTING
 Use the 51-item checklist to record steps, observations and verdicts. Guided tools help test text spacing and reflow. For a finding that needs review, select a location and record your decision alongside the automatic result.
 
 DEVELOPER REPORTS
-• "Copy developer report" groups repeated issues and prioritises fixes. See who is affected, where to look, example changes and how to verify the result.
-• "Copy report" includes full evidence and every location. "Copy JSON" exports structured results for developer tools and AI agents.
+Open "Copy report" and choose a format.
+• "Developer report" groups repeated issues and prioritises fixes. See who is affected, where to look, example changes and how to verify the result.
+• "Detailed audit" includes full evidence and every location. "JSON" exports structured results for developer tools and AI agents.
 • "Copy issue" and "Copy as Jira ticket" prepare a single issue for pasting. No Jira connection is needed.
 • Use "Copy filtered only" to share a subset. Coverage still shows what the scan could and could not check.
 
@@ -152,7 +153,7 @@ Use the public [privacy policy](https://github.com/tojileon/page-accessibility-c
 - **Test instructions for reviewers:**
 
 ```text
-No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel. Numbered boxes identify affected elements on the page. Expand a finding to inspect evidence or copy a Jira ticket. Choose "Copy developer report" for grouped tasks and "Copy report" for all locations. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
+No account or setup is needed. Open any web page, for example https://www.w3.org/WAI/demos/bad/before/home.html, select the extension's toolbar icon and choose "Check this page". Results appear in a panel. Numbered boxes identify affected elements on the page. Expand a finding to inspect evidence or copy a Jira ticket. Open "Copy report" and choose "Developer report" for grouped tasks or "Detailed audit" for all locations. "Contrast tools > Scan contrast" runs the contrast checks alone. The extension cannot run on chrome:// pages or the Chrome Web Store, which Chrome blocks for all extensions.
 ```
 
 ## Before submitting
@@ -161,5 +162,5 @@ No account or setup is needed. Open any web page, for example https://www.w3.org
 - [ ] Verify the homepage, support and popup source links while signed out. The listing’s open-source description and agent setup instructions direct users to the GitHub repository.
 - [x] Create the screenshots.
 - [x] Create the small and marquee promo tiles.
-- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `a013e655ee85f1ae4f51716ca102304d64def77e0fe87ae495c7b2605a27e067`).
+- [ ] Upload `dist/Page-Accessibility-Checker-2.11.0.zip` (SHA-256 `41584c628ce9657b4d22a03daa047d16cf3295016bc25265be6e8559efed7649`).
 - [ ] Optional: the extension's interface mixes "colour" and "color". Pick one spelling before release.
